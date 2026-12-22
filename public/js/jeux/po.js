@@ -51,7 +51,7 @@
     const n = autres.length, K = kpx(), px = p => ({ x: p[0] * w, y: p[1] * h, s: p[2] });
     const mets = (i, f, moi) => {
       const o = O[i] = px(bord(m, f, m.milieu, .1)), v = P.mode === 'v';
-      o.moi = moi; o.jet = px(bord(m, f, moi ? (v ? -.86 : -.62) : v ? -.42 : -.46, 0)); o.bou = px(bord(m, f, v ? -.20 : -.17, .01, (moi ? (v ? -.60 : -.62) : v ? .40 : .42)));
+      o.moi = moi; o.jet = px(bord(m, f, moi ? (v ? -.86 : -.62) : v ? -.42 : -.46, 0)); o.bou = px(bord(m, f, v ? -.20 : -.17, .01, (moi ? (v ? -.80 : -.66) : v ? .40 : .42)));
       if (v) { // téléphone : le tableau occupe toute la largeur du feutre, les mises des joueurs de côté se posent au-dessus ou en dessous
         const c = proj(m, 0, .12)[1] * h, marge = 62 * K; if (!moi && Math.abs(o.jet.y - c) < marge && Math.abs(o.jet.x - w / 2) > 50 * K) o.jet.y = c + (o.y <= c + 6 * K ? -marge : marge);
         if (moi) { o.y = h - 27 * K; o.x = w / 2; }
