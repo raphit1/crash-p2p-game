@@ -7,7 +7,7 @@
    ===================================================================== */
 (() => {
   const root = document.documentElement, calme = matchMedia('(prefers-reduced-motion: reduce)');
-  const MONDE = { hub: 'salon', crash: 'crash', ice: 'ice', jm: 'jm', cr: 'cr', ar: 'ar', rl: 'rl', bj: 'bj', mn: 'mn', pk: 'pk', dc: 'dc', hl: 'hl', cf: 'cf', sl: 'sl' };
+  const MONDE = { hub: 'salon', crash: 'crash', ice: 'ice', jm: 'jm', cr: 'cr', ar: 'ar', rl: 'rl', bj: 'bj', mn: 'mn', pk: 'pk', dc: 'dc', hl: 'hl', cf: 'cf', sl: 'sl', ph: 'ph' };
 
   // ---------- 1. DÉCORS ----------
   // petit hasard reproductible : le décor est le même à chaque visite
@@ -38,6 +38,8 @@
     hl: () => `<defs>${grad('a', [0, '#3a48a8'], [1, '#0b0e30'])}${lueur('l', '#a4b8ff', .6)}</defs>${fond('a')}<ellipse cx="800" cy="0" rx="860" ry="520" fill="url(#l)"/><g transform="translate(800 1240)">${rep(9, i => `<g transform="rotate(${(i - 4) * 15})"><rect x="-130" y="-700" width="260" height="380" rx="26" fill="${i % 2 ? '#2c388a' : '#3543a0'}" stroke="#9eb4ff" stroke-opacity=".5" stroke-width="3"/><text y="-480" text-anchor="middle" font-size="130" font-family="Georgia,serif" fill="#9eb4ff" opacity=".4">${'♠♥♣♦'[i % 4]}</text></g>`)}</g>`,
     cf: () => `<defs>${lueur('l', '#ffce60', .75)}${grad('a', [0, '#5e2f8c'], [1, '#14071f'])}</defs>${fond('a')}<g transform="translate(800 420)">${rep(18, i => `<path d="M0 0 L-70 -1300 L70 -1300Z" fill="#ffce60" opacity=".09" transform="rotate(${i * 20})"/>`)}<circle r="640" fill="url(#l)"/></g>${(() => { const r = alea(77); return rep(70, i => { const x = r() * 1600, b = 1000 - Math.abs(800 - x) * -.12 - r() * 90; return `<ellipse cx="${x.toFixed(0)}" cy="${b.toFixed(0)}" rx="44" ry="15" fill="#e8a92e" stroke="#8a5a10" stroke-width="4"/><ellipse cx="${x.toFixed(0)}" cy="${(b - 5).toFixed(0)}" rx="38" ry="11" fill="#ffd873"/>`; }); })()}`,
     sl: () => `<defs>${grad('a', [0, '#120726'], [.6, '#4a2670'], [1, '#c77a6a'])}${lueur('m', '#ffeec4')}</defs>${fond('a')}${etoiles(13, 150, 560)}<circle cx="1180" cy="270" r="380" fill="url(#m)" opacity=".5"/><circle cx="1180" cy="270" r="118" fill="#fff4d6"/><g fill="#e8d3a4" opacity=".55"><circle cx="1150" cy="240" r="20"/><circle cx="1214" cy="296" r="28"/><circle cx="1196" cy="212" r="10"/></g>${nuage(1120, 350, 1.6, '#2a1444', .7)}${relief(61, 730, 60, 240, '#38205a', 1)}<path d="M240 740V560l22-42 22 42v40h34V500l28-58 28 58v100h34v-60l22-42 22 42v200Z" fill="#251241"/><g fill="#ffc85a"><rect x="338" y="520" width="16" height="26" rx="8"/><rect x="256" y="590" width="12" height="20" rx="6"/><rect x="428" y="576" width="12" height="20" rx="6"/></g>${sapins(41, 880, 190, 80, '#160929')}`,
+    // Supernova : nuit indigo, nébuleuses et braises
+    ph: () => `<defs>${grad('a', [0, '#0d0724'], [.5, '#2a1040'], [1, '#5a1c2c'])}${lueur('n', '#ff7a3c', .55)}${lueur('v', '#7a3cff', .5)}${lueur('l', '#ffcf7a', .8)}</defs>${fond('a')}<ellipse cx="250" cy="300" rx="620" ry="330" fill="url(#v)"/><ellipse cx="1400" cy="820" rx="760" ry="420" fill="url(#n)"/>${etoiles(23, 260, 1000)}${etoiles(29, 40, 900, '#ffd9a0')}<g fill="none" stroke="#ffcf8a" stroke-opacity=".16" stroke-width="1.5">${rep(6, i => `<ellipse cx="800" cy="500" rx="${520 + i * 130}" ry="${190 + i * 74}" transform="rotate(-14 800 500)"/>`)}</g>${[[120, 640, 30], [1500, 210, 44], [1390, 640, 16], [300, 150, 14]].map(([x, y, q]) => `<circle cx="${x}" cy="${y}" r="${q * 3}" fill="url(#l)" opacity=".35"/><circle cx="${x}" cy="${y}" r="${q}" fill="#b8543a"/><path d="M${x - q} ${y}a${q} ${q} 0 0 0 ${q * 2} 0a${q} ${q * .55} 0 0 1 ${-q * 2} 0" fill="#3a1230" opacity=".8"/>`).join('')}`,
     // Épicé : satin drapé et bougies
     epice: n => { const T = [['#e58aa8', '#7a2a4e', '#2f0c1e'], ['#d8587e', '#6e1638', '#280613'], ['#c42f58', '#5e0c28', '#1e020c'], ['#b01c30', '#4c0614', '#170106'], ['#c22a12', '#4a0606', '#120001']][n - 1]; return `<defs><linearGradient id="d" x2="1">${rep(9, i => `<stop offset="${i / 8}" stop-color="${i % 2 ? T[1] : T[0]}"/>`)}</linearGradient>${grad('o', [0, T[2], .25], [.55, T[2], .5], [1, T[2], .96])}${lueur('b', '#ffb066', .85)}</defs><rect width="1600" height="1000" fill="${T[1]}"/>${rep(8, i => `<path d="M${i * 210 - 60} -20 C${i * 210 + 60} 300 ${i * 210 - 120} 620 ${i * 210 + 20} 1020 H${i * 210 + 250} C${i * 210 + 90} 640 ${i * 210 + 290} 320 ${i * 210 + 160} -20Z" fill="url(#d)" opacity=".62"/>`)}<rect width="1600" height="1000" fill="url(#o)"/>${rep(n + 1, i => { const x = (i % 2 ? 1480 : 120) + (i % 2 ? -1 : 1) * Math.floor(i / 2) * 84, h = 120 + (i * 53) % 90; return `<g transform="translate(${x} 1000)"><circle class="flamme" cy="${-h - 34}" r="190" fill="url(#b)"/><rect x="-22" y="${-h}" width="44" height="${h}" rx="7" fill="#f6dcc8"/><rect x="4" y="${-h}" width="18" height="${h}" fill="#c98f80" opacity=".5"/><path d="M0 ${-h - 66} C24 ${-h - 34} 14 ${-h - 6} 0 ${-h - 6} S-24 ${-h - 34} 0 ${-h - 66}Z" fill="#ffd98a"/><path d="M0 ${-h - 42} C10 ${-h - 24} 7 ${-h - 9} 0 ${-h - 9} S-10 ${-h - 24} 0 ${-h - 42}Z" fill="#fff"/></g>`; })}`; }
   };
@@ -56,6 +58,7 @@
     mn: { n: 20, c: '#7dffd8', vy: -.1, r: [1, 2.2], a: .8, luit: 1 }, pk: { n: 18, c: '#ffa0e0', vy: -.35, r: [1, 2], a: .8 },
     dc: { n: 14, c: '#b8ffff', vy: -.2, r: [1, 2], a: .5 }, hl: { n: 14, c: '#d5deff', vy: -.12, r: [1, 2], a: .5 },
     cf: { n: 24, c: '#ffdf8a', vy: .35, r: [1, 2.4], a: .8, luit: 1 }, sl: { n: 20, c: '#ffe0a0', vy: -.15, vx: .2, r: [1, 2], a: .7, luit: 1 },
+    ph: { n: 30, c: '#ffb45a', vy: -.4, vx: .15, r: [.8, 2.4], a: .9, luit: 1 },
     epice: { n: 24, c: '#ffb27a', vy: -.55, r: [1, 2.6], a: .9, luit: 1 }
   };
   let pts = [], P = PART.salon, W = 0, H = 0, dernier = 0;
@@ -154,6 +157,7 @@
     g.append(...enfants.slice(0, i)); d.append(...enfants.slice(i)); jeu.append(g, d); // sur téléphone ces deux boîtes sont « transparentes » (display: contents)
   });
   const une = tuile('Crash Out'), large = tuile('Machine à sous'); if (une) une.classList.add('une'); if (large) large.classList.add('large');
+  const hero = tuile('Supernova'); if (hero) hero.classList.add('hero');
 
   monde();
 })();

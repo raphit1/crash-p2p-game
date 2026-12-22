@@ -42,7 +42,7 @@ function switchGame(name) {
   show('game-hub', false);
   socket.emit('join-game-table', { roomCode: S.code });
   S.view = name === 'Icefield' ? 'ice' : name === 'Just mixed' ? 'jm' : name === 'Chicken Road' ? 'cr'
-         : name === 'Arrows X' ? 'ar' : name === 'Roulette' ? 'rl' : name === 'Blackjack' ? 'bj' : name === 'Mines' ? 'mn' : name === 'Plinko' ? 'pk' : name === 'Dés' ? 'dc' : name === 'Hi-Lo' ? 'hl' : name === 'Pile ou Face' ? 'cf' : name === 'Machine à sous' ? 'sl' : 'crash';
+         : name === 'Arrows X' ? 'ar' : name === 'Roulette' ? 'rl' : name === 'Blackjack' ? 'bj' : name === 'Mines' ? 'mn' : name === 'Plinko' ? 'pk' : name === 'Dés' ? 'dc' : name === 'Hi-Lo' ? 'hl' : name === 'Pile ou Face' ? 'cf' : name === 'Machine à sous' ? 'sl' : name === 'Supernova' ? 'ph' : 'crash';
   if (S.view === 'ice') { show('icefield-screen'); updateIce(); }
   else if (S.view === 'jm') { show('jm-screen'); if (!S.jmCups) buildJm(); }
   else if (S.view === 'cr') { show('cr-screen'); crInit(); }
@@ -55,14 +55,16 @@ function switchGame(name) {
   else if (S.view === 'hl') { show('hl-screen'); hlInit(); }
   else if (S.view === 'cf') { show('cf-screen'); cfInit(); }
   else if (S.view === 'sl') { show('sl-screen'); slInit(); }
+  else if (S.view === 'ph') { show('ph-screen'); phInit(); }
   else { show('game-screen'); socket.emit('crash-join', { roomCode: S.code }); startCrashUI(); }
 }
 function returnToHub() {
   if (typeof slLeave === "function") try { slLeave(); } catch (e) {}
+  if (S.view === 'ph') phLeave();
   if (S.view === 'crash') { socket.emit('crash-leave', { roomCode: S.code }); stopCrashUI(); } // le jeu Crash s'arrête chez toi ET sur le serveur si tu es seul
   S.view = 'hub';
   show('game-screen', false); show('icefield-screen', false); show('jm-screen', false); show('cr-screen', false); crStop();
-  show('ar-screen', false); show('rl-screen', false); show('bj-screen', false); show('mn-screen', false); show('pk-screen', false); show('dc-screen', false); show('hl-screen', false); show('cf-screen', false); show('sl-screen', false); // Arrows/Roulette/Blackjack : aucun timer client, rien à arrêter
+  show('ar-screen', false); show('rl-screen', false); show('bj-screen', false); show('mn-screen', false); show('pk-screen', false); show('dc-screen', false); show('hl-screen', false); show('cf-screen', false); show('sl-screen', false); show('ph-screen', false); // Arrows/Roulette/Blackjack : aucun timer client, rien à arrêter
   show('game-hub');
 }
 function buildPanels() {

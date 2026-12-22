@@ -6,7 +6,7 @@
    ============================================================ */
 'use strict';
 
-const GN = { crash: 'Crash', ice: 'Icefield', jm: 'Just mixed', cr: 'Chicken Road', ar: 'Arrows X', rl: 'Roulette', bj: 'Blackjack', mn: 'Mines', pk: 'Plinko', dc: 'Dés', hl: 'Hi-Lo', cf: 'Pile ou Face', sl: 'Machine à sous' };
+const GN = { crash: 'Crash', ice: 'Icefield', jm: 'Just mixed', cr: 'Chicken Road', ar: 'Arrows X', rl: 'Roulette', bj: 'Blackjack', mn: 'Mines', pk: 'Plinko', dc: 'Dés', hl: 'Hi-Lo', cf: 'Pile ou Face', sl: 'La Nuit du Loup', ph: 'Supernova' };
 const OFF = new Set([]); // jeux pas encore disponibles : leurs quêtes ne sont pas proposées
 const GAMES = Object.keys(GN).filter(g => !OFF.has(g));
 const nf = n => n.toLocaleString('fr-FR');
@@ -35,13 +35,13 @@ const ICON = spec => { const m = spec.split(':')[0]; return { b: '🎮', w: '�
 const POOLS = {
     flash: { label: '⚡ Éclair', every: '5 min', count: 3, tpl: [
         ['b', 3, 15], ['b', 5, 25], ['w', 2, 20], ['w', 3, 30], ['m2', 1, 25], ['wg', 400, 15], ['dist', 2, 25], ['msg', 1, 10],
-        ...['crash', 'pk', 'rl', 'bj', 'mn', 'dc', 'cf', 'hl', 'sl'].map(g => ['b:' + g, 2, 20])] },
+        ...['crash', 'pk', 'rl', 'bj', 'mn', 'dc', 'cf', 'hl', 'sl', 'ph'].map(g => ['b:' + g, 2, 20])] },
     hour: { label: '⏱️ Horaire', every: '1 h', count: 3, tpl: [
         ['b', 15, 50], ['w', 8, 60], ['m3', 2, 70], ['m5', 1, 80], ['wg', 3000, 60], ['gn', 2000, 70], ['dist', 4, 80], ['msg', 5, 40],
-        ...['crash', 'pk', 'rl', 'bj', 'mn', 'dc', 'cf', 'hl', 'sl', 'ice', 'cr', 'ar', 'jm'].map(g => ['b:' + g, 8, 55])] },
+        ...['crash', 'pk', 'rl', 'bj', 'mn', 'dc', 'cf', 'hl', 'sl', 'ice', 'cr', 'ar', 'jm', 'ph'].map(g => ['b:' + g, 8, 55])] },
     day: { label: '📅 Du jour', every: 'minuit', count: 4, tpl: [
         ['b', 60, 150], ['w', 30, 170], ['m5', 3, 200], ['m10', 1, 220], ['wg', 20000, 160], ['gn', 15000, 180], ['dist', 6, 200], ['sess', 2, 150], ['su', 1, 180], ['msg', 20, 120], ['ch', 1, 250],
-        ...GAMES.map(g => ['b:' + g, 25, 170]), ...['crash', 'pk', 'rl', 'sl'].map(g => ['w:' + g, 12, 190])] },
+        ...GAMES.filter(g => g !== 'ph').map(g => ['b:' + g, 25, 170]), ...['crash', 'pk', 'rl', 'sl'].map(g => ['w:' + g, 12, 190]), ['b:ph', 25, 170], ['w:ph', 12, 190]] },
     week: { label: '🗓️ Semaine', every: 'lundi', count: 3, tpl: [
         ['b', 400, 600], ['w', 200, 650], ['m10', 5, 700], ['m50', 1, 800], ['wg', 200000, 600], ['gn', 100000, 700], ['sess', 8, 600], ['su', 4, 700], ['ch', 2, 800], ['dist', 10, 650],
         ...GAMES.map(g => ['b:' + g, 100, 600])] }
