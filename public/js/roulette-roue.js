@@ -46,7 +46,7 @@ const RlRoue = (() => {
     const touche = T[1].findIndex(r => r < 2.5); // la bille touche le cylindre
     return { a0: q.a, q0: q.q, c: q.c, w: q.w, n, A: T[0], R: T[1], Z: T[2], duree: (n - 1) / 60, touche: Math.max(0, touche) / 60, evts: q.e };
   }
-  const chargeLots = () => lots || (lots = fetch(IMG + 'billes.json' + V).then(r => r.json()).then(j => (lots = { lon: j.lon.map(deplie), cou: j.cou.map(deplie) })));
+  let lotsP = null; const chargeLots = () => lotsP || (lotsP = fetch(IMG + 'billes.json' + V).then(r => r.json()).then(j => (lots = { lon: j.lon.map(deplie), cou: j.cou.map(deplie) })).catch(e => { lotsP = null; throw e; })); // toujours une promesse ; nouvel essai possible si le réseau a coupé
   const mod = (x, m) => ((x % m) + m) % m;
   /** prépare un lancer. a0 = angle du cylindre à t0 (sans effet sur l'arrivée en mode direct : un joueur en retard retombe juste) */
   function plan(o, a0) {
@@ -237,7 +237,7 @@ const RlRoue = (() => {
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!mort && art instanceof Peintre) enLeger(); });
 
     function applique() { // un ordre reçu avant la fin du chargement attend ici
-      if (!veut || lots instanceof Promise || !lots) return; const [type, q] = veut; veut = null;
+      if (!veut || !lots) return; const [type, q] = veut; veut = null;
       const a0 = P ? angle(P, (q.t0 - P.t0) / 1000) : 0;
       if (q.avant && !P) { const A = plan(q.avant, 0); P = plan(q, angle(A, (q.t0 - A.t0) / 1000)); } else P = plan(q, type === 'repos' ? 0 : a0);
       const u = (horloge() - P.t0) / 1000; sonI = 0; while (sonI < P.T.evts.length && P.tc + P.T.evts[sonI][0] < u) sonI++; P.finDit = u > P.D + .4; P.roule = false; if (!raf && on) demarre(); if (!on) rendu();

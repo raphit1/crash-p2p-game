@@ -380,7 +380,8 @@ function rlPose(kind, sel) {
   S.rlBets = S.rlBets.concat({ kind, sel, amount }); rlRenderChips(true); // réponse immédiate, confirmée par le serveur
 }
 function rlRenderChips(local) { // jetons du tapis + boutons, d'après les mises connues du serveur
-  if (!Rl.tapis) return; const agg = new Map(); S.rlBets.forEach(b => { const k = b.kind + ':' + b.sel; agg.set(k, [b.kind, b.sel, (agg.has(k) ? agg.get(k)[2] : 0) + b.amount]); });
+  if (!Rl.tapis) return; if (local === 'refus') { const m = Jeux.moi(); S.rlBets = m && m.rl ? m.rl.bets : []; } // mise refusée : on revient aux jetons connus du serveur
+  const agg = new Map(); S.rlBets.forEach(b => { const k = b.kind + ':' + b.sel; agg.set(k, [b.kind, b.sel, (agg.has(k) ? agg.get(k)[2] : 0) + b.amount]); });
   if (!S.rlRegle) Rl.tapis.jetons([{ id: 'moi', nom: S.myName || 'Toi', c: 0, moi: true, valeur: true, base: 100, mises: [...agg.values()] }]);
   const total = S.rlBets.reduce((a, b) => a + b.amount, 0), t = !!S.rlSpinning, go = $('rlSpinBtn');
   $('rlUndoBtn').disabled = $('rlClearBtn').disabled = $('rlDoubleBtn').disabled = t || !total; $('rlRepeatBtn').disabled = t || !S.rlLast; go.disabled = t || !total;
@@ -397,6 +398,7 @@ function rlInit() { // à chaque ouverture de l'écran
   RlOutils.historique($('rlHist'), S.rlHist); $('rlStats').innerHTML = RlOutils.stats(S.rlHist); rlRenderChips();
 }
 Bus.sur('vue', id => { if (id === 'rl' || !Rl.roue) return; Rl.bruit.arrete(200); Rl.roue.detruit(); Rl.roue = null; $('rlScene').classList.remove('rr-pret'); }); // on libère la carte graphique en sortant
+socket.on('error-message', () => { if (S.view === 'rl') rlRenderChips('refus'); });
 socket.on('game-session-ended', () => { Rl.minuteries.forEach(clearTimeout); Rl.minuteries = []; if (Rl.bruit) Rl.bruit.arrete(300); if (Rl.roue) Rl.roue.marche(false); });
 function rlSpin() {
   if (S.rlSpinning) return; if (!S.rlBets.length) return czToast('Pose d\'abord un jeton sur le tapis.');

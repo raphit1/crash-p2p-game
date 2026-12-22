@@ -103,7 +103,7 @@ module.exports = ctx => {
         const { room, player } = ctx.trouve(socket, o.roomCode); if (!room || !player) return;
         const t = T.get(room.code); if (!t || !t.la.has(player.account)) return;
         if (enMises && (t.phase !== 'mises' || !ctx.jouable(room))) return socket.emit('rd-info', { msg: 'Rien ne va plus : attends la prochaine manche.', refus: 1 });
-        const fi = fiche(t, player); if (f(t, fi, player, o) === false) return;
+        const fi = fiche(t, player); if (f(t, fi, player, o) === false) return socket.emit('rd-tapis', { n: t.n, joueurs: joueurs(t) }); // refusé : on renvoie le vrai tapis (le joueur avait déjà affiché son jeton)
         tapis(t); ctx.diffuse(room);
       });
       socket.on('rd-heure', (_, rep) => { if (typeof rep === 'function') rep(Date.now()); }); // pour caler l'horloge du joueur sur celle du serveur
