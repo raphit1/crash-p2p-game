@@ -1,0 +1,97 @@
+/* =====================================================================
+   KIT.CSS — matières et composants communs (chargé après mondes.css)
+   Mode d'emploi du JavaScript : en-tête de js/kit.js.
+
+   MATIÈRES à poser sur n'importe quel bloc :
+     .k-feutre        tapis de jeu, teinté par --f1 (centre) et --f2 (bords) du monde. Changer la teinte : style="--f1:#7a1024;--f2:#2a040c"
+     .k-velours       velours profond, mêmes variables
+     .k-bois          noyer verni (sombre) ; .k-bois.acajou = plus rouge
+     .k-cuir          cuir capitonné, teinté par --k-cuir (défaut : brun-noir)
+     .k-laiton        laiton brossé
+     .k-marbre        marbre noir veiné d'or
+     .k-papier        papier ivoire (tickets, reçus)
+     .k-cadre-bois    bord de table : bois verni épais autour du bloc, filet de laiton, ombre portée intérieure
+                      (épaisseur : --k-bord, 14px ; arrondi : --k-r, 26px). À combiner : <div class="k-cadre-bois k-feutre">
+   ===================================================================== */
+/* Police « KitIcones » : tous les émojis des écrans (🪙 ⏳ 🎵 🔒 📈…) s'affichent automatiquement avec les icônes du kit,
+   sans toucher au HTML ni au JS des jeux. Elle ne contient QUE ces caractères (unicode-range), le texte n'est pas concerné.
+   Reconstruite par /home/claude/work/studio/directeur/police.py. Le chat garde les vrais émojis des joueurs. */
+@font-face { font-family: 'KitIcones'; src: url(/fonts/kit-icones.woff2?v=1) format('woff2'); font-display: block; unicode-range: U+21A9,U+21BB,U+23ED,U+23F1,U+23F3,U+23F9,U+267E,U+2699,U+26A0,U+26A1,U+2702,U+2705,U+2708,U+270B,U+2713,U+2714,U+2715,U+2728,U+274C,U+2795,U+27A4,U+2B06,U+2B07,U+2B50,U+1F0A0,U+1F0CF,U+1F30D,U+1F381,U+1F389,U+1F396,U+1F39A,U+1F3A1,U+1F3AF,U+1F3B0,U+1F3B2,U+1F3B5,U+1F3C1,U+1F3C5,U+1F3C6,U+1F451,U+1F464,U+1F465,U+1F48E,U+1F4A1,U+1F4A3,U+1F4A4,U+1F4A5,U+1F4AC,U+1F4B0,U+1F4B6,U+1F4B8,U+1F4C5,U+1F4C8,U+1F4C9,U+1F4CA,U+1F4D6,U+1F4DC,U+1F4E1,U+1F4F2,U+1F4F7,U+1F501,U+1F504,U+1F507,U+1F50A,U+1F50D,U+1F511,U+1F512,U+1F514,U+1F525,U+1F534,U+1F5D1,U+1F5D3,U+1F6AA,U+1F6D1,U+1F6E1,U+1F947,U+1F948,U+1F949,U+1FA99,U+FE0F; }
+:root { --cz-font: 'KitIcones', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --cz-display: 'KitIcones', 'Bricolage', 'Inter', system-ui, sans-serif; --cz-num: 'KitIcones', 'Bricolage', 'Inter', system-ui, sans-serif; }
+#chatList .cm { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+.k-i { width: 1.25em; height: 1.25em; flex: none; display: inline-block; vertical-align: -.26em; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.k-i .k-f { fill: currentColor; fill-opacity: .15; } .k-i .k-p { fill: currentColor; stroke: none; }
+.k-i-jeton { width: 1.12em; height: 1.12em; vertical-align: -.18em; }
+.k-montant { display: inline-flex; align-items: center; gap: .28em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.k-img { height: auto; display: block; -webkit-user-drag: none; user-select: none; pointer-events: none; }
+
+/* ---------- Jetons (photo + chiffre net) ---------- */
+.k-jeton { --t: var(--k-t, 48px); position: relative; display: inline-grid; place-items: center; flex: none; width: var(--t); height: var(--t); border-radius: 50%; background: center / 100% 100% no-repeat; box-shadow: 0 calc(var(--t) * .07) calc(var(--t) * .13) calc(var(--t) * -.03) rgb(0 0 0 / .75), 0 calc(var(--t) * .02) calc(var(--t) * .03) rgb(0 0 0 / .5); }
+.k-jeton > b { font: 800 calc(var(--t) * .3)/1 var(--cz-num, sans-serif); letter-spacing: -.035em; color: #fff6e0; text-shadow: 0 1px 1px rgb(0 0 0 / .7); transform: translateY(-5%) scaleY(.96); font-variant-numeric: tabular-nums; pointer-events: none; }
+.k-jeton.k-j3 > b { font-size: calc(var(--t) * .265); letter-spacing: -.05em; } .k-jeton.k-j4 > b { font-size: calc(var(--t) * .215); letter-spacing: -.05em; }
+.k-pile { --t: var(--k-t, 44px); position: relative; display: inline-block; flex: none; width: var(--t); height: calc(var(--t) * (1 + .075 * (var(--n, 1) - 1))); }
+.k-pile > .k-jeton { --k-t: inherit; position: absolute; left: 0; bottom: calc(var(--t) * .075 * var(--i)); --t: var(--k-t, 44px); }
+.k-pile > .k-jeton:not(:first-child) { box-shadow: 0 calc(var(--t) * .03) calc(var(--t) * .04) rgb(0 0 0 / .4); }
+
+/* Anciens boutons de mise .cz-chip : même photo de jeton, sans toucher au HTML des jeux */
+.cz-chip { --kj: 1000; background: url(/img/kit/jeton-1000.webp) center / 100% 100% no-repeat; color: #fff6e0; font: 800 14px/1 var(--cz-num); letter-spacing: -.03em; text-shadow: 0 1px 1px rgb(0 0 0 / .75); padding: 0 0 2px; width: 50px; height: 50px; min-width: 50px; box-shadow: 0 4px 7px -1px rgb(0 0 0 / .7), 0 1px 2px rgb(0 0 0 / .5) !important; }
+.cz-chip--1 { background-image: url(/img/kit/jeton-1.webp); } .cz-chip--10 { background-image: url(/img/kit/jeton-10.webp); } .czc-chip--25 { background-image: url(/img/kit/jeton-25.webp); } .cz-chip--50 { background-image: url(/img/kit/jeton-50.webp); }
+.cz-chip--100 { background-image: url(/img/kit/jeton-100.webp); } .cz-chip--500 { background-image: url(/img/kit/jeton-500.webp); } .cz-chip--1k { background-image: url(/img/kit/jeton-1000.webp); }
+.cz-chip.on { outline-width: 2px; outline-offset: 2px; }
+.cz-chip:disabled { filter: saturate(.35) brightness(.7); }
+
+/* ---------- Cartes ---------- */
+.k-carte { --t: var(--k-t, 72px); position: relative; flex: none; width: var(--t); aspect-ratio: 5 / 7; border-radius: calc(var(--t) * .062); background-color: #fbf8f0; background-position: 0 0, center; background-size: 100% 100%, 56.8% auto; background-repeat: no-repeat; 
+  box-shadow: inset 0 0 0 calc(var(--t) * .004 + .3px) rgb(70 55 35 / .35), 0 .5px 0 rgb(255 255 255 / .5), 0 calc(var(--t) * .012) calc(var(--t) * .02) rgb(0 0 0 / .35), 0 calc(var(--t) * .06) calc(var(--t) * .13) calc(var(--t) * -.03) rgb(0 0 0 / .55); }
+.k-carte::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(155deg, rgb(255 255 255 / .1), transparent 30%, rgb(90 60 20 / .06) 70%, rgb(60 35 10 / .15)); } /* carton légèrement satiné : la lumière vient d'en haut à gauche */
+.k-dos { background-color: #f6f1e4; background-size: 100% 100%; }
+.k-dos-bordeaux { background-image: url(/img/kit/dos-bordeaux.svg); } .k-dos-nuit { background-image: url(/img/kit/dos-nuit.svg); } .k-dos-ebene { background-image: url(/img/kit/dos-ebene.svg); }
+html:not(.k-cartes) .k-carte[data-ix]::before { content: attr(data-ix); position: absolute; left: 9%; top: 6%; font: 800 calc(var(--t) * .26)/1 var(--cz-num, serif); color: #16161d; } html:not(.k-cartes) .k-carte.k-rouge::before { color: #b5121f; }
+/* carte qui se retourne */
+.k-carte3d { --t: var(--k-t, 72px); flex: none; width: var(--t); aspect-ratio: 5 / 7; perspective: calc(var(--t) * 9); }
+.k-c3-i { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateY(180deg); transition: transform .62s var(--glisse, ease); }
+.k-ouverte > .k-c3-i { transform: none; }
+.k-c3-i > .k-carte { position: absolute; inset: 0; width: 100%; -webkit-backface-visibility: hidden; backface-visibility: hidden; } .k-c3-i > .k-dos { transform: rotateY(180deg); }
+.k-carte3d .k-carte { --t: inherit; }
+
+/* ---------- Contrôle de mise ---------- */
+.k-mise { display: flex; flex-direction: column; gap: 12px; }
+.k-mise-l { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 50px); gap: 7px; align-items: stretch; }
+.k-mise-c { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; margin: 0; padding: 7px 14px 8px; border-radius: 16px; cursor: text; background: rgb(0 0 0 / .38); box-shadow: inset 0 2px 5px rgb(0 0 0 / .5), inset 0 0 0 1px rgb(255 255 255 / .07), 0 1px 0 rgb(255 255 255 / .07); transition: box-shadow .25s; }
+.k-mise-c:focus-within { box-shadow: inset 0 2px 5px rgb(0 0 0 / .5), inset 0 0 0 1.5px rgb(var(--ac) / .85); }
+.k-mise-c small { align-self: flex-start; text-align: left; font: 500 12px/1.1 var(--cz-font); color: rgb(var(--ac1) / .72); }
+.k-mise-c span { display: flex; align-items: center; gap: 6px; }
+.k-mise .k-mise-c input { flex: 1; width: 100%; min-width: 0; height: 26px; margin: 0; padding: 0; border: 0; outline: 0; background: none; box-shadow: none; color: #fff; font: 700 21px/1 var(--cz-num); letter-spacing: -.02em; text-align: left; font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield; }
+.k-mise .k-mise-c input::-webkit-inner-spin-button, .k-mise .k-mise-c input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.k-mise .k-mise-c input.k-trop { color: #ff9d8f; } .k-mise-c .k-i { width: 18px; height: 18px; }
+.k-mise .k-mb { display: grid; place-items: center; width: auto; min-width: 0; min-height: 52px; margin: 0; padding: 0; border: 0; border-radius: 16px; color: #fff; font: 700 15px/1 var(--cz-num); cursor: pointer; background: linear-gradient(180deg, rgb(255 255 255 / .15), rgb(255 255 255 / .07)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), 0 2px 5px rgb(0 0 0 / .3); transition: transform .4s var(--ressort), background-color .2s; }
+.k-mise-j { display: flex; justify-content: space-around; gap: 6px; }
+.k-mise .k-mj { --k-t: 58px; position: relative; display: grid; place-items: center; width: auto; margin: 0; padding: 3px 2px; border: 0; background: none; box-shadow: none; border-radius: 50%; cursor: pointer; transition: transform .45s var(--ressort); }
+.k-mise .k-mj::after { content: ""; position: absolute; inset: auto auto -8px 50%; width: 18px; height: 3px; margin-left: -9px; border-radius: 3px; background: rgb(var(--ac)); opacity: 0; transform: scaleX(.2); transition: opacity .2s, transform .4s var(--ressort); }
+.k-mise .k-mj.on { transform: translateY(-4px); } .k-mise .k-mj.on::after { opacity: 1; transform: none; }
+.k-mise .k-mb:active, .k-mise .k-mj:active { transform: scale(.91); transition-duration: .08s; }
+.k-mise .k-mb:focus-visible, .k-mise .k-mj:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+@media (hover: hover) { .k-mise .k-mb:not(:disabled):hover { background-color: rgb(255 255 255 / .1); } .k-mise .k-mj:not(:disabled):not(.on):hover { transform: translateY(-3px); } }
+.k-mise .k-mb::after { display: none; }
+.k-fige { opacity: .5; filter: saturate(.5); } .k-fige * { cursor: default !important; }
+@media (max-width: 380px) { .k-mise-l { grid-template-columns: minmax(0, 1fr) repeat(3, 46px); gap: 6px; } .k-mise .k-mj { --k-t: 54px; } }
+
+/* ---------- Matières ---------- */
+.k-feutre, .k-velours { background-color: var(--f1, #17634a); background-image: radial-gradient(95% 80% at 50% 32%, rgb(255 255 255 / .13), transparent 62%), radial-gradient(120% 105% at 50% 40%, transparent 40%, var(--f2, #08281f) 108%), url(/img/kit/feutre.webp); background-size: auto, auto, 220px; background-blend-mode: soft-light, normal, multiply; }
+.k-velours { background-image: radial-gradient(95% 80% at 50% 26%, rgb(255 255 255 / .2), transparent 60%), radial-gradient(120% 105% at 50% 40%, transparent 30%, var(--f2, #08281f) 105%), url(/img/kit/velours.webp); background-size: auto, auto, 384px; }
+.k-bois { background: #2a150a url(/img/kit/bois.webp) center / 512px; } .k-bois.acajou { background-color: #b4431c; background-blend-mode: hard-light; background-image: linear-gradient(rgb(150 34 10 / .42), rgb(150 34 10 / .42)), url(/img/kit/bois.webp); background-size: auto, 512px; }
+.k-cuir { background: var(--k-cuir, #4a2a1e) url(/img/kit/cuir.webp) center / 256px; background-blend-mode: multiply; }
+.k-laiton { background: #b98d45 url(/img/kit/laiton.webp) center / 384px; }
+.k-marbre { background: #0c0c0e url(/img/kit/marbre.webp) center / 512px; }
+.k-papier { background: #f3ecda url(/img/kit/papier.webp) center / 384px; color: #2a2118; }
+.k-cadre-bois { --b: var(--k-bord, 14px); position: relative; border-radius: var(--k-r, 26px); border: var(--b) solid transparent; background-clip: padding-box; box-shadow: 0 18px 40px -14px rgb(0 0 0 / .85), 0 3px 8px rgb(0 0 0 / .45); }
+.k-cadre-bois::before { content: ""; position: absolute; inset: calc(var(--b) * -1); z-index: 1; pointer-events: none; border-radius: var(--k-r, 26px); padding: var(--b); /* le masque ne garde que le tour : le tapis reste visible au centre */
+  background: linear-gradient(180deg, rgb(255 226 190 / .5), rgb(255 226 190 / .12) 3px, transparent 26px, transparent calc(100% - 30px), rgb(0 0 0 / .5)), #2a150a url(/img/kit/bois.webp) center / 460px;
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.k-cadre-bois::after { content: ""; position: absolute; inset: -2px; z-index: 1; pointer-events: none; border-radius: calc(var(--k-r, 26px) - var(--b) + 2px); border: 2px solid; border-color: #f3d28d #b5853a #7c5518 #c99a4b; box-shadow: 0 0 0 1px rgb(20 8 0 / .7), inset 0 7px 13px rgb(0 0 0 / .55), inset 0 0 0 1px rgb(0 0 0 / .5), inset 0 -2px 8px rgb(0 0 0 / .3); }
+
+/* ---------- Effets ---------- */
+.k-vol { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 9990; pointer-events: none; }
+.k-bat { animation: kBat .42s var(--ressort); } @keyframes kBat { 30% { transform: scale(1.09); } }
+@media (prefers-reduced-motion: reduce) { .k-bat { animation: none; } .k-c3-i { transition-duration: .01s; } }
+html.leger .k-bat { animation: none; } html.leger .k-c3-i { transition-duration: .2s; }

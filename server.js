@@ -19,8 +19,12 @@ const server = http.createServer(app);
 const io = new Server(server, { perMessageDeflate: false });
 
 // index.html doit être dans le dossier "public/"
-app.use(express.static(path.join(__dirname, 'public')));
-app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+// La page d'accueil : chaque « ?v=1 » y est remplacé par un numéro propre à ce démarrage du serveur → après une mise en ligne, tout le monde reçoit les nouveaux fichiers, sans rien changer à la main
+const VERSION = Date.now().toString(36);
+const PAGE = require('fs').readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8').replace(/\?v=1\b/g, '?v=' + VERSION);
+const accueil = (req, res) => res.set('Cache-Control', 'no-cache').type('html').send(PAGE);
+app.get(['/', '/index.html'], accueil);
+app.use(express.static(path.join(__dirname, 'public'), { index: false, setHeaders: (res, f) => { if (/\.(webp|woff2|mp3|m4a|png|svg)$/.test(f)) res.set('Cache-Control', 'public, max-age=604800'); } }));
 // Petite page ultra légère pour qu'un service de surveillance (UptimeRobot…) "réveille" le serveur toutes les 5 min et l'empêche de s'endormir sur Render gratuit
 // Photo de profil (petite image JPEG ; ?v=… sert juste à rafraîchir le cache du navigateur)
 app.get('/avatar/:name', async (req, res) => {
