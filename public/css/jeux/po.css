@@ -71,7 +71,7 @@ html[data-monde="po"] #ciel > svg { display: none; }
 .couche .po-der, .absent .po-der, .attend .po-der { background: rgb(38 52 58 / .95); color: rgb(255 255 255 / .8); }
 .po-der.main { top: auto; bottom: calc(-22 * var(--k)); background: rgb(4 14 18 / .9); color: rgb(var(--ac1)); z-index: 9; }
 .gagne .po-der.main { background: linear-gradient(180deg, #ffd9ac, #e2a06a); color: #24120a; }
-.po-plus { position: absolute; top: 0; left: 50%; font: 800 max(17px, calc(20 * var(--k)))/1 var(--cz-num); color: #ffe2bb; text-shadow: 0 2px 10px #000, 0 0 2px #000; opacity: 0; pointer-events: none; white-space: nowrap; z-index: 12; } .po-plus.on { animation: poPlus 1.7s var(--glisse) both; }
+.po-plus { position: absolute; font: 800 max(17px, calc(20 * var(--k)))/1 var(--cz-num); color: #ffe2bb; text-shadow: 0 2px 10px #000, 0 0 2px #000; opacity: 0; pointer-events: none; white-space: nowrap; z-index: 12; } .po-plus.on { animation: poPlus 1.7s var(--glisse) both; }
 @keyframes poPlus { from { transform: translate(-50%, 6px) scale(.7); opacity: 0; } 20%, 72% { opacity: 1; } to { transform: translate(-50%, calc(-46 * var(--k))); opacity: 0; } }
 /* chances de gagner, quand tout le monde est à tapis */
 .po-eq { position: absolute; left: calc(100% - 9 * var(--k)); bottom: calc(14 * var(--k)); padding: calc(4 * var(--k)) calc(7 * var(--k)); border-radius: 99px; font: 700 max(13px, calc(14 * var(--k)))/1 var(--cz-font); font-style: normal; font-variant-numeric: tabular-nums; background: #f3e7db; color: #1a120c; box-shadow: 0 4px 12px rgb(0 0 0 / .6); opacity: 0; scale: .6; transition: opacity .3s, scale .4s var(--ressort); z-index: 8; white-space: nowrap; }
@@ -97,8 +97,9 @@ html[data-monde="po"] #ciel > svg { display: none; }
 
 .po-bouton { position: absolute; left: 0; top: 0; width: calc(23 * var(--k)); transform: translate(var(--x), var(--y)) translate(-50%, -50%); opacity: 0; transition: transform .8s var(--glisse), opacity .3s; z-index: 4; filter: drop-shadow(0 calc(3 * var(--k)) calc(3 * var(--k)) rgb(0 0 0 / .6)); } .po-bouton.on { opacity: 1; } [data-mode="h"] .po-bouton { width: calc(30 * var(--k)); }
 
-.po-annonce { position: absolute; left: 50%; top: calc(var(--yt, 46%) + 50 * var(--k)); transform: translateX(-50%); width: max-content; max-width: 60%; text-align: center; pointer-events: none; opacity: 0; z-index: 20; } [data-mode="h"] .po-annonce { top: calc(var(--yt, 46%) + 60 * var(--k)); } [data-mode="h"] .po-annonce b { font-size: calc(27 * var(--k)); }
+.po-annonce { position: absolute; left: 50%; top: calc(var(--yt, 46%) + 50 * var(--k)); transform: translateX(-50%); width: max-content; max-width: 60%; text-align: center; pointer-events: none; opacity: 0; z-index: 20; } [data-mode="h"] .po-annonce { top: calc(var(--yt, 46%) + 51 * var(--k)); max-width: 46%; } [data-mode="h"] .po-annonce b { font-size: calc(25 * var(--k)); }
 .po-annonce.on { animation: poAnn .55s var(--glisse) both; } @keyframes poAnn { from { opacity: 0; transform: translate(-50%, 12px) scale(.94); } to { opacity: 1; transform: translate(-50%, 0); } }
+.po-annonce::before { content: ""; position: absolute; inset: -14% -22%; z-index: -1; background: radial-gradient(closest-side, rgb(2 16 21 / .78), rgb(2 16 21 / .5) 55%, transparent); }
 .po-annonce b { display: block; font: 800 max(19px, calc(22 * var(--k)))/1.1 var(--cz-display); letter-spacing: -.02em; color: #fff; text-wrap: balance; text-shadow: 0 2px 14px rgb(0 10 14 / .95), 0 0 3px rgb(0 10 14); } .po-annonce span { display: block; margin-top: calc(3 * var(--k)); font: 600 max(14px, calc(15 * var(--k)))/1.25 var(--cz-font); color: #ffd3a4; text-shadow: 0 1px 8px rgb(0 10 14), 0 0 2px rgb(0 10 14); }
 
 /* ---------- Prendre place ---------- */

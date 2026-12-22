@@ -92,7 +92,7 @@
       if (d && d._nom !== s.nom) { d.remove(); d = null; const c = id('poC' + i); if (c) c.remove(); }
       if (!d) {
         d = document.createElement('div'); d.id = 'poS' + i; d.className = 'po-siege'; d._nom = s.nom;
-        d.innerHTML = `<div class="po-av">${ring}<span class="po-avi">${avatar(s)}</span><em class="po-eq"></em></div><div class="po-plaque"><span class="po-nom">${s.robot ? esc(s.nom) : nm(s.nom)}</span><b class="po-tap"></b></div><span class="po-der"></span><span class="po-plus"></span>`;
+        d.innerHTML = `<div class="po-av">${ring}<span class="po-avi">${avatar(s)}</span><em class="po-eq"></em></div><div class="po-plaque"><span class="po-nom">${s.robot ? esc(s.nom) : nm(s.nom)}</span><b class="po-tap"></b></div><span class="po-der"></span>`;
         box.append(d); if (o.anime && !calme()) d.animate([{ opacity: 0, scale: .7 }, { opacity: 1, scale: 1 }], { duration: 420, easing: 'cubic-bezier(.32,.72,0,1)' });
       }
       const p = O[i]; d.style.setProperty('--x', p.x.toFixed(1) + 'px'); d.style.setProperty('--y', p.y.toFixed(1) + 'px');
@@ -220,7 +220,7 @@
       annonce(titre, (f.pots.length > 1 ? (k ? 'Pot annexe' : 'Pot principal') + (p.nom ? ' · ' : '') : '') + (p.nom || (f.pots.length > 1 ? '' : 'Tout le monde s\'est couché')));
       if (moi) son(p.montant >= 40 * e.gb ? 'gain_moyen' : 'gain_petit', { v: .8 }); else if (k === 0) son('jetons_pile', { v: .5 });
       const un = id('poPot').children[0]; if (un) un.classList.add('parti');
-      p.s.forEach((s, j) => { const d = P.pos[s]; if (d) vole(pileHTML(p.parts[j], 3, 9), c, d, 620, 120 + j * 90).then(() => { const z = siege(s), t = z && z.querySelector('.po-plus'); if (t) { t.textContent = '+' + court(p.parts[j]); t.classList.remove('on'); void t.offsetWidth; t.classList.add('on'); } if (P.vivant) son('jetons_pile', { v: .6, pan: pan(d.x) }); }); });
+      p.s.forEach((s, j) => { const d = P.pos[s]; if (d) vole(pileHTML(p.parts[j], 3, 9), c, d, 620, 120 + j * 90).then(() => { const t = document.createElement('span'); t.className = 'po-plus on'; t.textContent = '+' + court(p.parts[j]); t.style.left = d.x + 'px'; t.style.top = d.y - 34 * kpx() + 'px'; t.onanimationend = () => t.remove(); id('poVols').append(t); if (P.vivant) son('jetons_pile', { v: .6, pan: pan(d.x) }); }); });
       await dors(k < f.pots.length - 1 ? 1250 : 500); if (un) un.remove();
     }
   }
@@ -281,7 +281,7 @@
       h = `<button type="button" class="po-pre" data-pre="passe" aria-pressed="${P.pre === 'passe'}"><i></i>Checker ou se coucher</button><button type="button" class="po-pre" data-pre="suit" aria-pressed="${P.pre === 'suit'}"><i></i>${du ? 'Suivre ' + court(du) : 'Checker'}</button>`;
     } else {
       const seuls = e.sieges.filter(s => s && !s.leve && !s.absent && !s.pause && !s.ruine).length < 2;
-      h = `<p class="po-note">${seuls ? (e.hote ? 'Invite un ami, ou ajoute un robot pour commencer.' : 'En attente d\'un autre joueur.') : moi.couche ? 'Tu t\'es couché. Prochaine main dans un instant.' : e.spectacle ? 'Plus personne ne peut miser : place aux cartes.' : moi.atapis ? 'Tu es à tapis.' : moi.attend ? 'Tu entres à la prochaine main.' : e.phase === 'fin' ? 'Prochaine main dans un instant' : 'Les cartes arrivent.'}</p>` + (seuls && e.hote ? bt('robot', 'Ajouter un robot', 'cz-btn--gold') : '');
+      h = `<p class="po-note">${seuls ? (e.hote ? 'Invite un ami, ou ajoute un robot pour commencer.' : 'En attente d\'un autre joueur.') : moi.couche ? 'Tu t\'es couché. Prochaine main dans un instant.' : e.spectacle && e.phase === 'jeu' ? 'Plus personne ne peut miser : place aux cartes.' : moi.atapis ? 'Tu es à tapis.' : moi.attend ? 'Tu entres à la prochaine main.' : e.phase === 'fin' ? 'Prochaine main dans un instant' : 'Les cartes arrivent.'}</p>` + (seuls && e.hote ? bt('robot', 'Ajouter un robot', 'cz-btn--gold') : '');
     }
     if (b._h !== h) { b._h = h; b.innerHTML = h; } b.dataset.n = b.children.length;
     const cle = rel ? `${e.num}:${e.haut}:${o.min}:${o.max}` : ''; if (r._c !== cle) { r._c = cle; r.innerHTML = rel; r.classList.toggle('on', !!rel); el.classList.toggle('po-ouvert', !!rel); } else if (rel) r.querySelectorAll('.po-racc button').forEach(x => x.classList.toggle('on', +x.dataset.v === P.rel.total));
@@ -367,7 +367,7 @@
   Jeux.monte('po', {
     html: `<div class="cz-stage po-scene" id="poScene">
       <div class="po-boite" id="poBoite"><img class="po-img" alt="" draggable="false"><div class="po-lampe"></div><div class="po-noir"></div>
-        <div class="po-pot" id="poPot"></div><div class="po-tableau" id="poTableau"></div><div id="poMises"></div><img class="po-bouton" id="poBouton" src="/img/kit/donneur.webp" alt="Donneur" draggable="false"><div id="poSieges"></div><div id="poVols"></div><div class="po-force" id="poForce" role="status"></div><div class="po-annonce" id="poAnnonce" role="status"></div></div>
+        <div class="po-pot" id="poPot"></div><div class="po-tableau" id="poTableau"></div><div id="poMises"></div><img class="po-bouton" id="poBouton" src="/img/po/donneur.webp" alt="Donneur" draggable="false"><div id="poSieges"></div><div id="poVols"></div><div class="po-force" id="poForce" role="status"></div><div class="po-annonce" id="poAnnonce" role="status"></div></div>
       <div class="po-carton" id="poCarton"></div>
       <button type="button" class="po-aidebt" id="poAideB">${Kit.icone('cartes')}<span>Les mains</span></button>
     </div>
