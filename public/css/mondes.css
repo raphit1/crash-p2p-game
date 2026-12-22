@@ -6,6 +6,7 @@
    Le rouge est réservé au mode Épicé (html.spicy, en bas du fichier).
    ===================================================================== */
 @font-face { font-family: 'Bricolage'; src: url(/fonts/bricolage.woff2) format('woff2'); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: 'Anton'; src: url(/fonts/anton.woff2) format('woff2'); font-display: swap; }
 @font-face { font-family: 'Inter'; src: url(/fonts/inter.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: 'FrauncesI'; src: url(/fonts/fraunces-italic.woff2) format('woff2'); font-weight: 100 900; font-style: italic; font-display: swap; }
 
@@ -43,6 +44,7 @@ html[data-monde="pk"]    { --ac: 255 116 205; --ac1: 255 214 240; --m1: 42 32 10
 html[data-monde="dc"]    { --ac: 92 224 226; --ac1: 210 246 246; --m1: 12 74 84; --m2: 3 28 35; --on-ac: #02272a; --f1: #11808a; --f2: #053740; }
 html[data-monde="hl"]    { --ac: 158 180 255; --ac1: 222 230 255; --m1: 40 48 116; --m2: 12 15 48; --on-ac: #0a1140; --f1: #4153bb; --f2: #171f5a; }
 html[data-monde="cf"]    { --ac: 255 206 96; --ac1: 255 238 204; --m1: 70 38 100; --m2: 25 11 42; --on-ac: #2e1c02; --f1: #6b3a98; --f2: #2a1144; }
+html[data-monde="ph"]    { --ac: 255 174 60; --ac1: 255 230 196; --m1: 58 26 66; --m2: 17 7 32; --on-ac: #2e1200; }
 html[data-monde="sl"]    { --ac: 250 204 120; --ac1: 255 234 200; --m1: 56 34 84; --m2: 17 9 32; --on-ac: #2a1804; }
 
 /* ---------- Décor (dessiné par mondes.js) ---------- */
@@ -165,7 +167,7 @@ input:not([type=checkbox]):not([type=range]) { transition: border-color .2s, box
 #game-hub .app-tile.large .app-name { position: absolute; left: 22px; top: 50%; transform: translateY(-50%); font: 800 24px/1.05 var(--cz-display); letter-spacing: -.02em; width: 7em; text-align: left; justify-content: flex-start; }
 @media (min-width: 560px) and (max-width: 1099px) { #game-hub .app-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 16px; } #game-hub .app-tile.large { grid-column: span 1; } #game-hub .app-tile.large .app-icon { aspect-ratio: 1; } #game-hub .app-tile.large .app-icon svg { width: 100%; mask: none; -webkit-mask: none; } #game-hub .app-tile.large .app-name { position: static; transform: none; width: auto; font: 600 14px/1.2 var(--cz-font); justify-content: center; } }
 @media (min-width: 1100px) {
-  #game-hub .app-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 24px 18px; }
+  #game-hub .app-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 24px 16px; }
   #game-hub .app-tile.large { grid-column: span 1; } #game-hub .app-tile.large .app-icon { aspect-ratio: 1; border-radius: 24px; } #game-hub .app-tile.large .app-icon svg { width: 100%; mask: none; -webkit-mask: none; }
   #game-hub .app-tile.large .app-name { position: static; transform: none; width: auto; font: 600 14px/1.2 var(--cz-font); justify-content: center; }
   .sh-hub-head h2 { font-size: 46px; }
@@ -326,3 +328,18 @@ html.spicy .sp-badge { bottom: auto; top: calc(var(--sh-top) + 6px); display: no
 @media (max-width: 700px) { html.en-jeu #feedPanel.collapsed .feed-head { gap: 0; } html.en-jeu #feedPanel.collapsed .feed-title { width: 22px; overflow: hidden; } html.en-jeu #feedPanel.collapsed .feed-live, html.en-jeu #feedPanel.collapsed .feed-dot { display: none; } }
 body:has(#spWheelOv.on) :is(#toasts, #bdToast) { z-index: 10040; } /* les quêtes attendent derrière la roue */
 #ciel ellipse[fill="url(#l)"] { opacity: .72; }
+
+/* Supernova : la grande affiche du menu */
+#game-hub .app-tile.hero { order: -1; grid-column: 1 / -1; position: relative; }
+#game-hub .app-tile.hero .app-icon { aspect-ratio: 5 / 2.3; border-radius: 30px; }
+#game-hub .app-tile.hero .app-name { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); width: 5em; justify-content: flex-start; text-align: left; font: 400 35px/1 'Anton', var(--cz-display); letter-spacing: .01em; color: #ffdf9a; text-shadow: 0 2px 0 #7a1c06, 0 0 24px #ff6a10; }
+@media (min-width: 560px) { #game-hub .app-tile.hero { grid-column: span 2; grid-row: span 2; } #game-hub .app-tile.hero .app-icon { flex: 1; aspect-ratio: auto; border-radius: 32px; } #game-hub .app-tile.hero .app-name { position: static; transform: none; width: auto; justify-content: center; font: 700 19px/1.2 var(--cz-display); letter-spacing: 0; color: #fff; text-shadow: 0 1px 6px rgb(var(--m2)); } }
+@media (min-width: 1100px) { body:has(#game-hub:not(.hidden)) { --sh-w: 1200px; } }
+
+/* Ordinateur, en jeu : code, arrêt et paris en direct tiennent sur une seule rangée */
+@media (min-width: 1000px) {
+  html.en-jeu body:has(#stopBar:not(.hidden)), html.en-jeu body:has(#feedPanel:not(.hidden)) { padding-top: calc(var(--sh-top) + var(--sh-row) + 8px); }
+  html.en-jeu #stopBar { top: var(--sh-top); right: calc(var(--sh-r) + 338px); } html.en-jeu body:has(#feedPanel.hidden) #stopBar { right: calc(var(--sh-r) + 140px); }
+  html.en-jeu #feedPanel.collapsed { top: var(--sh-top); right: calc(var(--sh-r) + 140px); }
+  html.en-jeu #feedPanel:not(.collapsed) { top: calc(var(--sh-top) + var(--sh-row) + 74px); z-index: 60; }
+}

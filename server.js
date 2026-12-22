@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const A = require('./accounts');
 const Q = require('./quests');
 const SLOT = require('./slot');
+const PHX = require('./phenix'); // machine à sous « Supernova »
 const XPL = require('./xp');
 // Constantes et formules de probabilité PARTAGÉES avec le client (une seule source de vérité).
 // Servi au navigateur via GET /shared-constants.js (voir plus bas) : le client l'expose en window.GAMES.
@@ -205,6 +206,7 @@ function publicRoom(room, full = false) {
             pk: { active: !!(p.pkQ && p.pkQ.length), bet: (p.pkQ || []).reduce((a, b) => a + b.unit, 0) },
             hl: p.hl ? { active: p.hl.active, bet: p.hl.bet, steps: p.hl.steps } : null,
             sl: p.sl ? { active: p.sl.active, pending: p.sl.pending } : null,
+            ph: p.ph ? { active: p.ph.active, pending: p.ph.pending } : null,
             mn: p.mn ? { active: p.mn.active, bet: p.mn.bet, mines: p.mn.mines, picks: p.mn.picks.slice() } : null,
             rl: p.rl ? { active: p.rl.active, total: p.rl.total, bets: p.rl.bets.map(b => ({ kind: b.kind, sel: b.sel, amount: b.amount })) } : null,
             bj: p.bj ? bjPublic(p.bj, p.balance) : null,
@@ -221,7 +223,7 @@ function equityOf(p) {
     return p.balance + p.slots.reduce((a, x) => a + (x.cashed ? 0 : x.bet) + x.next, 0)
         + (p.iceState && p.iceState.active ? p.iceState.bet : 0) + (p.jm && p.jm.active ? p.jm.bet : 0) + (p.cr && p.cr.active ? p.cr.bet : 0)
         + (p.ar && p.ar.active ? p.ar.bet : 0) + (p.mn && p.mn.active ? p.mn.bet : 0) + (p.hl && p.hl.active ? p.hl.bet : 0) + (p.pkQ || []).reduce((a, b) => a + b.unit, 0)
-        + (p.rl ? p.rl.total : 0) + bjPending(p.bj) + (p.sl && p.sl.active ? p.sl.pending : 0);
+        + (p.rl ? p.rl.total : 0) + bjPending(p.bj) + (p.sl && p.sl.active ? p.sl.pending : 0) + (p.ph && p.ph.active ? p.ph.pending : 0);
 }
 const pubBets = p => (p.betLog || []).slice(0, 60).map(b => ({ id: b.id, game: b.game, icon: b.icon, name: b.name, bet: b.bet, mult: b.mult, win: b.win, net: b.net, status: b.status, ts: b.ts, queued: !!b.queued }));
 function sampleEquity(room) {
@@ -363,7 +365,23 @@ function slFinish(room, player, how) {
     io.to(player.id).emit('sl-end', { win, how, proof, nextHash: player.slp.hash });
     broadcast(room);
 }
+/* ---------------- Machine à sous « Supernova » : même principe (graine engagée, gain en attente, encaissement) ---------------- */
+const phNew = n => { const seed = crypto.randomBytes(16).toString('hex'); return { seed, hash: slHash(seed), n }; };
+const phSeedOf = player => player.php || (player.php = phNew(0));
+// les œufs collés sont rangés par mise + intensité : changer de mise ne les efface pas et ne permet pas de tricher
+const phKeep = player => player.phk || (player.phk = new Map());
+function phFinish(room, player, how) {
+    const s = player.ph; if (!s || !s.active) return;
+    s.active = false;
+    const win = how === 'lost' ? 0 : s.pending; s.pending = 0;
+    player.balance += win; player.stats.gamesPlayed++; if (win > s.cost) player.stats.wins++; player.stats.totalProfit += win - s.cost;
+    if (s.feedId) feedUpdate(room, s.feedId, { status: win > s.cost ? 'won' : 'lost', win, net: win - s.cost, mult: win > 0 ? Math.round(win / s.cost * 100) / 100 : null });
+    const sp = phSeedOf(player); player.php = phNew(sp.n + 1);
+    io.to(player.id).emit('ph-end', { win, how, proof: { seed: sp.seed, hash: sp.hash, n: sp.n }, nextHash: player.php.hash });
+    broadcast(room);
+}
 function settlePending(room, player) {
+            if (player.ph && player.ph.active) phFinish(room, player, 'collect');
             if (player.sl && player.sl.active) slFinish(room, player, 'collect'); // un gain de machine à sous en attente est encaissé // règle les parties en cours d'un joueur qui part pour de bon
             pkSettle(room, player);
             // les lignes "en cours" du panneau latéral se règlent proprement à la déconnexion (pas de ligne bloquée en pending)
@@ -1041,6 +1059,44 @@ io.on('connection', (socket) => {
         if (ok) { s.pending *= 2; s.g++; socket.emit('sl-gamble-res', { ok: true, suit, rank, pending: s.pending, g: s.g, more: s.g < 5 }); broadcast(room); }
         else { socket.emit('sl-gamble-res', { ok: false, suit, rank, pending: 0, g: s.g }); slFinish(room, player, 'lost'); }
     });
+    /* ---------------- Machine à sous : SUPERNOVA (voir phenix.js) ----------------
+       Valeurs aléatoires du tour = HMAC-SHA256(graine, "phenix:n:i") ÷ 2^52, i = 0, 1, 2… dans l'ordre du moteur. */
+    const phVol = v => [1, 2, 3].includes(+v) ? +v : 2;
+    socket.on('ph-state', ({ roomCode, amount, vol } = {}) => {
+        const { room, player } = findPlayer(socket, roomCode); if (!room || !player) return;
+        const s = player.ph; vol = phVol(vol);
+        socket.emit('ph-state', { hash: phSeedOf(player).hash, amount: Math.floor(+amount) || 0, vol, keep: phKeep(player).get((Math.floor(+amount) || 0) + ':' + vol) || null,
+            active: !!(s && s.active), pending: s && s.active ? s.pending : 0, g: s ? s.g : 0, pay: PHX.PAY, jp: PHX.JP, grand: PHX.GRAND, buy: PHX.BUY.slice(1).map((b, k) => ({ n: b.n, d: b.d, cash: b.cash, egg: b.egg, cosmo: b.cosmo, price: PHX.VOL.map((_, v) => v ? PHX.PRICE[v][k + 1] : 0) })) });
+    });
+    socket.on('ph-spin', ({ roomCode, amount, vol, buy } = {}) => {
+        const { room, player } = findPlayer(socket, roomCode);
+        if (!room || !player || !player.inGame || room.status === 'ended') return;
+        if (player.ph && player.ph.active) phFinish(room, player, 'collect'); // un nouveau tour encaisse d'abord le gain précédent
+        amount = Math.floor(Number(amount)); if (stakeOf(socket, player, amount) === null) return;
+        vol = phVol(vol); buy = [1, 2, 3, 4, 5].includes(+buy) ? +buy : 0;
+        const cost = buy ? Math.round(amount * PHX.PRICE[vol][buy]) : amount;
+        if (player.balance < cost) return socket.emit('error-message', 'Solde insuffisant pour ce bonus !');
+        const sp = phSeedOf(player), mem = phKeep(player), key = amount + ':' + vol; let i = 0;
+        const res = PHX.spin(() => slU(sp.seed, 'phenix:' + sp.n + ':' + (i++)), { vol, buy, keep: mem.get(key) || null });
+        if (!buy) { mem.delete(key); if (res.keep.eggs.length || res.keep.hold.length) { mem.set(key, res.keep); if (mem.size > 200) mem.delete(mem.keys().next().value); } }
+        const payout = res.total > 0 ? weightedRound(res.total * amount) : 0, fid = feedId();
+        player.balance -= cost;
+        player.ph = { active: true, unit: amount, cost, pending: payout, g: 0, feedId: fid };
+        feedAdd(room, stamp({ id: fid, game: 'ph', icon: GAME_ICONS.ph, name: player.name, bet: cost, mult: null, win: 0, net: -cost, status: 'pending' }));
+        socket.emit('ph-result', { hash: sp.hash, unit: amount, vol, cost, buy, grid: res.grid, val: res.val, wins: res.wins, base: res.base, bonus: res.bonus, mult: res.total, payout, keep: res.keep });
+        if (payout <= 0) phFinish(room, player, 'lost'); else broadcast(room);
+    });
+    socket.on('ph-collect', ({ roomCode } = {}) => { const { room, player } = findPlayer(socket, roomCode); if (room && player && player.ph && player.ph.active) phFinish(room, player, 'collect'); });
+    // Double ou rien : soleil ou lune, une chance sur deux, 5 fois de suite au maximum
+    socket.on('ph-gamble', ({ roomCode, side } = {}) => {
+        const { room, player } = findPlayer(socket, roomCode), s = player && player.ph;
+        if (!room || !s || !s.active || s.pending <= 0 || room.status === 'ended' || (side !== 'soleil' && side !== 'lune')) return;
+        if (s.g >= 5) return socket.emit('error-message', 'Maximum 5 doublements d’affilée : encaisse !');
+        const sp = phSeedOf(player), drawn = slU(sp.seed, 'phenix:' + sp.n + ':g' + s.g) < .5 ? 'soleil' : 'lune', ok = drawn === side;
+        if (ok) { s.pending *= 2; s.g++; }
+        socket.emit('ph-gamble-res', { ok, drawn, pending: ok ? s.pending : 0, g: s.g });
+        if (ok) broadcast(room); else phFinish(room, player, 'lost');
+    });
     socket.on('hl-state', ({ roomCode } = {}) => { // reprise après rafraîchissement
         const { room, player } = findPlayer(socket, roomCode);
         if (room && player && player.hl && player.hl.active) socket.emit('hl-started', Object.assign({ hash: sha256(player.hl.seed), resume: true, bet: player.hl.bet }, hlPayload(player.hl)));
@@ -1609,7 +1665,7 @@ function processCashOut(player, sl, multiplier, room, idx) {
 const sessionLive = room => room.status !== 'waiting' && room.status !== 'ended' && !!room.timers.session;
 // un joueur a de l'argent « dehors » (mise en cours dans un jeu) : il peut encore gagner, il n'est donc pas à zéro
 const hasStake = p => p.slots.some(sl => (sl.bet > 0 && !sl.cashed) || sl.next > 0)
-    || !!(p.iceState && p.iceState.active) || !!(p.jm && p.jm.active) || !!(p.cr && p.cr.active) || !!(p.ar && p.ar.active) || !!(p.mn && p.mn.active) || !!(p.hl && p.hl.active) || !!(p.sl && p.sl.active) || !!(p.pkQ && p.pkQ.length)
+    || !!(p.iceState && p.iceState.active) || !!(p.jm && p.jm.active) || !!(p.cr && p.cr.active) || !!(p.ar && p.ar.active) || !!(p.mn && p.mn.active) || !!(p.hl && p.hl.active) || !!(p.sl && p.sl.active) || !!(p.ph && p.ph.active) || !!(p.pkQ && p.pkQ.length)
     || !!(p.rl && (p.rl.active || p.rl.bets.length)) || bjPending(p.bj) > 0;
 const isBroke = p => p.balance <= 0 && !hasStake(p);
 // Arrêt automatique : tout le monde à zéro, OU tous à zéro sauf un (rien à jouer entre soi).
@@ -1662,7 +1718,7 @@ function endSession(room) {
     room.status = 'ended';
     room.stopVotes = null;
 
-    room.players.forEach(p => { if (p.sl && p.sl.active) slFinish(room, p, 'collect'); }); // gains de machine à sous en attente : encaissés
+    room.players.forEach(p => { if (p.sl && p.sl.active) slFinish(room, p, 'collect'); if (p.ph && p.ph.active) phFinish(room, p, 'collect'); }); // gains de machine à sous en attente : encaissés
     // on rembourse les mises en cours pour que la fin de session soit équitable
     room.players.forEach(p => p.slots.forEach(sl => {
         if (sl.bet > 0 && !sl.cashed) p.balance += sl.bet;
