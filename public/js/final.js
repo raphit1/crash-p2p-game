@@ -132,7 +132,7 @@ const Fin = (() => {
       // ---------- place des choses selon l'écran ----------
       const G = {};
       function mesure() {
-        const W = innerWidth, V = innerHeight, bas = court ? 90 : n > 3 ? 176 : 136, P = Math.max(210, Math.min(W * .94, (V - 148 - bas) / 1.27, 640)), w = P / LARGE * 100, sol = V - bas;
+        const W = innerWidth, V = innerHeight, bas = court ? 90 : n > 3 ? 176 : 136, titreH = 122 + Math.min(60, Math.max(34, W * .105)) * 1.1, P = Math.max(210, Math.min(W * .94, (V - titreH - bas) / 1.29, 640)), w = P / LARGE * 100, sol = V - bas;
         el.style.setProperty('--w', w + 'px'); el.style.setProperty('--haut', sol - w * .75 * SOL / 100 + 'px'); el.style.setProperty('--av', Math.round(P * .235) + 'px'); el.style.setProperty('--sol', sol + 'px'); el.style.setProperty('--p', P + 'px');
         Object.assign(G, { W, V, P, w, x0: W / 2 - w / 2, y0: sol - w * .75 * SOL / 100, sol });
       }
