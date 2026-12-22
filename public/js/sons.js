@@ -8,7 +8,7 @@
          v       volume (1 = normal)            vitesse  lecture plus rapide = plus aigu (1 = normal)
          pan     -1 gauche … 1 droite           delai    secondes avant de partir
          demi    décalage en demi-tons          hauteur  0 … 1 : note juste choisie dans une gamme (sons marqués ♪)
-         variante  n° précis (0, 1, 2…)
+         variante  n° précis (0, 1, 2…)         debut    commence à cette seconde du son
        → renvoie { stop(fonduMs) } ou null. On peut l'appeler sans précaution : son inconnu, pas chargé ou onglet caché = silence.
      const b = Sons.boucle('moteur', { v: .5, vitesse: 1 });   b.vitesse(1.4); b.volume(.8); b.stop(400);
        → démarre tout seul dès que la banque est chargée. TOUJOURS appeler stop() dans ferme() du jeu.
@@ -40,6 +40,49 @@
    [fete]
      pieces_pluie (pluie de pièces) · gain_gros♪ (gros gain, orchestre) · gain_enorme♪ (montée orchestrale, sommet) · applaudissements♪ (salle qui applaudit) ·
      roulement_tambour (suspense, caisse claire)
+   [roulette]
+     bille_tourne∞ (bille, piste bois) · bille_rebond (bille contre losange) · bille_tombe (bille dans case) · roue_tic (séparateur, léger tic)
+   [des]
+     des_secoue (dés dans gobelet) · des_roule (dés sur feutre)
+   [plinko]
+     picot♪ (note de picot) · case_plinko♪ (bille dans case) · bille_lachee (bille lâchée)
+   [mines]
+     gemme♪ (gemme, cristal) · explosion (explosion sourde) · dalle (dalle soulevée)
+   [crash]
+     moteur∞ (avion à hélice) · decollage (moteur qui monte) · envol (avion qui file) · palier♪ (palier franchi)
+   [piece]
+     piece_lancee (pièce en l'air) · piece_tombe (pièce sur table)
+   [glace]
+     pas_glace (pas sur neige) · glace_craque (glace qui travaille) · glace_rompt (glace brisée, eau)
+   [route]
+     pas_route (pas sur bitume) · poule (petit gloussement) · voiture_passe (voiture qui passe) · choc (choc feutré)
+   [gobelets]
+     gobelet_glisse (gobelet, table bois) · gobelet_souleve (gobelet levé) · gobelet_pose (gobelet reposé) · bille_pose (bille, petit rebond)
+   [arc]
+     arc_tend (corde tendue, bois) · arc_tir (flèche lâchée) · fleche_impact (flèche dans cible) · fleche_rate (flèche dans terre)
+   [chevaux]
+     galop∞ (peloton au galop) · depart (portes et cloche) · foule∞ (foule des tribunes) · arrivee (foule qui explose) · hennissement (cheval qui hennit)
+   [ticket]
+     grattage∞ (papier gratté) · ticket_revele♪ (symbole découvert) · ticket_dechire (ticket détaché)
+   [keno]
+     boule_sort (boule qui sort) · boules_brassage∞ (boules brassées) · numero_touche♪ (bon numéro)
+   [pfc]
+     pfc_tension♪ (suspense, 3 temps) · pfc_revele♪ (révélation, impact doux)
+   [poker]
+     check (toc toc, table) · tapis (tapis, pile poussée) · coucher (cartes jetées)
+   [podium]
+     marche_podium♪ (une marche dévoilée) · fanfare♪ (fanfare élégante)
+   [sprint]
+     coeur∞♪ (battement de cœur) · sprint_tension∞♪ (cordes sous tension) · cloche_fin♪ (fin de session)
+   [loup]
+     nuit∞ (vent, sapins, grillons) · rouleau_lance (rouleaux de bois partent) · rouleau_arret (rouleau qui bloque) · rouleau_tic (cran de rouleau) ·
+     loup_suspense♪ (cordes qui montent) · cloche_nuit♪ (cloche sombre) · loup_hurle♪ (hurlement lointain) · loup_souffle (le loup souffle) · hulotte♪ (chouette, nuit) ·
+     cadre_paille (maison de paille) · cadre_bois (maison de bois) · cadre_brique (maison de brique) · effondrement (maison qui tombe) · scie (coup de scie) ·
+     loup_accord♪ (accord mineur, timbales)
+   [supernova]
+     orbe♪ (cristal cosmique) · astre_lance (souffle de feu) · astre_arret (rouleau posé, braise) · fissure (roche qui craque) · eclosion♪ (éclat de lumière) ·
+     fusion♪ (aspiration puis explosion) · vortex♪ (tourbillon qui monte) · relance (souffle bref) · braise (étincelle, tic) · accord_astral♪ (accord majeur, orchestre) ·
+     astre_suspense♪ (pulsations graves)
    <DOC
    Les anciens noms (sound('bet'), sound('win')…) marchent toujours : table ANCIENS plus bas.
    Fabrication : studio hors ligne (48 kHz), crédits et licences dans /sons/CREDITS.txt.
@@ -48,7 +91,26 @@ const Sons = (() => {
   // écrit par l'atelier : banque → fichier et position de chaque variante [début, durée, début, durée…]
   const BANQUES = /*MANIFESTE>*/{
     "commun": {"f":"commun.mp3?v=886991","s":{"jeton_pose":[0.15,0.2531,0.4381,0.25346,0.72656,0.24329,1.00485,0.2801],"jetons_pile":[1.31996,0.53129,1.88625,0.50846,2.42971,0.476],"jetons_ramasse":[2.94071,0.97927,3.95498,1.0334],"carte_glisse":[5.02337,0.25619,5.31456,0.23704,5.5866,0.27313,5.89473,0.2471],"carte_pose":[6.17683,0.2561,6.46794,0.25958,6.76252,0.26244],"carte_retourne":[7.05996,0.39446,7.48942,0.33729,7.86171,0.22],"melange":[8.11671,1.32321,9.47492,1.84227],"piece":[11.35219,0.73188,12.11906,0.64517,12.79923,0.65692],"clic":[13.49115,0.09,13.61615,0.09,13.74115,0.09,13.86615,0.09],"bascule":[13.99115,0.18183,14.20798,0.20187],"ouvre":[14.44485,0.72831,15.20817,0.76996],"ferme":[16.01312,0.72906,16.77719,0.72294],"tic":[17.53513,0.27908,17.84921,0.26887],"compte_rebours":[18.15308,0.70275],"refus":[18.89083,0.2095,19.13533,0.2026],"notification":[19.37294,1.45,20.85794,1.45],"message":[22.34294,0.70842,23.08635,0.6685],"invitation":[23.78985,1.9],"whoosh_leger":[25.72485,0.47615,26.236,0.29927,26.57027,0.27298],"whoosh_grave":[26.87825,1.10371,28.01696,1.41115],"gong_debut":[29.4631,2.0],"gain_petit":[31.4981,1.25,32.7831,1.25,34.0681,1.25],"gain_moyen":[35.3531,2.1,37.4881,2.1],"perte":[39.6231,1.05,40.7081,1.05,41.7931,1.05]},"l":["ouvre","ferme","notification","message","invitation","whoosh_leger","whoosh_grave","gong_debut","gain_petit","gain_moyen","perte"],"n":["ouvre","ferme","compte_rebours","notification","message","invitation","gong_debut","gain_petit","gain_moyen","perte"]},
-    "fete": {"f":"fete.mp3?v=fa40d8","s":{"pieces_pluie":[0.15,1.88002,2.06502,2.09702],"gain_gros":[4.19704,3.0,7.23204,3.0],"gain_enorme":[10.26704,4.9995],"applaudissements":[15.30154,3.8],"roulement_tambour":[19.13654,2.98704]},"l":["pieces_pluie","gain_gros","gain_enorme","applaudissements","roulement_tambour"],"n":["gain_gros","gain_enorme","applaudissements"]}
+    "fete": {"f":"fete.mp3?v=fa40d8","s":{"pieces_pluie":[0.15,1.88002,2.06502,2.09702],"gain_gros":[4.19704,3.0,7.23204,3.0],"gain_enorme":[10.26704,4.9995],"applaudissements":[15.30154,3.8],"roulement_tambour":[19.13654,2.98704]},"l":["pieces_pluie","gain_gros","gain_enorme","applaudissements","roulement_tambour"],"n":["gain_gros","gain_enorme","applaudissements"]},
+    "roulette": {"f":"roulette.mp3?v=04b10f","s":{"bille_tourne":[0.19,3.2],"bille_rebond":[3.465,0.31431,3.81431,0.33685,4.18617,0.3031,4.52427,0.37815],"bille_tombe":[4.93742,0.68977,5.66219,0.72698,6.42417,0.75733],"roue_tic":[7.2165,0.071,7.3225,0.0754,7.4329,0.07596]},"l":["bille_tourne","bille_rebond","bille_tombe"],"b":["bille_tourne"]},
+    "des": {"f":"des.mp3?v=070092","s":{"des_secoue":[0.15,0.98577,1.17077,1.18273],"des_roule":[2.3885,0.95998,3.38348,1.03708,4.45556,0.97096]}},
+    "plinko": {"f":"plinko.mp3?v=949ee7","s":{"picot":[0.15,0.39058,0.57558,0.39644,1.00702,0.40119],"case_plinko":[1.44321,0.50813,1.98633,0.55144,2.57277,0.56785],"bille_lachee":[3.17563,0.31648,3.5271,0.32577]},"l":["case_plinko"],"n":["picot","case_plinko"]},
+    "mines": {"f":"mines.mp3?v=72a924","s":{"gemme":[0.15,1.05,1.235,1.05,2.32,1.05],"explosion":[3.405,2.0,5.44,2.0],"dalle":[7.475,0.38875,7.89875,0.38267,8.31642,0.38862]},"l":["gemme","explosion","dalle"],"n":["gemme"]},
+    "crash": {"f":"crash.mp3?v=782755","s":{"moteur":[0.19,2.0],"decollage":[2.265,2.8],"envol":[5.1,2.9],"palier":[8.035,1.14998,9.21998,1.14998]},"l":["moteur","decollage","envol","palier"],"b":["moteur"],"n":["palier"]},
+    "piece": {"f":"piece.mp3?v=26df98","s":{"piece_lancee":[0.15,0.97088,1.15587,0.98],"piece_tombe":[2.17088,1.47037,3.67625,1.45956]},"l":["piece_lancee"]},
+    "glace": {"f":"glace.mp3?v=74e0e1","s":{"pas_glace":[0.15,0.5,0.685,0.5,1.22,0.5,1.755,0.5],"glace_craque":[2.29,0.95,3.275,0.95,4.26,0.95],"glace_rompt":[5.245,2.5]},"l":["pas_glace","glace_craque","glace_rompt"]},
+    "route": {"f":"route.mp3?v=24ea88","s":{"pas_route":[0.15,0.3,0.485,0.3,0.82,0.3,1.155,0.3],"poule":[1.49,0.62827,2.15327,0.57219,2.76046,0.68175],"voiture_passe":[3.47721,1.14471,4.65692,0.9956,5.68752,1.29173],"choc":[7.01425,0.799]},"l":["voiture_passe","choc"]},
+    "gobelets": {"f":"gobelets.mp3?v=f8e41d","s":{"gobelet_glisse":[0.15,0.33829,0.52329,0.32073,0.87902,0.35913,1.27315,0.31238],"gobelet_souleve":[1.62052,0.48971,2.14523,0.50042],"gobelet_pose":[2.68065,0.3391,3.05475,0.33883],"bille_pose":[3.42858,0.57146,4.03504,0.57081]},"l":["gobelet_souleve","gobelet_pose","bille_pose"]},
+    "arc": {"f":"arc.mp3?v=02c610","s":{"arc_tend":[0.15,0.69873,0.88373,0.69679],"arc_tir":[1.61552,0.65,2.30052,0.65],"fleche_impact":[2.98552,0.60517,3.62569,0.56279,4.22348,0.58242],"fleche_rate":[4.8409,0.6,5.4759,0.6]},"l":["arc_tir","fleche_impact","fleche_rate"]},
+    "chevaux": {"f":"chevaux.mp3?v=28283a","s":{"galop":[0.19,3.6],"depart":[3.865,2.1],"foule":[6.04,3.6],"arrivee":[9.715,3.59708],"hennissement":[13.34708,1.8]},"l":["galop","depart","foule","arrivee","hennissement"],"b":["galop","foule"]},
+    "ticket": {"f":"ticket.mp3?v=4eb382","s":{"grattage":[0.19,1.8],"ticket_revele":[2.065,0.74402,2.84402,0.75,3.62902,0.75],"ticket_dechire":[4.41402,0.6111]},"l":["ticket_revele"],"b":["grattage"],"n":["ticket_revele"]},
+    "keno": {"f":"keno.mp3?v=73122d","s":{"boule_sort":[0.15,0.51077,0.69577,0.53083,1.2616,0.49177,1.78838,0.47996],"boules_brassage":[2.34333,3.4],"numero_touche":[5.81833,0.85]},"l":["boule_sort","boules_brassage","numero_touche"],"b":["boules_brassage"],"n":["numero_touche"]},
+    "pfc": {"f":"pfc.mp3?v=ebff2c","s":{"pfc_tension":[0.15,1.62],"pfc_revele":[1.805,1.3,3.14,1.3]},"l":["pfc_tension","pfc_revele"],"n":["pfc_tension","pfc_revele"]},
+    "poker": {"f":"poker.mp3?v=01d18b","s":{"check":[0.15,0.50167,0.68667,0.4905,1.21217,0.5175],"tapis":[1.76467,1.89946],"coucher":[3.69912,0.29944,4.03356,0.30031]},"l":["tapis"]},
+    "podium": {"f":"podium.mp3?v=38d64e","s":{"marche_podium":[0.15,1.75,1.935,1.75,3.72,1.75],"fanfare":[5.505,5.0]},"l":["marche_podium","fanfare"],"n":["marche_podium","fanfare"]},
+    "sprint": {"f":"sprint.mp3?v=8a5e7d","s":{"coeur":[0.19,1.9],"sprint_tension":[2.205,8.0],"cloche_fin":[10.28,2.8]},"l":["sprint_tension","cloche_fin"],"b":["coeur","sprint_tension"],"n":["coeur","sprint_tension","cloche_fin"]},
+    "loup": {"f":"loup.mp3?v=8e2085","s":{"nuit":[0.19,5.4],"rouleau_lance":[5.665,0.8],"rouleau_arret":[6.5,0.42,6.955,0.42,7.41,0.42],"rouleau_tic":[7.865,0.07,7.97,0.07,8.075,0.07],"loup_suspense":[8.18,1.74906],"cloche_nuit":[9.96406,1.7],"loup_hurle":[11.69906,3.6],"loup_souffle":[15.33406,2.09867],"hulotte":[17.46773,1.7886],"cadre_paille":[19.29133,0.42],"cadre_bois":[19.74633,0.5,20.28133,0.5],"cadre_brique":[20.81633,0.75],"effondrement":[21.60133,1.9],"scie":[23.53633,0.65,24.22133,0.65],"loup_accord":[24.90633,2.2]},"l":["nuit","rouleau_lance","rouleau_arret","loup_suspense","cloche_nuit","loup_hurle","loup_souffle","hulotte","cadre_bois","cadre_brique","effondrement","scie","loup_accord"],"b":["nuit"],"n":["loup_suspense","cloche_nuit","loup_hurle","hulotte","loup_accord"]},
+    "supernova": {"f":"supernova.mp3?v=6ec8e6","s":{"orbe":[0.15,1.5],"astre_lance":[1.685,0.8],"astre_arret":[2.52,0.32,2.875,0.32,3.23,0.32],"fissure":[3.585,0.45,4.07,0.45,4.555,0.45],"eclosion":[5.04,1.7],"fusion":[6.775,3.58096],"vortex":[10.39096,3.46],"relance":[13.88596,0.69283],"braise":[14.61379,0.12,14.76879,0.12,14.92379,0.12],"accord_astral":[15.07879,2.4],"astre_suspense":[17.51379,1.6]},"l":["orbe","astre_lance","astre_arret","fissure","eclosion","fusion","vortex","relance","accord_astral","astre_suspense"],"n":["orbe","eclosion","fusion","vortex","accord_astral","astre_suspense"]}
   }/*<MANIFESTE*/;
   // banques et ambiance de chaque écran
   const JEUX = {
@@ -56,7 +118,7 @@ const Sons = (() => {
     gr: ['ticket'], ke: ['keno'], mn: ['mines'], dc: ['des'], cf: ['piece'], ice: ['glace'], cr: ['route'], ar: ['arc'], jm: ['gobelets']
   };
   const AMBIANCE = { crash: 'tension', mn: 'tension', ice: 'tension', cr: 'tension', dc: 'tension', pk: 'tension', cf: 'tension', ar: 'tension', sl: 'cosmos', ph: 'cosmos', ke: 'cosmos', rd: 'duel', ch: 'duel', pd: 'duel', bt: 'duel', po: 'duel', du: 'duel' };
-  const MARQUE = .05, VOIX = 24, PAR_SON = 6, BASE = (document.currentScript && document.currentScript.src || '/js/').replace(/js\/[^/]*$/, 'sons/');
+  const MARQUE = .05, VOIX = 28, PAR_SON = 6, BASE = (document.currentScript && document.currentScript.src || '/js/').replace(/js\/[^/]*$/, 'sons/');
   const GAMME = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]; // pentatonique majeure : tout sonne juste ensemble
   const FORTS = { gain_gros: 2.2, gain_enorme: 4.2, fanfare: 4.5, applaudissements: 2.6, jackpot: 4 };
   const sons = {}, lots = {}, dernier = {}, passe = {}, voix = [], journal = [];
@@ -116,9 +178,9 @@ const Sons = (() => {
     const c = vivant(); if (!c) return null; const t = c.currentTime, d = o.delai || 0;
     if (!d && passe[s.n] && t - passe[s.n] < .016) return null; if (!d) passe[s.n] = t; // même son au même instant : une seule fois
     const k = s.buf.length; let i = o.variante != null ? o.variante % k : Math.floor(Math.random() * k); if (o.variante == null && k > 1 && i === dernier[s.n]) i = (i + 1 + Math.floor(Math.random() * (k - 1))) % k; dernier[s.n] = i;
-    const memes = voix.filter(v => v.n === s.n && !v.fini); if (memes.length >= PAR_SON) coupe(memes[0]); if (voix.length >= VOIX) { const v = voix.find(x => !x.fini); if (v) coupe(v); }
+    const memes = voix.filter(v => v.n === s.n && !v.fini); if (memes.length >= (s.note ? 10 : PAR_SON)) coupe(memes[0], 90); if (voix.length >= VOIX) { const v = voix.find(x => !x.fini); if (v) coupe(v); }
     const x = branche(s.buf[i], s, o, Snd.out()); x.g.gain.value = (o.v == null ? 1 : o.v) * s.v; x.src.playbackRate.value = allure(s, o) * (s.note ? 1 : .975 + Math.random() * .05); // l'objet réel ne sonne jamais deux fois pareil
-    x.src.start(t + d); voix.push(x); if (FORTS[s.n] && (o.v == null || o.v > .4)) Snd.baisse(FORTS[s.n]);
+    x.src.start(t + d, o.debut || 0); if (o.debut) { x.g.gain.setValueAtTime(0, t + d); x.g.gain.linearRampToValueAtTime((o.v == null ? 1 : o.v) * s.v, t + d + .04); } voix.push(x); if (FORTS[s.n] && (o.v == null || o.v > .4)) Snd.baisse(FORTS[s.n]);
     return { stop: ms => coupe(x, ms) };
   }
   function boucle(nom, o = {}) {
