@@ -211,13 +211,18 @@
     N.forEach((x, k) => setTimeout(() => { if (x.isConnected) { Kit.revele(x, ...ck(neuves[k])); son('carte_retourne', { v: .8, vitesse: 1 + k * .04 }); } }, k * (lent ? 260 : 120)));
     await dors((lent ? 420 : 160) + N.length * (lent ? 200 : 60));
   }
+  function proclame(e, k = 0) { // « Tu gagnes 240 · Full aux dames par les rois »
+    const f = e.fin, p = f && f.pots[k]; if (!p) return;
+    const noms = i => { const s = e.sieges[i]; return i === e.moi ? 'Toi' : s ? esc(s.nom) : ''; }, n = f.pots.length;
+    annonce(p.s.length > 1 ? `Partage : ${p.s.map(noms).join(' et ')}` : p.s.includes(e.moi) ? `Tu gagnes ${court(p.montant)}` : `${noms(p.s[0])} gagne ${court(p.montant)}`,
+      [n > 1 ? (k ? 'Pot annexe' : 'Pot principal') : '', p.nom || (n > 1 ? '' : 'Tout le monde s\'est couché')].filter(Boolean).join(' · '));
+  }
   async function victoire(e) { // les pots partent vers les gagnants, un par un
-    const f = e.fin, c = pointPot(), noms = i => { const s = e.sieges[i]; return i === e.moi ? 'Toi' : s ? esc(s.nom) : ''; };
+    const f = e.fin, c = pointPot();
     if (f.abattage) await dors(e.spectacle ? 350 : 750);
     peintTableau(e); peintSieges(e);
     for (let k = 0; k < f.pots.length; k++) {
-      const p = f.pots[k], moi = p.s.includes(e.moi), titre = p.s.length > 1 ? `Partage : ${p.s.map(noms).join(' et ')}` : moi ? `Tu gagnes ${court(p.montant)}` : `${noms(p.s[0])} gagne ${court(p.montant)}`;
-      annonce(titre, (f.pots.length > 1 ? (k ? 'Pot annexe' : 'Pot principal') + (p.nom ? ' · ' : '') : '') + (p.nom || (f.pots.length > 1 ? '' : 'Tout le monde s\'est couché')));
+      const p = f.pots[k], moi = p.s.includes(e.moi); proclame(e, k);
       if (moi) son(p.montant >= 40 * e.gb ? 'gain_moyen' : 'gain_petit', { v: .8 }); else if (k === 0) son('jetons_pile', { v: .5 });
       const un = id('poPot').children[0]; if (un) un.classList.add('parti');
       p.s.forEach((s, j) => { const d = P.pos[s]; if (d) vole(pileHTML(p.parts[j], 3, 9), c, d, 620, 120 + j * 90).then(() => { const t = document.createElement('span'); t.className = 'po-plus on'; t.textContent = '+' + court(p.parts[j]); t.style.left = d.x + 'px'; t.style.top = d.y - 34 * kpx() + 'px'; t.onanimationend = () => t.remove(); id('poVols').append(t); if (P.vivant) son('jetons_pile', { v: .6, pan: pan(d.x) }); }); });
@@ -228,7 +233,7 @@
     const e = v.e, av = P.e, vite = P.file.length > 2 || document.hidden || !av || P.saute; P.e = e; P.recu = v._t; if (e.empreinte) P.emp[e.num] = e.empreinte;
     if (!mesure()) return;
     if (av && av.num !== e.num) { P.pre = null; id('poPot').innerHTML = ''; id('poPot')._c = null; }
-    if (vite || calme() && v.t !== 'fin') { id('poVols').innerHTML = ''; sons(v, e); return peint(e); }
+    if (vite || calme() && v.t !== 'fin') { id('poVols').innerHTML = ''; sons(v, e); peint(e); if (e.phase === 'fin' && v.t !== 'montre') proclame(e); return; }
     const s = v.s != null ? e.sieges[v.s] : null, p = v.s != null && P.pos ? P.pos[v.s] : null;
     switch (v.t) {
       case 'main': peint(e, { distribue: true }); son('jeton_pose', { v: .5 }); await distribue(e, v.ordre); break;
@@ -272,7 +277,7 @@
       P.rel.total = o.relance ? Math.max(o.min, Math.min(o.max, P.rel.total)) : 0; const T = P.rel.total, tapis = T === o.max;
       h = bt('couche', 'Se coucher', 'cz-btn--ghost') + (o.check ? bt('check', 'Checker', 'po-oui') : bt('suit', o.suivre === moi.tapis ? (P.conf === 1 ? 'Confirmer' : 'Tapis') + `<small>${court(o.suivre)}</small>` : `Suivre<small>${court(o.suivre)}</small>`, 'po-oui'));
       if (o.relance) h += bt('relance', !P.rel.ouvert ? (o.min === o.max ? `Tapis<small>${court(o.max)}</small>` : o.ouvre ? 'Miser' : 'Relancer') : P.conf === 2 ? `Confirmer<small>tapis ${court(T)}</small>` : tapis ? `Tapis<small>${court(T)}</small>` : `${o.ouvre ? 'Miser' : 'Relancer à'}<small>${court(T)}</small>`, 'cz-btn--gold');
-      if (o.relance && P.rel.ouvert && o.min < o.max) rel = `<div class="po-racc">${raccourcis(e).map(([t, v]) => `<button type="button" data-v="${v}" class="${v === T ? 'on' : ''}">${t}</button>`).join('')}</div><div class="po-curs"><button type="button" class="po-pm" data-d="-1" aria-label="Moins">${Kit.icone('moins')}</button><input type="range" id="poCurs" min="0" max="1000" step="1" aria-label="Montant de la relance"><button type="button" class="po-pm" data-d="1" aria-label="Plus">${Kit.icone('plus')}</button></div>`;
+      if (o.relance && P.rel.ouvert && o.min < o.max) rel = `<div class="po-racc">${raccourcis(e).map(([t, v]) => `<button type="button" data-v="${v}">${t}</button>`).join('')}</div><div class="po-curs"><button type="button" class="po-pm" data-d="-1" aria-label="Moins">${Kit.icone('moins')}</button><input type="range" id="poCurs" min="0" max="1000" step="1" aria-label="Montant de la relance"><button type="button" class="po-pm" data-d="1" aria-label="Plus">${Kit.icone('plus')}</button></div>`;
     } else if (moi.ruine) h = e.recaver.max > 0 ? bt('recave', `Recaver ${jetons(P.recave || e.recaver.defaut)}`, 'cz-btn--gold cz-btn--xl') + bt('leve', 'Quitter', 'cz-btn--ghost') : '<p class="po-note">Tu n\'as plus de jetons à poser sur cette table.</p>' + bt('leve', 'Quitter', 'cz-btn--ghost');
     else if (moi.pause) h = bt('reprendre', 'Reprendre la partie', 'cz-btn--gold cz-btn--xl cz-btn--block');
     else if (e.phase === 'fin' && e.peutMontrer) h = '<p class="po-note">Prochaine main dans un instant</p>' + bt('montre', 'Montrer mes cartes', 'cz-btn--ghost');
@@ -284,7 +289,7 @@
       h = `<p class="po-note">${seuls ? (e.hote ? 'Invite un ami, ou ajoute un robot pour commencer.' : 'En attente d\'un autre joueur.') : moi.couche ? 'Tu t\'es couché. Prochaine main dans un instant.' : e.spectacle && e.phase === 'jeu' ? 'Plus personne ne peut miser : place aux cartes.' : moi.atapis ? 'Tu es à tapis.' : moi.attend ? 'Tu entres à la prochaine main.' : e.phase === 'fin' ? 'Prochaine main dans un instant' : 'Les cartes arrivent.'}</p>` + (seuls && e.hote ? bt('robot', 'Ajouter un robot', 'cz-btn--gold') : '');
     }
     if (b._h !== h) { b._h = h; b.innerHTML = h; } b.dataset.n = b.children.length;
-    const cle = rel ? `${e.num}:${e.haut}:${o.min}:${o.max}` : ''; if (r._c !== cle) { r._c = cle; r.innerHTML = rel; r.classList.toggle('on', !!rel); el.classList.toggle('po-ouvert', !!rel); } else if (rel) r.querySelectorAll('.po-racc button').forEach(x => x.classList.toggle('on', +x.dataset.v === P.rel.total));
+    const cle = rel ? `${e.num}:${e.haut}:${o.min}:${o.max}` : ''; if (r._c !== cle) { r._c = cle; r.innerHTML = rel; r.classList.toggle('on', !!rel); el.classList.toggle('po-ouvert', !!rel); } if (rel) r.querySelectorAll('.po-racc button').forEach(x => x.classList.toggle('on', x === [...r.querySelectorAll('.po-racc button')].find(y => +y.dataset.v === P.rel.total)));
     if (rel) { const c = id('poCurs'); if (document.activeElement !== c || !P.glisse) { c.value = Math.round(1000 * Math.pow((P.rel.total - o.min) / Math.max(1, o.max - o.min), 1 / 2.2)); } c.style.setProperty('--v', c.value / 10 + '%'); }
     el.classList.toggle('po-montour', !!o);
   }
@@ -307,7 +312,7 @@
   const premier = e => !e.sieges.some(Boolean);
   function bornes(gb) { const s = S.balance, max = Math.min(s, 200 * gb), min = Math.min(20 * gb, max), v = Math.min(100 * gb, Math.max(s / 2, 20 * gb)); return { min, max, defaut: Math.min(max, Math.max(min, Math.round(v / gb) * gb)) }; }
   function carton(e) {
-    const c = id('poCarton'), voir = e.moi < 0 && !e.attente && e.sieges.some(s => !s); c.classList.toggle('on', voir); if (!voir) { c._c = null; return; }
+    const c = id('poCarton'), voir = e.moi < 0 && !e.attente && e.sieges.some(s => !s); c.classList.toggle('on', voir); if (!voir) { c._c = null; P.touche = false; return; }
     const un = premier(e); c.classList.toggle('bas', !un); if (!un) P.gb = e.gb; else if (!P.gb || !P.touche) P.gb = e.gb; const b = bornes(P.gb); if (P.cave == null || !P.touche || P.cave < b.min || P.cave > b.max) P.cave = b.defaut;
     const n = e.sieges.filter(Boolean).length, cle = [un, P.gb, b.min, b.max, n, e.choix.join()].join(':');
     if (c._c !== cle) {
