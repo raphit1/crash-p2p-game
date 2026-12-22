@@ -19,7 +19,7 @@ const slSaw = gold => { let p = ''; for (let i = 0; i < 24; i++) { const a = i *
 const slSym = i => { const k = SL_SYM[i];
   if (k === 'SW' || k === 'GS') return `<span class="sy saw${k === 'GS' ? ' gold' : ''}">${slSaw(k === 'GS')}</span>`;
   if (k.length === 1 || k === 'TE' || k === 'NE') return `<span class="sy lw c${['A', 'K', 'Q', 'J', 'TE', 'NE'].indexOf(k) + 1}">${k === 'TE' ? '10' : k === 'NE' ? '9' : k}</span>`;
-  return `<span class="sy">${SL_EMO[k]}</span>`; };
+  return `<span class="sy">${window.slDessin ? slDessin(k) : SL_EMO[k]}</span>`; };
 function slSetCell(i, sym) { const el = SL.cells[i]; el.className = 'sc' + (sym === SL_WD ? ' wild' : sym === SL_HT ? ' lant' : sym === SL_SW ? ' sawc' : sym === SL_GS ? ' gsaw' : ''); el.innerHTML = slSym(sym); }
 const slRand = () => { const r = Math.random(); return r < .06 ? SL_HT : r < .1 ? SL_SW : r < .115 ? SL_GS : Math.floor(Math.random() * 11); };
 function slBuildGrid(rows) {

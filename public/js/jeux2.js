@@ -201,7 +201,7 @@ function pkDrawStatic() {
   const c = off.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
   for (let r = 0; r < n; r++) for (let j = 0; j < r + 3; j++) {
     const x = g.cx + (j - (r + 2) / 2) * g.dx, y = g.top + r * g.dy;
-    c.beginPath(); c.arc(x, y, g.pr, 0, 7); c.fillStyle = '#f7e7bf'; c.shadowColor = 'rgba(242,195,91,.6)'; c.shadowBlur = 5; c.fill();
+    c.beginPath(); c.arc(x, y, g.pr, 0, 7); c.fillStyle = '#ffffff'; c.shadowColor = 'rgba(255,122,208,.95)'; c.shadowBlur = 9; c.fill();
   }
   c.shadowBlur = 0;
   const sw = g.dx - 3;

@@ -10,6 +10,7 @@ const XPL = require('./xp');
 // Constantes et formules de probabilité PARTAGÉES avec le client (une seule source de vérité).
 // Servi au navigateur via GET /shared-constants.js (voir plus bas) : le client l'expose en window.GAMES.
 const G = require('./shared-constants');
+const SPICY = require('./spicy'); // Mode Épicé : défis de fin de partie (fichier modifiable)
 
 const app = express();
 const server = http.createServer(app);
@@ -178,6 +179,7 @@ function publicRoom(room, full = false) {
         status: room.status,
         selectedGame: room.selectedGame,
         timeRemaining: room.timeRemaining,
+        spicy: room.spicy || 0,
         live: sessionLive(room), // la session (chrono) a démarré : le vote « arrêter » a un sens
         stopVotes: room.stopVotes ? [...room.stopVotes] : [], // noms des joueurs qui votent « arrêter »
         multiplier: room.multiplier,
@@ -524,7 +526,7 @@ io.on('connection', (socket) => {
         if (!nr) {
             const code = generateRoomCode();
             nr = rooms[code] = {
-                code, duration: room.duration, timeRemaining: room.duration, status: 'waiting', selectedGame: null, players: [],
+                code, duration: room.duration, spicy: room.spicy || 0, timeRemaining: room.duration, status: 'waiting', selectedGame: null, players: [],
                 multiplier: 1.00, crashPoint: 0, currentHash: '', currentSecret: '', loopStarted: false,
                 timers: { session: null, count: null, play: null, next: null }, history: [], feed: []
             };
@@ -539,7 +541,7 @@ io.on('connection', (socket) => {
     });
     socket.on('auth-logout', () => { socket.data.admin = false; A.logout(socket.data.token); socket.data.user = null; socket.data.token = null; });
 
-    socket.on('create-room', ({ duration, stake } = {}) => {
+    socket.on('create-room', ({ duration, stake, spicy } = {}) => {
         const name = socket.data.user;
         if (!name) return socket.emit('error-message', 'Connecte-toi d\'abord !');
         if (accountRooms(A.key(name)).some(r => r.status !== 'ended')) return resumeRoom(socket, name); // une seule room active par compte
@@ -554,6 +556,7 @@ io.on('connection', (socket) => {
         rooms[roomCode] = {
             code: roomCode,
             duration: durationInSeconds,
+            spicy: Math.max(0, Math.min(5, parseInt(spicy) || 0)), // Mode Épicé : 0 = normal, 1 à 5 = niveau
             timeRemaining: durationInSeconds,
             status: 'waiting',
             selectedGame: null,
@@ -1644,6 +1647,15 @@ function startSessionTimer(room) {
     }, 1000);
 }
 
+// Mode Épicé : le perdant (dernier du classement) doit un défi au gagnant (premier). Tirage 100 % côté serveur.
+function spicyDraw(room, lb) {
+    if (!room.spicy || lb.length < 2) return null;
+    const win = lb[0], lose = lb[lb.length - 1];
+    if (win.netCents === lose.netCents && win.finalBalance === lose.finalBalance) return null; // égalité parfaite : personne ne perd
+    const w = SPICY.wheel(room.spicy, win.name);
+    return { level: room.spicy, loser: lose.name, target: win.name, segments: w.segments, win: w.win, vet: w.vet, fallback: w.fallback };
+}
+
 function endSession(room) {
     if (room.status === 'ended') return;
     clearRoomTimers(room);
@@ -1698,6 +1710,7 @@ function endSession(room) {
         transfers: G.settleTransfers(leaderboard).map(t => ({ from: t.from, to: t.to, amount: t.cents / 100 }))
     };
 
+    room.result.spicy = spicyDraw(room, leaderboard); // Mode Épicé : le perdant tire la roue (null si room normale)
     io.to(room.code).emit('game-session-ended', room.result);
 
     // profils : on enregistre la session de chaque joueur qui a joué (un petit écrit par joueur) et on annonce les badges débloqués

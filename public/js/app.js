@@ -25,7 +25,9 @@ socket.on('left-room', () => location.reload());
 function createRoom() {
   if (!S.myName) return czToast('Connecte-toi d\'abord !');
   const stake = stakeValue(); if (stake === null) return czToast(`Mise invalide : ${STAKE_RANGE}.`);
-  Snd.unlock(); socket.emit('create-room', { duration: $('duration').value, stake });
+  Snd.unlock();
+  const go = spicy => socket.emit('create-room', { duration: $('duration').value, stake, spicy });
+  if (window.spicyCreate) window.spicyCreate(go); else go(0); // Mode Épicé : confirmation 18+ puis création
 }
 function joinRoom() {
   const roomCode = $('roomCodeInput').value.trim().toUpperCase();
@@ -125,7 +127,7 @@ function renderPlayers(room) {
   const me = room.players.find(p => p.id === socket.id), sg = n => n >= 0 ? '+' : ''; S.me = me;
   if (me) {
     S.balance = me.balance; S.slots = me.slots;
-    document.querySelectorAll('.playerBalance').forEach(e => { if (e.textContent != me.balance) e.textContent = me.balance; });
+    if (window.soldeVers) soldeVers(me.balance); else document.querySelectorAll('.playerBalance').forEach(e => { if (e.textContent != me.balance) e.textContent = me.balance; });
   }
   if (!$('lobby').classList.contains('hidden')) {
     setH($('playersList'), room.players.map(p => `<li class="pl-li sh-seat${p.connected === false ? ' off' : ''}">${avHTML(p.name, p.cos, 38)}<span class="sh-seat-n">${nm(p.name)}<small class="lvtag">Niv. ${p.cos ? p.cos.lv : 1}${p.isAdmin ? ' · 👑 Hôte' : ''}${p.connected === false ? ' · 💤 déconnecté' : ''}</small></span><span class="sh-seat-m"><b>${eur(p.stake || 0)}</b><small>${p.balance} 🪙</small></span></li>`).join(''));
@@ -257,13 +259,18 @@ function frame(now) {
     const txt = S.shown.toFixed(2) + 'x';
     if (txt !== S.lastTxt) { // le DOM n'est touché que lorsque la valeur affichée change
       S.lastTxt = txt; mBox.textContent = txt;
-      mBox.style.color = S.shown < 2 ? '#5cc8ff' : S.shown < 10 ? '#c58cff' : '#ffc24d';
+      mBox.style.color = S.shown < 2 ? '#ffffff' : S.shown < 10 ? '#ffe9a8' : '#ffb3e6';
       mBox.style.transform = `translate(-50%,-50%) scale(${(1 + Math.min(S.shown / 40, .25)).toFixed(3)})`;
       for (const m of [2, 5, 10, 25]) if (lastShown < m && S.shown >= m) sound('milestone');
       lastShown = S.shown;
       S.slots.forEach((s, i) => { if (s.bet > 0 && !s.cashed) $('act' + i).textContent = `Encaisser ${Math.floor(s.bet * S.shown)} 🪙`; });
     }
   } else if (S.phase === 'betting') { S.shown = S.target = 1; S.lastTxt = ''; mBox.style.color = ''; mBox.style.transform = 'translate(-50%,-50%)'; }
+  { // altitude : le décor descend quand l'avion monte (coucher de soleil → nuages → espace vers x50), puis revient au sol entre deux manches
+    const but = playing || S.phase === 'crashed' ? Math.min(1, Math.log(Math.max(1, S.shown)) / Math.log(50)) : 0;
+    S.alt = (S.alt || 0) + (but - (S.alt || 0)) * Math.min(1, dt * (but ? 4 : 2.2));
+    if (Math.abs(S.alt - (S.altVu || 0)) > .0004 || !but) { S.altVu = S.alt; $('moAlt').style.transform = `translate3d(0,${(S.alt * 80).toFixed(2)}%,0)`; }
+  }
   if (S.phase !== 'crashed') {
     const p = draw(S.shown, now, dt);
     flame.setAttribute('rx', playing ? 9 + Math.random() * 7 : 3 + Math.random() * 2);
