@@ -111,6 +111,7 @@ function apRender() {
 function paRender() {
   const d = meD;
   return `<div class="pa-sec"><h4>📷 Photo de profil</h4><div class="pa-av">${avHTML(d.name, d.cos, 84)}<div><label class="pa-btn">Choisir une image<input type="file" id="avFile" accept="image/*" hidden></label>${d.cos.av ? '<button class="pa-btn ghost" data-a="avdel">Supprimer la photo</button>' : ''}<small>Elle est réduite automatiquement (petite image, très légère).</small></div></div></div>
+  <div class="pa-sec"><h4>Qualité graphique</h4><div class="lg-reglage">${Leger.reglage()}</div></div>
   <div class="pa-sec"><h4>🔑 Changer le mot de passe</h4><input type="password" id="pwOld" placeholder="Ancien mot de passe" autocomplete="current-password"><input type="password" id="pwNew" placeholder="Nouveau mot de passe (6 caractères min.)" autocomplete="new-password"><input type="password" id="pwNew2" placeholder="Répète le nouveau mot de passe" autocomplete="new-password"><button class="pa-btn" data-a="pw">Changer le mot de passe</button><small>Tes autres appareils seront déconnectés.</small></div>
   <div class="pa-sec"><h4>🚪 Connexion</h4><button class="pa-btn ghost" data-a="logout">Se déconnecter</button><button class="pa-btn ghost" data-a="logoutall">Déconnecter tous mes appareils</button></div>
   ${S.code ? '' : '<div class="pa-sec"><h4>🔒 Espace privé</h4><button class="pa-btn ghost" data-a="prive">Ouvrir</button></div>'}

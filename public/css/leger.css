@@ -1,0 +1,19 @@
+/* =====================================================================
+   LEGER.CSS — mode léger (classe posée par js/leger.js) + son réglage
+   On garde les images et la mise en page ; on retire ce qui coûte à chaque image affichée :
+   flous d'arrière-plan, animations sans fin, ombres portées par filtre, particules.
+   ===================================================================== */
+.lg-choix { display: flex; gap: 4px; padding: 4px; border-radius: 16px; background: rgb(0 0 0 / .32); } .lg-choix button { flex: 1; width: auto; min-height: 44px; margin: 0; padding: 0 6px; border: 0; border-radius: 12px; background: none; box-shadow: none; color: rgb(255 255 255 / .8); font: 600 14px/1 var(--cz-font); cursor: pointer; transition: background-color .25s, color .25s; } .lg-choix button:hover { background: rgb(255 255 255 / .08); box-shadow: none; transform: none; } .lg-choix button.on, .lg-choix button.on:hover { background: var(--accent); color: var(--on-ac); }
+.lg-aide { display: block; margin-top: 7px; font: 500 12.5px/1.4 var(--cz-font); color: rgb(var(--ac1) / .7); }
+#setBody .lg-titre { display: block; margin-bottom: 8px; text-align: left; } #setBody .lg-aide { text-align: left; }
+
+html.leger *, html.leger *::before, html.leger *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; animation-iteration-count: 1 !important; }
+html.leger .jx-attente, html.leger .jx-attente * { animation-iteration-count: infinite !important; }
+html.leger #ciel > canvas { display: none; }
+/* sans flou derrière, les barres ont besoin d'un fond plus plein */
+html.leger :is(.cz-topbar, .cz-cta) { background: rgb(var(--m2) / .97); } @media (min-width: 1000px) { html.leger .mo-cote .cz-cta { background: none; } } html.leger #feedPanel, html.leger #chartPanel { background: rgb(var(--m2) / .98); }
+/* ombres par filtre : très lentes sur les images qui bougent */
+html.leger :is(.phs img, .t3d, .oiseau, .ph-titre img, .av, .av *, .sy, .sc *, .app-icon *, h1, .cz-title, .bi-obj img, .sp-pointer) { filter: none !important; }
+html.leger .av :is(.em, .cmt) { display: none; } html.leger body::before, html.leger body::after { animation: none !important; }
+html.leger .ph-box { background: #14071e url(/img/final/soleil.webp) 50% 58% / cover no-repeat; } html.leger :is(.ph-soleil, .ph-astres) { display: none; }
+html.leger ::view-transition-group(*), html.leger ::view-transition-old(*), html.leger ::view-transition-new(*) { animation: none !important; }

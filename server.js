@@ -11,6 +11,7 @@ const XPL = require('./xp');
 // Constantes et formules de probabilité PARTAGÉES avec le client (une seule source de vérité).
 // Servi au navigateur via GET /shared-constants.js (voir plus bas) : le client l'expose en window.GAMES.
 const G = require('./shared-constants');
+const BILAN = require('./bilan'); // chiffres du récap de fin de partie
 const SPM = require('./spicy-memoire'); // Mode Épicé : qui a fait quoi
 const SPICY = require('./spicy'); // Mode Épicé : défis de fin de partie (fichier modifiable)
 
@@ -288,6 +289,7 @@ function questRound(room, it) {
     if (it._qd || (it.status !== 'won' && it.status !== 'lost')) return;
     it._qd = true;
     const pl = room.players.find(p => p.name === it.name);
+    if (pl) BILAN.note(pl, it, room.startedAt);
     qEvent(pl, { t: 'round', g: it.game, bet: it.bet || 0, net: it.net != null ? it.net : (it.win || 0) - (it.bet || 0), mult: it.mult || 0, status: it.status });
 }
 function feedAdd(room, entry) {
@@ -1780,6 +1782,7 @@ function checkAutoStop(room) {
 }
 
 function startSessionTimer(room) {
+    room.startedAt = Date.now();
     room.timers.session = setInterval(() => {
         room.timeRemaining--;
         io.to(room.code).emit('timer-update', { timeRemaining: Math.max(0, room.timeRemaining) });
@@ -1856,11 +1859,13 @@ function endSession(room) {
         payout: settled.rows[i].payoutCents / 100,
         net: settled.rows[i].netCents / 100,
         netCents: settled.rows[i].netCents,
+        cos: A.cosOf(p.account), // avatar et cadre, pour le podium
         stats: p.stats
     })).sort((a, b) => b.netCents - a.netCents || b.finalBalance - a.finalBalance);
     room.endedAt = Date.now();
     room.players.forEach(p => { const h = p.eqHist = p.eqHist || []; const last = h[h.length - 1]; if (last && Date.now() - last[0] < 700) last[1] = p.balance; else h.push([Date.now(), p.balance]); }); // dernier point de la courbe = solde final
     room.result = {
+        code: room.code, finie: room.endedAt, bilan: BILAN.resume(room), // récap de la soirée
         charts: { t: Date.now(), players: room.players.map(p => ({ name: p.name, vip: !!ADMIN_USER && String(p.name).toLowerCase() === ADMIN_USER, initial: p.initialBalance, eq: p.balance, connected: true, pts: (p.eqHist || []).slice(-400), bets: pubBets(p), stats: p.stats })) },
         leaderboard,
         pot: settled.potCents / 100,
