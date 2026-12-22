@@ -9,14 +9,18 @@ html.spicy body::after { content: ''; position: fixed; inset: 0; pointer-events:
 .sp-badge { display: none; position: fixed; bottom: calc(6px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); z-index: 9001; padding: 5px 14px; border-radius: 999px; font: 600 12.5px/1.4 var(--cz-font); background: rgb(var(--m2) / .85); color: rgb(var(--ac1)); pointer-events: none; }
 html.spicy:not(.en-jeu) .sp-badge { display: block; }
 
-/* ---- Choix du niveau ---- */
-.sp-pick { margin: 18px 0 16px; padding: 16px; border-radius: 22px; color: #ffe1e4;
-  background: radial-gradient(90% 130% at 100% 0%, rgb(255 140 110 / .5), transparent 60%), linear-gradient(150deg, #7d1538, #3a0418); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16); }
-.sp-t { display: block; font: italic 600 26px/1.1 'FrauncesI', Georgia, serif; color: #fff; }
-.sp-st { display: block; margin-top: 4px; font-size: 13px; }
-.sp-seg { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-top: 14px; }
+/* ---- Espace privé (Profil > Paramètres) ---- */
+#spEspace { z-index: 10040; background: radial-gradient(90% 46% at 50% 0%, var(--e1, #7c1434), transparent), linear-gradient(180deg, #3c0517, #17010a); transition: background .4s; }
+#spEspace[data-lv="1"] { --e1: #a8486c; } #spEspace[data-lv="2"] { --e1: #96284e; } #spEspace[data-lv="4"] { --e1: #8f1420; } #spEspace[data-lv="5"] { --e1: #8c1c08; }
+.sp-espace { text-align: left; } .sp-espace h2 { margin-top: 18px; font-size: clamp(40px, 12vw, 54px) !important; }
+.sp-espace h3 { margin: 26px 0 10px; font: 700 17px/1.2 var(--cz-font); font-style: normal; color: #fff; }
+.sp-retour { width: auto; min-height: 44px; margin: 0; padding: 0 18px; border: 0; border-radius: 999px; background: rgb(255 255 255 / .13); box-shadow: none; color: #fff; font: 600 15px/1 var(--cz-font); cursor: pointer; }
+.sp-espace input { width: 100%; min-width: 0; min-height: 56px; margin: 0; padding: 0 18px; border: 0; border-radius: 18px; background: rgb(30 0 12 / .5); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12); color: #fff; font: 700 20px/1 var(--cz-font); }
+.sp-espace input:focus-visible { outline: 2px solid #ffb9a8; outline-offset: 2px; }
+.sp-mise { position: relative; display: block; } .sp-mise i { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); font: 700 20px/1 var(--cz-font); color: #ffc3ba; }
+.sp-rejoindre { display: grid; grid-template-columns: 1fr auto; gap: 8px; } .sp-rejoindre input { letter-spacing: .12em; text-transform: uppercase; } .sp-rejoindre button { width: auto; min-height: 56px; margin: 0; padding: 0 24px; border: 0; border-radius: 18px; background: rgb(255 255 255 / .16); box-shadow: none; color: #fff; font: 700 16px/1 var(--cz-font); cursor: pointer; }
+.sp-seg { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; } .sp-duree button { font-weight: 700 !important; }
 .sp-seg button { width: auto; min-width: 0; min-height: 66px; margin: 0; padding: 0; border: 0; border-radius: 16px; background: rgb(30 0 12 / .42); color: #fff; font-size: 23px; line-height: 1; cursor: pointer; box-shadow: none; }
-.sp-seg button:first-child { font: 600 14px/1 var(--cz-font); }
 .sp-seg button small { display: block; margin-top: 7px; font: 600 11px/1 var(--cz-font); letter-spacing: -.02em; } .sp-seg button small:empty { display: none; }
 .sp-seg button:not(:disabled):hover { box-shadow: none; background: rgb(30 0 12 / .62); }
 .sp-seg button.on, .sp-seg button.on:not(:disabled):hover { background: #ffe1da; color: #4a0519; box-shadow: 0 8px 20px -6px rgb(255 150 130 / .8); transform: translateY(-3px); }
@@ -65,3 +69,5 @@ html.spicy:not(.en-jeu) .sp-badge { display: block; }
 .sp-liste li span { flex: none; min-width: 56px; color: #ffb3a8; font-size: 13px; } .sp-liste li i { flex: none; min-width: 42px; font: 700 13px/1 var(--cz-font); color: #7ff0b4; } .sp-liste li.b i { color: #ff9c8c; }
 .sp-liste > .sp-btns { position: sticky; bottom: 0; }
 @media (prefers-reduced-motion: reduce) { html.spicy body::after, #ciel .flamme, .spb, .sp-box, .sp-ov.on { animation: none; } }
+.sp-box.sp-espace, .sp-box.sp-liste { text-align: left; } .sp-espace .sp-desc { margin-top: 16px; min-height: 0; }
+.sp-mise input { appearance: textfield; -moz-appearance: textfield; } .sp-mise input::-webkit-inner-spin-button { display: none; } .sp-mise i { pointer-events: none; user-select: none; }
