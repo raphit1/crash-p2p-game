@@ -88,9 +88,9 @@ const RlRoue = (() => {
     }
   }
   function lame(a, out) { // cloison de laiton : petite plaque au sommet arrondi, posée à l'angle a
-    const r0 = 1.655, r1 = 2.058, z0 = .33, z1 = .462, e = .0105, s = Math.sin(a), c = Math.cos(a), coupe = [[-e, z0, -1, 0], [-e, z1 - e, -1, 0], [-e * .7, z1 - e * .3, -.7, .7], [0, z1, 0, 1], [e * .7, z1 - e * .3, .7, .7], [e, z1 - e, 1, 0], [e, z0, 1, 0]], base = out.v.length / 9;
+    const r0 = 1.655, r1 = 2.058, z0 = .33, z1 = .462, e = .0145, s = Math.sin(a), c = Math.cos(a), coupe = [[-e, z0, -1, 0], [-e, z1 - e, -.95, .3], [-e * .5, z1, -.35, .94], [e * .5, z1, .35, .94], [e, z1 - e, .95, .3], [e, z0, 1, 0]], base = out.v.length / 9;
     const pt = (r, t, z, nr, nt, nz) => out.v.push(r * s + t * c, r * c - t * s, z, nr * s + nt * c, nr * c - nt * s, nz, 0, 0, 0);
-    coupe.forEach(([t, z, nt, nz]) => { pt(r0, t, z, 0, nt, nz); pt(r1, t, z, 0, nt, nz); }); for (let i = 0; i < 6; i++) { const b = base + i * 2; out.i.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
+    coupe.forEach(([t, z, nt, nz]) => { pt(r0, t, z, 0, nt, nz); pt(r1, t, z, 0, nt, nz); }); for (let i = 0; i < 5; i++) { const b = base + i * 2; out.i.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
     [[r0, -1], [r1, 1]].forEach(([r, g]) => { const b = out.v.length / 9; [[-e, z0], [e, z0], [e, z1 - e * .4], [-e, z1 - e * .4]].forEach(([t, z]) => pt(r, t, z, g, 0, 0)); out.i.push(b, b + 1, b + 2, b, b + 2, b + 3); });
   }
   function tige(a, r0, r1, z, prof, out) { // bras de la tourelle : révolution autour d'un rayon
@@ -139,7 +139,7 @@ const RlRoue = (() => {
     else if(vU.z<2.5){float s=sin(uAng*6.2831853),c=cos(uAng*6.2831853);vec2 p=vec2(c*vP.x-s*vP.y,s*vP.x+c*vP.y);al=texture(tBois,abs(p)/1.58).rgb*(1.-.45*uGain);}
     sortie=fini((al*L*ao+G)*ombre(vP,normalize(vN)),1.);}`;
   const F_METAL = COMMUN + VAR + `uniform vec3 uOeil;void main(){vec3 n=normalize(vN),v=normalize(uOeil-vP);if(dot(n,v)<0.)n=-n;vec3 r=reflect(-v,n);
-    vec2 e=vec2(.5+atan(r.x,r.y)/6.2831853,.5+asin(clamp(r.z,-1.,1.))/3.14159265);vec3 c=dec(textureLod(tEnv,e,1.6).rgb,1.5);float f=pow(1.-max(dot(n,v),0.),5.);
+    vec2 e=vec2(.5+atan(r.x,r.y)/6.2831853,.5+asin(clamp(r.z,-1.,1.))/3.14159265);vec3 c=dec(textureLod(tEnv,e,vU.z<.5?3.4:1.6).rgb,1.5);float f=pow(1.-max(dot(n,v),0.),5.);
     float ao=vU.z<.5?mix(.22,1.,smoothstep(.34,.46,vP.z)):1.;sortie=fini(c*mix(vec3(.90,.60,.24),vec3(1.),f)*ao*1.15*ombre(vP,n),1.);}`;
   const F_TOUR = COMMUN + VAR + `uniform sampler2D tTour;uniform vec3 uOeil;void main(){vec2 a=vA.xy/vA.w;vec2 u=(vec2(a.x,a.y/.8)*.5+.5-vec2(.40,.46))/vec2(.20,.26);vec3 c=dec(texture(tTour,u).rgb,.5);
     vec3 n=normalize(vN),v=normalize(uOeil-vP),r=reflect(-v,n);vec2 e=vec2(.5+atan(r.x,r.y)/6.2831853,.5+asin(clamp(r.z,-1.,1.))/3.14159265);c=mix(c,dec(textureLod(tEnv,e,1.4).rgb,1.5)*vec3(.9,.6,.24),uK);sortie=fini(c,1.);}`;
@@ -196,9 +196,9 @@ const RlRoue = (() => {
       trace(go('cyl', u => { gl.uniform1f(u.uAng, mod(e.ang / TAU, 1)); gl.uniform1f(u.uFlou, e.flou); gl.uniform1f(u.uGain, e.gain); gl.uniform1f(u.uCase, e.cas); }));
       trace(go('metal', u => gl.uniform1f(u.uRot, mod(e.ang, TAU) + 1e-5)));
       trace(go('tour'));
-      if (e.trace.length) { gl.enable(gl.BLEND); gl.depthMask(e.trace.length === 1);
+      if (e.trace.length) { gl.enable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); gl.depthMask(e.trace.length === 1); // sphère vue de l'extérieur seulement
         const m = go('bille', u => { const c = new Float32Array(112), o = new Float32Array(28); e.trace.forEach((q, i) => { c.set([q[0], q[1], q[2], R], i * 4); o[i] = q[3]; }); gl.uniform4fv(u.uC, c); gl.uniform1fv(u.uOp, o); gl.uniform3f(u.uSol, ...e.sol); gl.uniform1f(u.uCreux, e.creux); });
-        gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0, e.trace.length); gl.disable(gl.BLEND); gl.depthMask(true); }
+        gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0, e.trace.length); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.depthMask(true); }
       gl.bindVertexArray(null);
     }
     orbite(b) { const s = Math.sin(b), c = Math.cos(b), t = p => [c * p[0] + s * p[1], -s * p[0] + c * p[1], p[2]]; return matrice({ p: t(CAMS.B.p), v: t(CAMS.B.v), f: CAMS.B.f }); }
