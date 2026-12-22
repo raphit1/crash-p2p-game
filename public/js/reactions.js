@@ -36,20 +36,22 @@ const Reactions = (() => {
     const v = Sons.joue(n, o || {}); if (coupe && v && v.stop) setTimeout(() => v.stop(500), coupe);
     if (r === 'crane') [.12, .24, .36].forEach(d => Sons.joue('jeton_pose', { v: .7, vitesse: .8, delai: d }));
   }
-  const ciel = E('reCiel'), file = []; let encours = 0, minuterie = 0, voie = 0;
+  const ciel = E('reCiel'), file = [], aMoi = []; let encours = 0, moiVu = false, minuterie = 0, voie = 0;
   ciel.setAttribute('aria-hidden', 'true');
-  socket.on('re-recue', d => { if (!DESSIN[d.r]) return; precharge(); file.push(d); if (file.length > 24) file.shift(); suivante(); }); // trop d'un coup : les plus anciennes sautent, l'écran reste fluide
+  // une réaction qui m'est adressée passe devant tout le monde ; s'il y en a trop, les plus anciennes sautent et l'écran reste fluide
+  socket.on('re-recue', d => { if (!DESSIN[d.r]) return; precharge(); const q = d.vers && d.vers === S.myName ? aMoi : file; q.push(d); if (q.length > (q === file ? 24 : 6)) q.shift(); suivante(); });
   function suivante() {
-    if (minuterie || !file.length) return;
-    if (document.hidden) { file.length = 0; return; }
-    if (encours >= (calme() ? 3 : 7)) return;
-    montre(file.shift()); minuterie = setTimeout(() => { minuterie = 0; suivante(); }, 170);
+    if (minuterie) return;
+    if (document.hidden) { file.length = aMoi.length = 0; return; }
+    const d = aMoi.length && !moiVu ? aMoi.shift() : encours < (calme() ? 3 : 7) ? file.shift() : null; if (!d) return;
+    montre(d); minuterie = setTimeout(() => { minuterie = 0; suivante(); }, 170);
   }
   function montre(d) {
     const pourMoi = d.vers && d.vers === S.myName, e = document.createElement('div'), VOIES = [74, 58, 82, 66, 50, 78, 62];
     e.className = 're-vol' + (pourMoi ? ' moi' : ''); e.style.setProperty('--x', VOIES[voie++ % VOIES.length] + '%');
     e.innerHTML = `<div class="re-balance">${objet(d.r)}</div><span class="re-nom">${avHTML(d.de, d.cos, 24)}<b>${esc(d.de === S.myName ? 'Toi' : d.de)}</b>${d.vers ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 7l5 5-5 5"/></svg><b>${esc(pourMoi ? 'toi' : d.vers)}</b>` : ''}</span>`;
-    encours++; ciel.appendChild(e); son(d.r); setTimeout(() => { e.remove(); encours--; suivante(); }, pourMoi ? 3000 : 2900);
+    if (pourMoi) moiVu = true; else encours++; ciel.appendChild(e); son(d.r);
+    setTimeout(() => { e.remove(); if (pourMoi) moiVu = false; else encours--; suivante(); }, pourMoi ? 3000 : 2900);
   }
 
   /* ---------- 3. le choix : languette au bord de l'écran, ou appui sur un nom du classement ---------- */
@@ -118,6 +120,6 @@ const Reactions = (() => {
       if (joue && avant > 0 && f <= 0 && p.name !== S.myName) setTimeout(() => { if (S.phase !== 'ended' && fortunes[p.name] <= 0) banniere(p, `${p.name} a tout perdu`, 'Plus un seul jeton', ['larmes', 'coeur', 'crane']); }, 900);
     });
   });
-  socket.on('game-session-ended', () => { btn.classList.add('hidden'); ferme(); cache(); file.length = 0; });
+  socket.on('game-session-ended', () => { btn.classList.add('hidden'); ferme(); cache(); file.length = aMoi.length = 0; });
   return { LISTE, objet, ouvre, ferme, envoie };
 })();
