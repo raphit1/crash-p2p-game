@@ -39,7 +39,7 @@
     let w = Math.min(W, H / m.r * (mode === 'v' ? 1.2 : 1.1)), h = Math.min(H, w * m.r * 1.1); w = Math.round(w); h = Math.round(h);
     if (P.dim && P.dim.w === w && P.dim.h === h && P.mode === mode) return true;
     P.mode = mode; P.dim = { w, h, m }; boite.style.width = w + 'px'; boite.style.height = h + 'px';
-    boite.style.setProperty('--k', (mode === 'v' ? Math.min(w / 390, h / 540) : Math.min(w / 830, h / 575)).toFixed(4) + 'px'); boite.dataset.mode = el.dataset.mode = mode;
+    const k = mode === 'v' ? Math.min(w / 390, h / 540) : Math.min(w / 750, h / 525); boite.style.setProperty('--k', k.toFixed(4) + 'px'); boite.style.setProperty('--ke', k.toFixed(4)); boite.dataset.mode = el.dataset.mode = mode;
     const im = q('.po-img'), src = `/img/po/table-${mode}.webp`; if (!im.src.endsWith(src)) im.src = src;
     return true;
   }
@@ -56,7 +56,7 @@
         const c = proj(m, 0, .12)[1] * h, marge = 62 * K; if (!moi && Math.abs(o.jet.y - c) < marge && Math.abs(o.jet.x - w / 2) > 50 * K) o.jet.y = c + (o.y <= c + 6 * K ? -marge : marge);
         if (moi) { o.y = h - 27 * K; o.x = w / 2; }
       } else if (moi) { o.y = h - 34 * K; o.x = w / 2; }
-      o.y = Math.max(30 * K, o.y); return o;
+      o.y = Math.max((v ? 56 : 62) * K, o.y); if (!moi) o.x = Math.max(45 * K, Math.min(w - 45 * K, o.x)); return o;
     };
     if (me >= 0) mets(me, 0, true);
     autres.forEach((i, k) => mets(i, me >= 0 ? .5 + ((k + 1) / (n + 1) - .5) * (P.mode === 'v' ? .93 : .9) : (k + .5) / n, false));
@@ -80,6 +80,7 @@
   const jeuDe = nom => { const p = (Jeux.room() ? Jeux.room().players : []).find(x => x.name === nom); return p ? p.cos : null; };
   const avatar = s => s.robot ? `<span class="po-med"><b>${esc(s.nom[0])}</b></span>` : avHTML(s.nom, jeuDe(s.nom), 46);
   const dit = s => ({ couche: 'Couché', check: 'Checke', suit: 'Suit ' + court(s.derM), mise: 'Mise ' + court(s.derM), relance: 'Relance à ' + court(s.derM) }[s.der] || '');
+  const bref = n => (/^(Deux paires|Full|Suite|Couleur|Quinte flush royale|Quinte flush|Carré|Brelan)/.exec(n) || [n])[0]; // sous un joueur : juste la famille
   const ring = '<svg class="po-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle class="t" cx="50" cy="50" r="46" pathLength="100"/></svg>';
 
   function siege(s) { return id('poS' + s); }
@@ -96,9 +97,9 @@
       }
       const p = O[i]; d.style.setProperty('--x', p.x.toFixed(1) + 'px'); d.style.setProperty('--y', p.y.toFixed(1) + 'px');
       const tour = e.tour && e.tour.s === i, gagne = e.fin && e.fin.gains[i];
-      d.className = 'po-siege' + (p.moi ? ' moi' : '') + (s.couche ? ' couche' : '') + (tour ? ' tour' : '') + (gagne ? ' gagne' : '') + (e.phase === 'fin' && e.fin && !gagne ? ' perd' : '') + (s.absent || s.pause || s.leve ? ' absent' : '') + (s.attend && !s.absent && !s.pause ? ' attend' : '') + (s.atapis ? ' atapis' : '') + (p.y < P.dim.h * .3 ? ' haut' : '') + (p.x < P.dim.w * .5 - 4 ? ' g' : p.x > P.dim.w * .5 + 4 ? ' d' : '');
+      d.className = 'po-siege' + (p.moi ? ' moi' : '') + (s.couche ? ' couche' : '') + (tour ? ' tour' : '') + (gagne ? ' gagne' : '') + (e.phase === 'fin' && e.fin && !gagne ? ' perd' : '') + (s.absent || s.pause || s.leve ? ' absent' : '') + (e.spectacle && Array.isArray(s.cartes) ? ' ouvert' : '') + (s.attend && !s.absent && !s.pause ? ' attend' : '') + (s.atapis ? ' atapis' : '') + (p.y < P.dim.h * .3 ? ' haut' : '') + (p.x < P.dim.w * .5 - 4 ? ' g' : p.x > P.dim.w * .5 + 4 ? ' d' : '');
       const t = d.querySelector('.po-tap'), txt = s.ruine ? 'À sec' : court(s.tapis); if (t.textContent !== txt) t.textContent = txt;
-      const der = s.leve ? 'Parti' : s.absent ? 'Absent' : s.pause ? 'En pause' : s.atapis ? 'Tapis' : e.phase === 'fin' && e.fin && e.fin.noms[i] ? e.fin.noms[i] : s.attend ? 'Prochaine main' : dit(s);
+      const der = s.leve ? 'Parti' : s.absent ? 'Absent' : s.pause ? 'En pause' : s.atapis ? (e.spectacle && i !== e.moi ? '' : 'Tapis') : e.phase === 'fin' && e.fin && e.fin.noms[i] ? bref(e.fin.noms[i]) : s.attend ? 'Prochaine main' : dit(s);
       const D = d.querySelector('.po-der'); if (D.textContent !== der) { D.textContent = der; D.classList.toggle('on', !!der); } D.classList.toggle('main', !!(e.phase === 'fin' && e.fin && e.fin.noms[i])); D.classList.toggle('fort', s.atapis === 1 || s.der === 'relance');
       const E = d.querySelector('.po-eq'), eq = s.eq != null && !s.couche ? s.eq : null;
       E.classList.toggle('on', eq != null && e.phase === 'jeu'); if (eq != null && E._v !== eq) { compte(E, E._v || 0, eq); E._v = eq; } if (eq == null) E._v = null;
@@ -119,7 +120,7 @@
     c.style.setProperty('--x', p.x.toFixed(1) + 'px'); c.style.setProperty('--y', p.y.toFixed(1) + 'px');
     if (vis && !c._vis && !(p.moi && o.distribue)) { c._vis = true; [...c.children].forEach((x, k) => setTimeout(() => { Kit.revele(x, ...ck(s.cartes[k])); if (!k) son('carte_retourne', { v: .7, pan: pan(p.x) }); }, k * 90)); }
     const f = e.phase === 'fin' && e.fin, best = f && f.gains[s.i] && f.abattage ? new Set(f.cinq) : null;
-    c.className = 'po-cartes' + (p.moi ? ' moi' : '') + (vis && !p.moi && c._vis ? ' montre' : '') + (s.couche ? ' couche' : '') + (f && f.gains[s.i] ? ' gagne' : f && vis ? ' perd' : '') + (p.y < P.dim.h * .3 ? ' haut' : '');
+    c.className = 'po-cartes' + (p.moi ? ' moi' : '') + (vis && !p.moi && c._vis ? ' montre' : '') + (s.couche ? ' couche' : '') + (f && f.gains[s.i] ? ' gagne' : f && vis ? ' perd' : '');
     if (vis) [...c.children].forEach((x, k) => x.classList.toggle('belle', !!(best && best.has(s.cartes[k]))));
   }
   const pan = x => P.dim ? Math.max(-.8, Math.min(.8, (x / P.dim.w - .5) * 1.5)) : 0;
@@ -171,7 +172,7 @@
     if (!mesure()) return; placeTableau(); peintSieges(e, o); peintMises(e); peintPot(e); if (!o.sansTableau) peintTableau(e); peintBouton(e);
     scene.classList.toggle('tension', !!e.spectacle && e.phase === 'jeu'); scene.classList.toggle('vide', !e.sieges.some(Boolean)); scene.classList.toggle('fini', e.phase === 'fin');
     if (e.phase !== 'fin') annonce('');
-    maMain(e); battement(!!e.spectacle && e.phase === 'jeu'); cta(e); cote(e); carton(e);
+    maMain(e); battement(!!e.spectacle && e.phase === 'jeu'); carton(e); cta(e); cote(e);
   }
   function maMain(e) { const b = id('poForce'), s = e.moi >= 0 ? e.sieges[e.moi] : null, t = s && e.maMain && !s.couche && e.phase === 'jeu' ? e.maMain : ''; if (b.textContent !== t && t) b.textContent = t; b.classList.toggle('on', !!t); if (e.moi >= 0 && P.pos[e.moi]) b.style.setProperty('--y', P.pos[e.moi].y.toFixed(1) + 'px'); }
   function annonce(t, s = '') { const a = id('poAnnonce'); if (!t) return a.classList.remove('on'); a.innerHTML = `<b>${t}</b>${s ? `<span>${s}</span>` : ''}`; a.classList.remove('on'); void a.offsetWidth; a.classList.add('on'); }
@@ -249,7 +250,7 @@
   }
   const vibre = n => { try { if (navigator.vibrate && !calme()) navigator.vibrate(n); } catch (e) {} };
   const secousse = () => { if (!calme()) boite.animate([{ translate: '0 0' }, { translate: '0 2px' }, { translate: '0 -1px' }, { translate: '0 0' }], { duration: 220 }); };
-  async function vide() { if (P.occupe) return; P.occupe = true; while (P.file.length && P.vivant) { const v = P.file.shift(); try { await traite(v); } catch (e) { console.error('poker', e); try { peint(P.e); } catch (x) {} } } P.occupe = false; }
+  async function vide() { if (P.occupe) return; P.occupe = true; const n = P.vivant; while (P.file.length && P.vivant === n) { const v = P.file.shift(); try { await traite(v); } catch (e) { console.error('poker', e); try { peint(P.e); } catch (x) {} } } if (P.vivant === n) P.occupe = false; }
   function monTour(e) {
     P.rel = null; P.conf = 0;
     if (P.pre) { const pre = P.pre; P.pre = null; const o = e.o; if (pre === 'passe') { setTimeout(() => agis(o.check ? 'check' : 'couche'), 260); return cta(e); } if (pre === 'suit' && !o.check && o.suivre <= P.preMax) { setTimeout(() => agis('suit'), 260); return cta(e); } if (pre === 'suit' && o.check) { setTimeout(() => agis('check'), 260); return cta(e); } }
@@ -263,7 +264,8 @@
   function cta(e) {
     const b = id('poBtns'), r = id('poRelance'), moi = e.moi >= 0 ? e.sieges[e.moi] : null, o = e.o; let h = '', rel = '';
     const bt = (a, t, c = '', x = '') => `<button type="button" class="cz-btn ${c}" data-a="${a}"${x}>${t}</button>`;
-    if (!moi) h = e.attente ? '<p class="po-note">Ta main précédente se termine, tu pourras te rasseoir juste après.</p>' : bt('assis', `S'asseoir avec ${jetons(P.cave || 0)}`, 'cz-btn--gold cz-btn--xl cz-btn--block', e.cave && e.cave.max > 0 ? '' : ' disabled');
+    if (!moi && !e.attente && !e.sieges.some(s => !s)) h = '<p class="po-note">Les huit places sont prises. Tu peux regarder la partie en attendant.</p>';
+    else if (!moi) h = e.attente ? '<p class="po-note">Ta main précédente se termine, tu pourras te rasseoir juste après.</p>' : bt('assis', `S'asseoir avec ${jetons(P.cave || 0)}`, 'cz-btn--gold cz-btn--xl cz-btn--block', e.cave && e.cave.max > 0 ? '' : ' disabled');
     else if (o) {
       const large = matchMedia('(min-width:1000px)').matches; if (!P.rel) P.rel = { ouvert: large, total: o.relance ? o.min : 0 };
       P.rel.total = o.relance ? Math.max(o.min, Math.min(o.max, P.rel.total)) : 0; const T = P.rel.total, tapis = T === o.max;
@@ -304,8 +306,8 @@
   const premier = e => !e.sieges.some(Boolean);
   function bornes(gb) { const s = S.balance, max = Math.min(s, 200 * gb), min = Math.min(20 * gb, max), v = Math.min(100 * gb, Math.max(s / 2, 20 * gb)); return { min, max, defaut: Math.min(max, Math.max(min, Math.round(v / gb) * gb)) }; }
   function carton(e) {
-    const c = id('poCarton'), voir = e.moi < 0 && !e.attente; c.classList.toggle('on', voir); if (!voir) { c._c = null; return; }
-    const un = premier(e); if (!un) P.gb = e.gb; else if (!P.gb || !P.touche) P.gb = e.gb; const b = bornes(P.gb); if (P.cave == null || !P.touche || P.cave < b.min || P.cave > b.max) P.cave = b.defaut;
+    const c = id('poCarton'), voir = e.moi < 0 && !e.attente && e.sieges.some(s => !s); c.classList.toggle('on', voir); if (!voir) { c._c = null; return; }
+    const un = premier(e); c.classList.toggle('bas', !un); if (!un) P.gb = e.gb; else if (!P.gb || !P.touche) P.gb = e.gb; const b = bornes(P.gb); if (P.cave == null || !P.touche || P.cave < b.min || P.cave > b.max) P.cave = b.defaut;
     const n = e.sieges.filter(Boolean).length, cle = [un, P.gb, b.min, b.max, n, e.choix.join()].join(':');
     if (c._c !== cle) {
       c._c = cle; const ouverts = e.choix.filter(g => g <= Math.max(2, S.balance / 10));
@@ -367,17 +369,17 @@
         <div class="po-pot" id="poPot"></div><div class="po-tableau" id="poTableau"></div><div id="poMises"></div><img class="po-bouton" id="poBouton" src="/img/kit/donneur.webp" alt="Donneur" draggable="false"><div id="poSieges"></div><div id="poVols"></div><div class="po-force" id="poForce" role="status"></div><div class="po-annonce" id="poAnnonce" role="status"></div></div>
       <div class="po-carton" id="poCarton"></div>
       <button type="button" class="po-aidebt" id="poAideB">${Kit.icone('cartes')}<span>Les mains</span></button>
-      <div class="po-aide" id="poAide" role="dialog" aria-label="Classement des mains"><div class="po-aide-t"><h3>De la plus forte à la plus faible</h3><button type="button" class="cz-btn cz-btn--ghost cz-btn--icon" id="poAideX" aria-label="Fermer">${Kit.icone('fermer')}</button></div><ol class="po-liste"></ol></div>
     </div>
     <div class="cz-cta po-cta" id="poCta"><div class="po-relance" id="poRelance"></div><div class="po-btns" id="poBtns"></div></div>
     <div class="cz-controls po-cote">
       <section class="cz-panel" id="poMoiP" hidden></section>
       <section class="cz-panel" id="poTableP"></section>
       <details class="cz-panel po-det"><summary>Dernières mains</summary><div id="poHist"></div></details>
-      <details class="cz-panel po-det"><summary>Équité</summary><p class="po-petit">Avant chaque main, le paquet est mélangé puis scellé : son empreinte est publiée avant la première carte. Après la main, vérifie que les cartes vues étaient bien celles du paquet scellé. Les cartes jetées sans être montrées restent secrètes.</p><small class="po-petit">Empreinte de la main</small><code id="poEmp"></code><div class="po-preuves" id="poPreuves"></div><div id="poVerdict" class="po-verdict"></div><div id="poGraines" class="po-graines" hidden></div></details>
+      <details class="cz-panel po-det"><summary>Équité</summary><p class="po-petit">Avant chaque main, le paquet est mélangé puis scellé : son empreinte est publiée avant la première carte. Après la main, vérifie que les cartes vues étaient bien celles du paquet scellé. Les cartes jetées sans être montrées restent secrètes jusqu'à la fermeture de la table : les graines de mélange sont alors révélées.</p><small class="po-petit">Empreinte de la main</small><code id="poEmp"></code><div class="po-preuves" id="poPreuves"></div><div id="poVerdict" class="po-verdict"></div><div id="poGraines" class="po-graines" hidden></div></details>
       <div class="rank-card card"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
     </div>`,
     init(e) {
+      document.body.insertAdjacentHTML('beforeend', `<div class="po-aide" id="poAide" role="dialog" aria-label="Classement des mains"><div class="po-aide-t"><h3>De la plus forte à la plus faible</h3><button type="button" class="cz-btn cz-btn--ghost cz-btn--icon" id="poAideX" aria-label="Fermer">${Kit.icone('fermer')}</button></div><ol class="po-liste"></ol></div>`);
       el = e; scene = id('poScene'); boite = id('poBoite'); peintHist();
       id('poCta').addEventListener('click', ev => { const x = ev.target.closest('button'); if (x && !x.disabled && P.e) clicCta(x); });
       id('poCta').addEventListener('input', ev => { if (ev.target.id !== 'poCurs' || !P.e.o) return; const o = P.e.o, v = ev.target.value / 1000; P.rel.total = v >= .999 ? o.max : cran(o.min + (o.max - o.min) * Math.pow(v, 2.2)); P.conf = 0; P.glisse = true; cta(P.e); P.glisse = false; });
@@ -397,8 +399,8 @@
       new ResizeObserver(() => { if (P.vivant && P.e) { const d = P.dim; if (mesure() && P.dim !== d) peint(P.e); } }).observe(scene);
       document.addEventListener('visibilitychange', () => { if (!document.hidden && P.vivant && P.e) env('ouvre'); });
     },
-    ouvre() { P.vivant = ++P.session; P.file = []; P.occupe = false; P.sid = socket.id; P.touche = false; P.cave = null; Kit.precharge('cartes'); try { Sons.charge('sprint'); } catch (x) {} env('ouvre'); env('hist'); },
+    ouvre() { P.vivant = ++P.session; P.file = []; P.occupe = false; P.sid = socket.id; P.touche = false; P.cave = null; P.robots = ((Jeux.room() || {}).players || []).filter(p => p.connected).length > 1 ? 0 : 3; Kit.precharge('cartes'); try { Sons.charge('sprint'); } catch (x) {} env('ouvre'); env('hist'); },
     ferme() { P.vivant = false; P.file = []; env('ferme'); battement(false); clearTimeout(P.tTic); clearTimeout(P.tPresse); aide(false); id('poVols').innerHTML = ''; P.e = null; P.pos = null; id('poSieges').innerHTML = id('poMises').innerHTML = id('poTableau').innerHTML = ''; id('poPot')._c = null; },
-    sync() { if (P.sid !== socket.id) { P.sid = socket.id; env('ouvre'); } if (P.e && P.e.moi < 0) { carton(P.e); cta(P.e); } }
+    sync() { if (P.sid !== socket.id) { P.sid = socket.id; env('ouvre'); } if (P.e && P.e.moi < 0 && P.pos) { carton(P.e); cta(P.e); } }
   });
 })();
