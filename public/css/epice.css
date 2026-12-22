@@ -1,0 +1,69 @@
+/* =====================================================================
+   EPICE.CSS — Mode Épicé 🔥 : ambiance rouge, sélecteur de niveau, roue
+   ===================================================================== */
+
+/* ---- Ambiance rouge : on remplace les couleurs de fond quand la room est épicée ---- */
+html.spicy {
+  --cz-bg-0: #140206; --cz-bg-1: #2a050c; --cz-bg-2: #3f0812; --cz-velvet: #55091a;
+  --cz-ruby: #ff2d55; --cz-ruby-2: #b3082a;
+}
+html.spicy body {
+  background:
+    radial-gradient(900px 520px at 50% -10%, rgba(255, 45, 85, .45), transparent 62%),
+    radial-gradient(700px 520px at 50% 115%, rgba(255, 90, 40, .22), transparent 60%),
+    repeating-linear-gradient(45deg, rgba(255, 80, 80, .02) 0 2px, transparent 2px 9px),
+    linear-gradient(180deg, var(--cz-bg-1), var(--cz-bg-0)) fixed;
+}
+/* liseré rouge qui « respire » sur les bords de l'écran (ne bloque aucun clic) */
+html.spicy body::after {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 9000;
+  box-shadow: inset 0 0 90px 10px rgba(255, 30, 70, .35);
+  animation: spBreath 3.2s ease-in-out infinite;
+}
+@keyframes spBreath { 0%, 100% { opacity: .55 } 50% { opacity: 1 } }
+@media (prefers-reduced-motion: reduce) { html.spicy body::after { animation: none; opacity: .8; } }
+.sp-badge {
+  display: none; position: fixed; bottom: calc(6px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%);
+  z-index: 9001; padding: 3px 12px; border-radius: 999px; font: 800 12px/1.4 var(--cz-font, system-ui);
+  background: linear-gradient(180deg, #ff4d6d, #b3082a); color: #fff; letter-spacing: .06em; pointer-events: none;
+  box-shadow: 0 2px 12px rgba(255, 30, 70, .6);
+}
+html.spicy .sp-badge { display: block; }
+
+/* ---- Sélecteur de niveau dans « Créer une room » ---- */
+.sp-pick { margin: 14px 0 6px; padding: 12px; border-radius: 14px; border: 1px solid rgba(255, 60, 90, .35); background: rgba(120, 8, 30, .22); }
+.sp-pick .cz-label { color: #ff8da1; }
+.sp-seg { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 6px; }
+.sp-seg button {
+  min-height: 40px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(0, 0, 0, .4);
+  color: #f0dcae; font: 800 15px/1 var(--cz-font, system-ui); cursor: pointer;
+}
+.sp-seg button small { display: block; font-size: 10px; font-weight: 600; opacity: .8; margin-top: 2px; }
+.sp-seg button.on { background: linear-gradient(180deg, #ff4d6d, #b3082a); color: #fff; border-color: #ffb3c1; box-shadow: 0 0 12px rgba(255, 45, 85, .6); }
+.sp-desc { margin: 8px 0 0; font-size: 13px; color: #ffc2cd; min-height: 18px; }
+
+/* ---- Fenêtre de consentement + roue ---- */
+.sp-ov { position: fixed; inset: 0; z-index: 10050; display: none; align-items: center; justify-content: center; padding: 12px;
+  background: radial-gradient(600px 400px at 50% 30%, rgba(110, 8, 30, .97), rgba(12, 0, 4, .985)); overflow-y: auto; }
+.sp-ov.on { display: flex; }
+.sp-box { width: min(440px, 100%); text-align: center; color: #fff; }
+.sp-box h2 { margin: 0 0 8px; font: 900 24px/1.2 var(--cz-display, Georgia, serif); color: #ffd6dd; text-shadow: 0 0 18px rgba(255, 45, 85, .8); }
+.sp-box p { margin: 0 0 12px; color: #ffc2cd; font-size: 14px; line-height: 1.45; }
+.sp-btns { display: flex; gap: 8px; margin-top: 10px; }
+.sp-btns button { flex: 1; min-height: 48px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .25); font: 800 15px/1.1 var(--cz-font, system-ui); cursor: pointer; color: #fff; background: rgba(0, 0, 0, .45); }
+.sp-btns button.hot { background: linear-gradient(180deg, #ff4d6d, #b3082a); border-color: #ffb3c1; box-shadow: 0 0 16px rgba(255, 45, 85, .55); }
+.sp-btns button:disabled { opacity: .4; }
+
+.sp-wheelbox { position: relative; width: min(320px, 78vw); aspect-ratio: 1; margin: 22px auto 14px; }
+.sp-wheel { width: 100%; height: 100%; border-radius: 50%; transform: rotate(0deg); filter: drop-shadow(0 0 22px rgba(255, 45, 85, .7)); }
+.sp-pointer { position: absolute; left: 50%; top: -6px; width: 0; height: 0; transform: translateX(-50%); z-index: 2;
+  border-left: 13px solid transparent; border-right: 13px solid transparent; border-top: 26px solid #ffe7a8; filter: drop-shadow(0 2px 4px #000); }
+.sp-hub { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 26px; background: radial-gradient(circle at 35% 30%, #ff8da1, #8c0c29); border: 3px solid #ffe7a8; z-index: 2; }
+.sp-who { font: 800 16px/1.3 var(--cz-font, system-ui); color: #ffd6dd; margin-bottom: 6px; min-height: 22px; }
+.sp-dare { display: none; margin: 4px 0 8px; padding: 14px; border-radius: 14px; background: rgba(0, 0, 0, .5); border: 2px solid #ff4d6d; box-shadow: 0 0 22px rgba(255, 45, 85, .5); animation: spPop .5s cubic-bezier(.2, 1.4, .4, 1); }
+.sp-dare.on { display: block; }
+.sp-dare small { display: block; color: #ff8da1; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 6px; }
+.sp-dare b { font: 800 18px/1.35 var(--cz-font, system-ui); color: #fff; }
+@keyframes spPop { from { transform: scale(.6); opacity: 0 } to { transform: scale(1); opacity: 1 } }
+.sp-redo { margin: 8px auto 0; display: none; padding: 10px 14px; border-radius: 999px; border: 1px solid #ff4d6d; background: rgba(120, 8, 30, .6); color: #fff; font-weight: 800; cursor: pointer; }

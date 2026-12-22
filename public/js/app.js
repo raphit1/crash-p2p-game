@@ -25,7 +25,9 @@ socket.on('left-room', () => location.reload());
 function createRoom() {
   if (!S.myName) return czToast('Connecte-toi d\'abord !');
   const stake = stakeValue(); if (stake === null) return czToast(`Mise invalide : ${STAKE_RANGE}.`);
-  Snd.unlock(); socket.emit('create-room', { duration: $('duration').value, stake });
+  Snd.unlock();
+  const go = spicy => socket.emit('create-room', { duration: $('duration').value, stake, spicy });
+  if (window.spicyCreate) window.spicyCreate(go); else go(0); // Mode Épicé : confirmation 18+ puis création
 }
 function joinRoom() {
   const roomCode = $('roomCodeInput').value.trim().toUpperCase();
