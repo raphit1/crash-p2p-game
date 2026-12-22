@@ -218,6 +218,6 @@
     let seen = false; try { seen = sessionStorage.getItem(key) === '1'; sessionStorage.setItem(key, '1'); } catch (e) {}
     last = d.spicy; addRedo();
     if (d.spicy.etape === 'fini') return;
-    setTimeout(() => playWheel(last, seen), seen ? 300 : 1400);
+    Promise.resolve(window.finPodium).then(podium => setTimeout(() => playWheel(last, seen), seen ? 300 : podium ? 700 : 1400)); // le podium d'abord (final.js), puis la roue
   });
 })();

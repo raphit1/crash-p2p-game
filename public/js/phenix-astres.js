@@ -70,5 +70,5 @@ const PhAstres = (() => {
   return { init, vif: () => !!gl,
     met(i, k, dans = 0) { const p = A[i]; A[i] = { k, s: p && !dans ? p.s : .55, S: k === 3 ? 1.12 : 1, f: 0, o: 1, O: 1, nait: performance.now() + dans, vu: false }; if (!dans) { grille.children[i + 1].classList.toggle('astre', k !== 7); A[i].vu = true; } }, ote(i) { A[i] = null; grille.children[i + 1].classList.remove('astre'); },
     eclat(i, v = 1.4) { if (A[i]) A[i].f = v; }, taille(i, s) { if (A[i]) A[i].S = s; }, voile(i, o) { if (A[i]) A[i].O = o; },
-    go() { if (on) return; on = true; der = 0; nb = 0; lent = 33; raf = requestAnimationFrame(image); }, stop() { on = false; cancelAnimationFrame(raf); } };
+    go() { grille.classList.toggle('vif', !!gl && !Leger.actif()); if (on || Leger.actif()) return; on = true; der = 0; nb = 0; lent = 33; raf = requestAnimationFrame(image); }, stop() { on = false; cancelAnimationFrame(raf); } };
 })();
