@@ -219,6 +219,7 @@ async function deleteAccount(name, pw) {
     if (locked(id)) return { error: 'Trop d\'essais. Réessaie dans une minute.' };
     if (!(await checkPassword(String(pw || ''), u.pass))) { fail(id); return { error: 'Mot de passe incorrect.' }; }
     await avatarDel(k).catch(() => {});
+    Object.values(db.users).forEach(x => { if (x.sp) { if (x.sp.b) delete x.sp.b[k]; if (x.sp.h) x.sp.h = x.sp.h.filter(l => key(l[1]) !== k); } }); // défis épicés liés à ce pseudo
     delete db.users[k]; Object.keys(db.sessions).forEach(h => { if (db.sessions[h].user === k) delete db.sessions[h]; });
     save(); return { ok: true };
 }

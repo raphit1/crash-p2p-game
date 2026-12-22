@@ -7,6 +7,7 @@
 
    ✏️  TU PEUX TOUT MODIFIER ICI : ajoute, retire ou réécris les défis de chaque niveau.
        Un défi = ['texte court écrit sur la roue', 'phrase complète'].
+       Ajoute 'unique' en 3e position si, une fois fait, il ne doit plus retomber de la soirée (les vêtements le font déjà tout seuls).
        La roue d'un niveau ne contient QUE les défis de ce niveau (8 cases tirées au hasard dans sa liste).
        {vetement} fait tourner une DEUXIÈME roue qui choisit le vêtement (liste VETEMENTS).
        {cible} sera remplacé par le pseudo du gagnant. Garde les phrases à l'infinitif
@@ -79,21 +80,21 @@ const DARES = [
   ],
   /* ---- Niveau 5 · Hardcore (réservé aux adultes consentants — modifie à ta guise) ---- */
   [
-    ['En sous-vêtements', 'se mettre en sous-vêtements devant {cible}, et y rester jusqu\'à la fin de la soirée'],
+    ['En sous-vêtements', 'se mettre en sous-vêtements devant {cible}, et y rester jusqu\'à la fin de la soirée', 'unique'],
     ['Massage sans vêtements', 'faire un massage sensuel à {cible}, sans vêtements'],
     ['Baisers partout où il faut', 'couvrir {cible} de baisers dans toutes les zones que {cible} indique'],
     ['Avec la bouche', 'faire plaisir à {cible} avec la bouche, comme {cible} le souhaite'],
     ['Direction la chambre', 'suivre {cible} dans la chambre pour finir la soirée à deux'],
-    ['Tenue imposée', 'laisser {cible} choisir une tenue (ou son absence) pour le reste de la soirée'],
+    ['Tenue imposée', 'laisser {cible} choisir une tenue (ou son absence) pour le reste de la soirée', 'unique'],
     ['Jeu de rôle', 'jouer le jeu de rôle choisi par {cible}'],
     ['Avec les mains', 'faire plaisir à {cible} avec ses mains, comme {cible} le souhaite']
   ]
 ];
 
-/* Deuxième roue : quel vêtement ? (premier texte = écrit sur la roue, second = suite de la phrase « enlever … ») */
+/* Deuxième roue : quel vêtement ? (texte sur la roue, suite de la phrase « enlever … », nombre de vêtements qu'il doit rester pour que la case existe) */
 const VETEMENTS = [
   ['T-shirt', 'son t-shirt'], ['Pull ou veste', 'son pull ou sa veste'], ['Pantalon ou jupe', 'son pantalon ou sa jupe'],
-  ['Haut', 'son haut'], ['{cible} choisit', 'ce que {cible} choisit'], ['Deux d\'un coup', 'deux vêtements, choisis par {cible}']
+  ['Haut', 'son haut'], ['{cible} choisit', 'ce que {cible} choisit', 1], ['Deux d\'un coup', 'deux vêtements, choisis par {cible}', 2]
 ];
 
 const SEGMENTS = 8; // nombre de cases sur la roue
@@ -102,19 +103,30 @@ const crypto = require('crypto');
 const pick = arr => arr[crypto.randomInt(arr.length)];
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-/** Construit la roue d'un niveau et tire le gagnant au hasard. Tous les défis viennent de CE niveau, jamais d'un autre. */
-function wheel(level, target) {
+const fill = (t, target) => t.replace(/\{cible\}/g, target);
+const norme = d => (Array.isArray(d) ? d : [d.replace(/\{cible\}/g, '').replace('{vetement}', 'un vêtement').trim(), d]);
+const defisDe = level => DARES[level].map(norme);
+// une roue garde au moins 4 cases : s'il reste peu de choix, ils sont répétés
+const cases = l => { let r = l; while (r.length < 4) r = r.concat(l); return r; };
+const vetsRestants = sans => { const n = VETEMENTS.filter(v => !v[2] && !sans.has(v[0])).length; return VETEMENTS.filter(v => !sans.has(v[0]) && n >= (v[2] || 1)); };
+
+/** Roue des vêtements, sans ceux déjà enlevés. null s'il n'en reste plus. */
+function roueVet(target, sansVets = new Set()) {
+  const l = vetsRestants(sansVets); if (!l.length) return null;
+  const c = cases(l), win = crypto.randomInt(c.length);
+  return { segments: c.map(([r, t]) => ({ r: fill(r, target), t: fill(t, target) })), win, cle: c[win][0], joker: !!c[win][2] };
+}
+/** Roue d'un niveau : tous les défis viennent de CE niveau, sans ceux qui sont barrés. null si tout est barré. */
+function wheel(level, target, sans = { defis: new Set(), vets: new Set() }) {
   level = Math.max(1, Math.min(5, parseInt(level) || 1));
-  const fill = t => t.replace(/\{cible\}/g, target);
-  // un défi = ['texte court pour la roue', 'phrase complète'] ; une phrase seule marche aussi
-  const defis = DARES[level].map(d => Array.isArray(d) ? d : [d.replace(/\{cible\}/g, '').replace('{vetement}', 'un vêtement').trim(), d]);
-  const ring = shuffle(defis).slice(0, SEGMENTS).map(([r, t]) => ({ lv: level, r: fill(r), text: fill(t) }));
-  const win = crypto.randomInt(ring.length), avecRoue = ring[win].text.includes('{vetement}');
-  const vet = avecRoue ? { segments: VETEMENTS.map(([r, t]) => ({ r: fill(r), t: fill(t) })), win: crypto.randomInt(VETEMENTS.length) } : null;
-  // le texte final ; tant que la 2e roue n'a pas tourné, l'écran affiche « ce que dira la roue »
-  if (vet) vet.text = ring[win].text.replace('{vetement}', vet.segments[vet.win].t);
-  ring.forEach(x => { x.text = x.text.replace('{vetement}', 'un vêtement'); });
-  return { level, segments: ring, win, vet, fallback: fill([].concat(pick(DARES[1])).pop()) };
+  const nu = !vetsRestants(sans.vets).length;
+  const l = defisDe(level).filter(([r, t]) => !sans.defis.has(r) && !(nu && t.includes('{vetement}'))); if (!l.length) return null;
+  const ring = cases(shuffle(l).slice(0, SEGMENTS)), win = crypto.randomInt(ring.length), [cle, phrase, sorte] = ring[win];
+  return {
+    level, win, cle, unique: sorte === 'unique', phrase: fill(phrase, target), // phrase garde {vetement} : la 2e roue le remplace
+    segments: ring.map(([r, t]) => ({ lv: level, r: fill(r, target), text: fill(t, target).replace('{vetement}', 'un vêtement') })),
+    vet: phrase.includes('{vetement}') ? roueVet(target, sans.vets) : null
+  };
 }
 
-module.exports = { LEVELS, DARES, VETEMENTS, SEGMENTS, wheel };
+module.exports = { LEVELS, DARES, VETEMENTS, SEGMENTS, wheel, roueVet, defisDe, fill };
