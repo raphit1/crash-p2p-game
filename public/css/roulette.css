@@ -111,7 +111,7 @@ html[data-monde="rl"] .rr-scene { background: #050c12; }
 .rr-info { display: flex; justify-content: space-between; gap: 10px; padding: 0 8px; font: 500 13px/1.2 var(--cz-font); color: rgb(var(--ac1) / .85); } .rr-info b { font: 700 14px/1.2 var(--cz-num); color: #fff; font-variant-numeric: tabular-nums; }
 
 /* ---------- Panneaux ---------- */
-.rr-panneau { padding: 15px; } .rr-panneau h4 { margin: 0 0 11px; font: 700 16px/1.2 var(--cz-display); color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rr-panneau, .rr-equite { text-align: left; } .rr-panneau { padding: 15px; } .rr-panneau h4 { margin: 0 0 11px; font: 700 16px/1.2 var(--cz-display); color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .rr-panneau h4 small { font: 500 13px/1.2 var(--cz-font); color: rgb(var(--ac1) / .7); }
 .rr-grille { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px; } .rr-grille .rr-n { width: auto; height: 28px; }
 .rr-chauds { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; } .rr-chauds div > span { display: block; margin-bottom: 6px; font: 500 12.5px/1.2 var(--cz-font); color: rgb(var(--ac1) / .75); }
@@ -136,6 +136,7 @@ html[data-monde="rl"] .rr-scene { background: #050c12; }
 /* ---------- Ordinateur : roue et tapis à gauche, jetons à droite ---------- */
 @media (min-width: 1000px) {
   .rr-scene, .rr-scene.grand { --rr-h: clamp(330px, calc(100dvh - 470px), 480px); }
+  .rr-scene .rr-hist { display: none; } /* le panneau de droite les montre déjà */
   .rr-sur { padding: 18px; } .rr-chrono { width: 74px; height: 74px; font-size: 32px; } .rr-dit b { font-size: 22px; } .rr-dit span { font-size: 14px; } .rr-n { width: 30px; height: 30px; font-size: 14.5px; }
   .rr-gagne > i { width: 92px; height: 92px; font-size: 46px; } .rr-gagne b { font-size: 22px; } .rr-gagne span { font-size: 16px; } .rr-gagne span.plus { font-size: 26px; }
   :is(#rd-screen, #rl-screen) .mo-cote .rr-cta { order: -1; padding: 16px; border: 1px solid var(--cz-line); border-radius: var(--cz-r-lg); background: linear-gradient(180deg, rgb(var(--m1) / .82), rgb(var(--m1) / .58)); gap: 14px; box-shadow: var(--cz-shadow); }
