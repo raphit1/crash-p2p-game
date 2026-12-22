@@ -71,3 +71,4 @@ html.spicy:not(.en-jeu) .sp-badge { display: block; }
 @media (prefers-reduced-motion: reduce) { html.spicy body::after, #ciel .flamme, .spb, .sp-box, .sp-ov.on { animation: none; } }
 .sp-box.sp-espace, .sp-box.sp-liste { text-align: left; } .sp-espace .sp-desc { margin-top: 16px; min-height: 0; }
 .sp-mise input { appearance: textfield; -moz-appearance: textfield; } .sp-mise input::-webkit-inner-spin-button { display: none; } .sp-mise i { pointer-events: none; user-select: none; }
+.sp-box.sp-espace h2 { margin-top: 24px; }
