@@ -37,13 +37,13 @@ const Fin = (() => {
     // lumière qui court le long du bord de l'écran, comme du métal chauffé : le centre reste intact
     const HALO = `precision mediump float;uniform vec2 R;uniform float T,U,B;${BRUIT}
       void main(){vec2 p=gl_FragCoord.xy,q=abs(p-R*.5)-R*.5+vec2(34.);float d=-(length(max(q,0.))+min(max(q.x,q.y),0.)-34.);
-      float m=fb(p*.022+vec2(T*.12,-T*.34))*.75+fb(p*.055+vec2(-T*.2,-T*.7))*.35,w=mix(9.,22.,U)*(.55+m*1.1)*(1.+.22*B);
-      float i=exp(-d/w)*mix(.62,1.05,U)*(.62+.5*B*mix(.6,1.,U)),c=exp(-d/(w*.26))*(.35+.65*m);
-      vec3 or=vec3(1.,.66,.24),br=vec3(1.,.2,.07),k=mix(or,br,smoothstep(.15,.95,U));vec3 col=k*i+mix(vec3(1.,.86,.55),vec3(1.,.62,.36),U)*c*.75;
-      gl_FragColor=vec4(col,clamp(i*.55,0.,.8));}`;
+      float m=fb(p*.022+vec2(T*.12,-T*.34))*.75+fb(p*.055+vec2(-T*.2,-T*.7))*.35,w=mix(5.,12.5,U)*(.5+m*1.15)*(1.+.24*B);
+      float i=exp(-d/w)*mix(.5,.86,U)*(.6+.5*B*mix(.6,1.,U)),c=exp(-d/(w*.2))*(.2+.6*m);
+      vec3 or=vec3(1.,.66,.24),br=vec3(1.,.2,.07),k=mix(or,br,smoothstep(.15,.95,U));vec3 col=k*i+mix(vec3(1.,.86,.55),vec3(1.,.62,.36),U)*c*.55;
+      gl_FragColor=vec4(col,clamp(i*.8,0.,.85));}`;
     function image(t) {
       raf = requestAnimationFrame(image); if (document.hidden || t - der < 31) return; const dt = Math.min(.1, (t - der) / 1000); der = t;
-      const u = 1 - Math.max(0, reste) / DUREE; phase += dt * (1 + .42 * u * u) * 1.12; const f = phase % 1, bat = Math.exp(-Math.pow((f - .06) / .07, 2)) + .7 * Math.exp(-Math.pow((f - .3) / .08, 2));
+      const u = 1 - Math.max(0, reste) / DUREE; phase += dt * (1 + .42 * u * u) * 1.053; const f = phase % 1, bat = Math.exp(-Math.pow((f - .06) / .07, 2)) + .7 * Math.exp(-Math.pow((f - .3) / .08, 2));
       const cv = g.gl.canvas, W = Math.max(2, Math.round(innerWidth / 3)), Hh = Math.max(2, Math.round(innerHeight / 3)); if (cv.width !== W || cv.height !== Hh) { cv.width = W; cv.height = Hh; g.gl.viewport(0, 0, W, Hh); }
       g.gl.uniform2f(g.u.R, W, Hh); g.gl.uniform1f(g.u.T, t / 1000 % 900); g.gl.uniform1f(g.u.U, u); g.gl.uniform1f(g.u.B, bat); g.gl.drawArrays(g.gl.TRIANGLES, 0, 3);
     }
@@ -65,11 +65,11 @@ const Fin = (() => {
     }
     function ferme() { if (!on) return; on = false; cancelAnimationFrame(raf); H.classList.remove('sprint', 'sprint-10'); el.classList.remove('on', 'gl'); el.querySelector('.fs-chiffre').textContent = ''; if (audio) audio.stop(500); audio = null; }
     function tic(t) {
-      if (S.phase === 'ended' || t > DUREE || t <= 0) { if (t === 0 && on) chiffre(0); return ferme(); }
+      if (S.phase === 'ended' || t > DUREE || t <= 0) { if (t === 0 && on) { chiffre(0); son('cloche_fin', { v: .8 }); } return ferme(); } // la boucle « coeur » bat toutes les 0,95 s
       reste = t; if (!on) ouvre(t); H.style.setProperty('--sprint', (1 - t / DUREE).toFixed(3)); H.classList.toggle('sprint-10', t <= 10); if (t <= 10) chiffre(t);
     }
     function chiffre(t) {
-      const c = el.querySelector('.fs-chiffre'); c.textContent = t; son('compte_rebours', { v: .5 + (10 - t) * .05, demi: t ? 0 : 5 });
+      const c = el.querySelector('.fs-chiffre'); c.textContent = t; if (t) son('compte_rebours', { v: .5 + (10 - t) * .05, variante: 0 });
       if (!calme()) c.animate([{ opacity: 0, transform: 'scale(1.55)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'none', offset: .2, easing: 'ease-in' }, { opacity: .9, transform: 'none', offset: .5 }, { opacity: 0, transform: 'scale(.86)' }], { duration: 960, easing: 'cubic-bezier(.2,.9,.3,1)' });
     }
     socket.on('timer-update', d => tic(d.timeRemaining));
