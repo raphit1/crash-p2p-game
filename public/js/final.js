@@ -125,14 +125,14 @@ const Fin = (() => {
       const $e = q => el.querySelector(q); let vite = false, clos = false, minuteurs = [];
       const pause = ms => new Promise(r => { if (vite || clos) return r(); const f = () => { clearTimeout(t); minuteurs = minuteurs.filter(x => x !== f); r(); }, t = setTimeout(f, ms); minuteurs.push(f); });
       function accelere() { if (vite) return; vite = true; [...minuteurs].forEach(f => f()); requestAnimationFrame(() => el.getAnimations({ subtree: true }).forEach(a => { try { if (a.effect.getComputedTiming().iterations !== Infinity) a.finish(); } catch (e) {} })); }
-      function ferme(suite) { if (clos) return; clos = true; [...minuteurs].forEach(f => f()); el.classList.add('part'); H.classList.remove('ceremonie'); const e = el, s = scene; actif = null; setTimeout(() => { s.stop(); e.remove(); }, 480); fini(suite); }
+      function ferme(suite) { if (clos) return; clos = true; [...minuteurs].forEach(f => f()); el.classList.add('part'); const e = el, s = scene; actif = null; setTimeout(() => { s.stop(); e.remove(); if (!document.querySelector('.fin')) H.classList.remove('ceremonie'); }, 480); fini(suite); }
       el.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) return ferme(b.dataset.a); court ? ferme('fin') : accelere(); });
       actif = { fin, ferme, accelere, get el() { return el; } };
 
       // ---------- place des choses selon l'écran ----------
       const G = {};
       function mesure() {
-        const W = innerWidth, V = innerHeight, bas = court ? 90 : n > 3 ? 176 : 136, P = Math.max(210, Math.min(W * .94, (V - 122 - bas) / 1.235, 640)), w = P / LARGE * 100, sol = V - bas;
+        const W = innerWidth, V = innerHeight, bas = court ? 90 : n > 3 ? 176 : 136, P = Math.max(210, Math.min(W * .94, (V - 148 - bas) / 1.27, 640)), w = P / LARGE * 100, sol = V - bas;
         el.style.setProperty('--w', w + 'px'); el.style.setProperty('--haut', sol - w * .75 * SOL / 100 + 'px'); el.style.setProperty('--av', Math.round(P * .235) + 'px'); el.style.setProperty('--sol', sol + 'px'); el.style.setProperty('--p', P + 'px');
         Object.assign(G, { W, V, P, w, x0: W / 2 - w / 2, y0: sol - w * .75 * SOL / 100, sol });
       }
@@ -235,10 +235,11 @@ const Fin = (() => {
       if (!seul) { const l = J.filter(j => j.n).sort((x, y) => y.n - x.n); if (l.length) carte('actif', 'bilan-actif', 'Le joueur le plus actif', l[0].nom, n0(l[0].n), l[0].n > 1 ? 'paris' : 'pari', `Soit ${jet(l[0].mise)} misés au total.`, `<div class="bi-barres">${l.slice(0, 5).map(j => `<div><span>${esc(j.nom)}</span><i style="--l:${Math.max(3, j.n / l[0].n * 100)}%"></i><b>${n0(j.n)}</b></div>`).join('')}</div>`); }
       const jx = {}; J.forEach(j => j.jeux.forEach(x => { const y = jx[x.id] = jx[x.id] || { id: x.id, n: 0, net: 0 }; y.n += x.n; y.net += x.net; })); const jl = Object.values(jx).sort((x, y) => y.n - x.n);
       if (jl.length) C.push({ id: 'jeu', html: `<div class="bi-obj tuile">${vignette(jl[0].id)}</div><div class="bi-txt"><small>${seul ? 'Ton jeu préféré' : 'Le jeu préféré de la table'}</small><h2>${esc(nomJeu(jl[0].id))}</h2><p>${n0(jl[0].n)} partie${jl[0].n > 1 ? 's' : ''}, ${jl[0].net >= 0 ? `et la table y a gagné ${jet(jl[0].net)}` : `et la maison y a pris ${jet(-jl[0].net)}`}.</p>${jl.length > 1 ? `<div class="bi-barres">${jl.slice(1, 5).map(x => `<div><span>${esc(nomJeu(x.id))}</span><i style="--l:${Math.max(3, x.n / jl[0].n * 100)}%"></i><b>${n0(x.n)}</b></div>`).join('')}</div>` : ''}</div>` });
-      if (d.charts.players.some(q => (q.pts || []).length > 2)) C.push({ id: 'courbe', html: `<div class="bi-txt haut"><small>${seul ? 'Ta fortune, minute par minute' : 'Vos fortunes, minute par minute'}</small></div>${courbeSvg(d)}` });
+      if (d.charts.players.some(q => (q.pts || []).length > 2)) C.push({ id: 'courbe', html: `<div class="bi-txt"><small>Minute par minute</small><h2>${seul ? 'Ta fortune' : 'Vos fortunes'}</h2><p>${sommet(d)}</p></div>${courbeSvg(d)}` });
       C.push({ id: 'partage', html: `<div class="bi-img"><canvas width="1080" height="1920" role="img" aria-label="Image à partager"></canvas></div><div class="bi-act"><button class="cz-btn cz-btn--gold cz-btn--xl" data-a="partage">${IC.partage} Partager</button><button class="cz-btn cz-btn--ghost cz-btn--xl" data-a="garde">${IC.bas} Enregistrer</button></div>` });
       return C;
     }
+    function sommet(d) { let m = null; d.charts.players.forEach(p => chSeries(p, d.charts.t).forEach(([, y]) => { if (!m || y > m.y) m = { n: p.name, y }; })); return !m || m.y < 1 ? 'Personne n\'a dépassé sa mise de départ.' : `Le sommet : <b>${moi(m.n) ? 'toi' : esc(m.n)}</b>, à <b class="p">${fmtPctG(Math.round(m.y))}</b>.`; }
     // les chiffres montent quand la carte arrive
     function compte(e) { const t = e && e.firstChild; if (!t || e.dataset.ok) return; e.dataset.ok = 1; const m = /^(\D*)([\d\s\u202f\u00a0]+(?:,\d+)?)(.*)$/.exec(e.dataset.n); if (!m || calme()) return; const v = parseFloat(m[2].replace(/[\s\u202f\u00a0]/g, '').replace(',', '.')), dec = (m[2].split(',')[1] || '').length, t0 = performance.now(), f = x => { const k = Math.min(1, (x - t0) / 1100), q = v * (1 - Math.pow(1 - k, 4)); t.nodeValue = k < 1 ? m[1] + q.toLocaleString('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + m[3] : e.dataset.n; if (k < 1) requestAnimationFrame(f); }; t.nodeValue = m[1] + '0' + m[3]; requestAnimationFrame(f); }
     function ouvre(d, au = 0) {
@@ -250,7 +251,7 @@ const Fin = (() => {
       function voir(i) { if (i === ici) return; const pr = ici; ici = i; P.forEach((p, k) => p.classList.toggle('ok', k <= i)); S_.forEach((s, k) => s.classList.toggle('vu', k === i || s.classList.contains('vu') && k < i)); compte(S_[i].querySelector('.bi-num')); if (pr >= 0) son('carte_glisse', { v: .35 }); if (i >= S_.length - 2) peindre(); e.classList.toggle('fini', i === S_.length - 1); }
       const io = new IntersectionObserver(l => l.forEach(x => { if (x.isIntersecting) voir(+x.target.dataset.i); }), { root: piste, threshold: .6 }); S_.forEach(s => io.observe(s));
       const clavier = k => { if (k.key === 'ArrowRight') va(ici + 1); else if (k.key === 'ArrowLeft') va(ici - 1); else if (k.key === 'Escape') ferme(); else return; k.preventDefault(); }; addEventListener('keydown', clavier);
-      function ferme() { if (!el) return; removeEventListener('keydown', clavier); io.disconnect(); el = null; H.classList.remove('ceremonie'); e.classList.add('part'); setTimeout(() => e.remove(), 420); fini(); }
+      function ferme() { if (!el) return; removeEventListener('keydown', clavier); io.disconnect(); el = null; e.classList.add('part'); setTimeout(() => { e.remove(); if (!document.querySelector('.fin')) H.classList.remove('ceremonie'); }, 420); fini(); }
       e.addEventListener('click', async v => {
         const a = v.target.closest('[data-a]'); if (!a) { const c = v.target.closest('.bi-c'); if (c && +c.dataset.i !== ici) return va(+c.dataset.i); if (innerWidth < 760 && !v.target.closest('.bi-img,a')) va(ici + (v.clientX < innerWidth * .28 ? -1 : 1)); return; } // comme une « story » : on touche pour avancer
         const q = a.dataset.a; if (q === 'fin') ferme(); else if (q === 'av') va(ici - 1); else if (q === 'ap') va(ici + 1); else { a.disabled = true; await peindre(); await Partage.envoie(cv, q === 'garde'); a.disabled = false; }

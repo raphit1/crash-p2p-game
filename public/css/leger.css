@@ -11,7 +11,7 @@ html.leger *, html.leger *::before, html.leger *::after { backdrop-filter: none 
 html.leger .jx-attente, html.leger .jx-attente * { animation-iteration-count: infinite !important; }
 html.leger #ciel > canvas { display: none; }
 /* sans flou derrière, les barres ont besoin d'un fond plus plein */
-html.leger :is(.cz-topbar, .cz-cta) { background: rgb(var(--m2) / .97); } html.leger .mo-cote .cz-cta { background: none; } html.leger #feedPanel, html.leger #chartPanel { background: rgb(var(--m2) / .98); }
+html.leger :is(.cz-topbar, .cz-cta) { background: rgb(var(--m2) / .97); } @media (min-width: 1000px) { html.leger .mo-cote .cz-cta { background: none; } } html.leger #feedPanel, html.leger #chartPanel { background: rgb(var(--m2) / .98); }
 /* ombres par filtre : très lentes sur les images qui bougent */
 html.leger :is(.phs img, .t3d, .oiseau, .ph-titre img, .av, .av *, .sy, .sc *, .app-icon *, h1, .cz-title, .bi-obj img, .sp-pointer) { filter: none !important; }
 html.leger .av :is(.em, .cmt) { display: none; } html.leger body::before, html.leger body::after { animation: none !important; }

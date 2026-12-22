@@ -384,10 +384,10 @@ socket.on('game-session-ended', d => {
   Fin.partie(d, vivant); // podium par-dessus les résultats (final.js)
   finResultats(d);
   sideVis(); S.endData = d.charts || null; S.endSel = null; endCharts();
-  $('rematchBtn').disabled = false; $('rematchBtn').textContent = REJOUER; $('rematchInfo').textContent = '';
+  $('rematchBtn').disabled = false; $('rematchBtn').innerHTML = REJOUER; $('rematchInfo').textContent = '';
   show('gameOverModal');
 });
-const REJOUER = 'Continuer : nouvelle partie avec les mêmes joueurs';
+const REJOUER = '<span><b>Continuer</b><small>Nouvelle partie avec les mêmes joueurs</small></span>';
 // écran de résultats : vainqueur, pot, classement, dettes
 function finResultats(d) {
   const lb = d.leaderboard, seul = lb.length < 2, g = lb[0], moi = lb.findIndex(p => p.name === S.myName), m = lb[moi], signeE = n => (n >= 0 ? '+' : '') + eur(n), pct = p => fmtPctG(p.performance * 100), cl = n => n >= 0 ? 'text-green' : 'text-red';
@@ -436,7 +436,7 @@ socket.on('rematch-info', d => {
   const el = $('rematchInfo'); if (!el) return;
   el.innerHTML = d && d.code ? `Déjà partis sur la nouvelle partie : ${d.names.map(nm).join(', ')}.<br>Clique sur « Continuer » pour les rejoindre (code <b>${esc(d.code)}</b>).` : '';
 });
-socket.on('error-message', () => { const b = $('rematchBtn'); if (b && b.disabled && S.phase === 'ended') { b.disabled = false; b.textContent = REJOUER; } });
+socket.on('error-message', () => { const b = $('rematchBtn'); if (b && b.disabled && S.phase === 'ended') { b.disabled = false; b.innerHTML = REJOUER; } });
 
 // Connexion / reprise : le jeton de session est gardé dans le navigateur. À chaque (re)connexion on le renvoie au serveur,
 // qui nous remet dans notre room (même après un rafraîchissement ou une coupure réseau).
