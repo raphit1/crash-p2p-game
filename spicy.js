@@ -6,6 +6,7 @@
    PERDANT (plus mauvais résultat) tire une roue qui dit ce qu'il doit faire au GAGNANT.
 
    ✏️  TU PEUX TOUT MODIFIER ICI : ajoute, retire ou réécris les défis de chaque niveau.
+       {vetement} fait tourner une DEUXIÈME roue qui choisit le vêtement (liste VETEMENTS).
        {cible} sera remplacé par le pseudo du gagnant. Garde les phrases à l'infinitif
        (« faire … », « masser … ») : à l'écran on lit « Bob doit : <défi> ».
    ===================================================================================== */
@@ -51,9 +52,9 @@ const DARES = [
   /* ---- Niveau 3 · Coquin ---- */
   [
     'embrasser {cible} avec la langue : une vraie galoche',
-    'enlever son t-shirt',
-    'enlever son pull ou sa veste',
-    'enlever son pantalon',
+    'enlever {vetement}',
+    'laisser {cible} lui enlever {vetement}',
+    'enlever {vetement}, puis embrasser {cible}',
     'boire un shot (ou une gorgée) puis embrasser {cible}',
     'masser le dos de {cible} à même la peau',
     'raconter à {cible} son fantasme le plus soft',
@@ -64,14 +65,14 @@ const DARES = [
   /* ---- Niveau 4 · Brûlant ---- */
   [
     'faire une galoche passionnée à {cible}, sans s\'arrêter avant que {cible} le décide',
-    'enlever deux vêtements au choix de {cible}',
+    'enlever {vetement}, tout en gardant les yeux dans ceux de {cible}',
     'boire un shot, puis embrasser {cible} partout où {cible} le demande (hors zones intimes)',
     'masser {cible} torse nu / dos nu, de façon bien sensuelle',
     'raconter son fantasme préféré à {cible}, avec les détails',
     'faire un body shot sur {cible} (shot pris sur le ventre ou le cou)',
     'rester torse nu contre {cible}, peau contre peau, un moment',
     'laisser {cible} choisir où poser 3 baisers sur soi, yeux fermés',
-    'se laisser enlever un vêtement par {cible}, avec les dents si possible',
+    'se laisser enlever {vetement} par {cible}, avec les dents si possible',
     'dire à {cible} ce qu\'on aimerait lui faire ce soir'
   ],
   /* ---- Niveau 5 · Hardcore (réservé aux adultes consentants — modifie à ta guise) ---- */
@@ -87,6 +88,12 @@ const DARES = [
     'laisser {cible} choisir une tenue (ou son absence) pour le reste de la soirée',
     'jouer le jeu de rôle choisi par {cible}'
   ]
+];
+
+/* Deuxième roue : quel vêtement ? (e = image, t = suite de la phrase « enlever … ») */
+const VETEMENTS = [
+  { e: '👕', t: 'son t-shirt' }, { e: '🧥', t: 'son pull ou sa veste' }, { e: '👖', t: 'son pantalon ou sa jupe' }, { e: '🧦', t: 'ses chaussettes' },
+  { e: '👟', t: 'ses chaussures' }, { e: '⌚', t: 'un accessoire' }, { e: '🎁', t: 'ce que {cible} choisit' }, { e: '👕', t: 'son haut' }
 ];
 
 /* Part de chaque niveau de défi sur la roue, selon le niveau choisi pour la room.
@@ -120,7 +127,12 @@ function wheel(level, target) {
   const segs = [];
   counts(level).forEach((n, i) => shuffle(DARES[i + 1]).slice(0, n).forEach(t => segs.push({ lv: i + 1, text: fill(t) })));
   const ring = shuffle(segs);
-  return { level, segments: ring, win: crypto.randomInt(ring.length), fallback: fill(pick(DARES[1])) };
+  const win = crypto.randomInt(ring.length), avecRoue = ring[win].text.includes('{vetement}');
+  const vet = avecRoue ? { segments: VETEMENTS.map(v => ({ e: v.e, t: fill(v.t) })), win: crypto.randomInt(VETEMENTS.length) } : null;
+  // le texte final ; tant que la 2e roue n'a pas tourné, l'écran affiche « ce que dira la roue »
+  if (vet) vet.text = ring[win].text.replace('{vetement}', vet.segments[vet.win].t);
+  ring.forEach(x => { x.text = x.text.replace('{vetement}', 'un vêtement'); });
+  return { level, segments: ring, win, vet, fallback: fill(pick(DARES[1])) };
 }
 
-module.exports = { LEVELS, DARES, MIX, SEGMENTS, wheel, counts };
+module.exports = { LEVELS, DARES, VETEMENTS, MIX, SEGMENTS, wheel, counts };

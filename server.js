@@ -1653,7 +1653,7 @@ function spicyDraw(room, lb) {
     const win = lb[0], lose = lb[lb.length - 1];
     if (win.netCents === lose.netCents && win.finalBalance === lose.finalBalance) return null; // égalité parfaite : personne ne perd
     const w = SPICY.wheel(room.spicy, win.name);
-    return { level: room.spicy, loser: lose.name, target: win.name, segments: w.segments, win: w.win, fallback: w.fallback };
+    return { level: room.spicy, loser: lose.name, target: win.name, segments: w.segments, win: w.win, vet: w.vet, fallback: w.fallback };
 }
 
 function endSession(room) {

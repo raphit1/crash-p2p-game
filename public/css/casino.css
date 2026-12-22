@@ -32,13 +32,13 @@
   --cz-muted: #a99c84;
   --cz-dim: #6f6556;
   /* Lignes, rayons, ombres */
-  --cz-line: rgba(242, 195, 91, .22);
-  --cz-line-strong: rgba(242, 195, 91, .5);
+  --cz-line: rgb(var(--ac) / .22);
+  --cz-line-strong: rgb(var(--ac) / .5);
   --cz-r-sm: 10px;
   --cz-r: 14px;
   --cz-r-lg: 20px;
   --cz-shadow: 0 10px 30px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .06);
-  --cz-glow-gold: 0 0 0 1px rgba(242, 195, 91, .55), 0 8px 26px rgba(242, 195, 91, .28);
+  --cz-glow-gold: 0 0 0 1px rgb(var(--ac) / .55), 0 8px 26px rgb(var(--ac) / .28);
   /* Typo */
   --cz-font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --cz-display: 'Cinzel', 'Trajan Pro', Georgia, serif;
@@ -85,7 +85,7 @@ body {
   overscroll-behavior-y: none;
   background:
     radial-gradient(900px 480px at 50% -10%, rgba(209, 26, 67, .28), transparent 60%),
-    radial-gradient(700px 520px at 50% 110%, rgba(242, 195, 91, .10), transparent 60%),
+    radial-gradient(700px 520px at 50% 110%, rgb(var(--ac) / .10), transparent 60%),
     repeating-linear-gradient(45deg, rgba(255, 255, 255, .012) 0 2px, transparent 2px 9px),
     linear-gradient(180deg, var(--cz-bg-1), var(--cz-bg-0)) fixed;
   background-attachment: fixed;
@@ -101,7 +101,7 @@ body {
 .cz-title, h1 {
   font-family: var(--cz-display);
   font-weight: 900;
-  letter-spacing: .06em;
+  letter-spacing: 0;
   background: var(--cz-gold-text);
   -webkit-background-clip: text;
   background-clip: text;
@@ -110,7 +110,7 @@ body {
   filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .6));
 }
 h2, h3 { font-family: var(--cz-display); letter-spacing: .04em; color: var(--cz-gold-1); }
-.cz-label { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--cz-muted); }
+.cz-label { font-size: 11px; font-weight: 700; letter-spacing: 0;  color: var(--cz-muted); }
 
 /* ---------------------------------------------------------------------
    COMPOSANTS RÉUTILISABLES (préfixe cz-)
@@ -118,7 +118,7 @@ h2, h3 { font-family: var(--cz-display); letter-spacing: .04em; color: var(--cz-
 
 /* Panneau velours bordé d'or */
 .cz-panel {
-  background: linear-gradient(165deg, rgba(42, 13, 28, .92), rgba(15, 9, 20, .96));
+  background: linear-gradient(165deg, rgb(var(--m1) / .92), rgb(var(--m2) / .96));
   border: 1px solid var(--cz-line);
   border-radius: var(--cz-r-lg);
   box-shadow: var(--cz-shadow);
@@ -146,29 +146,29 @@ h2, h3 { font-family: var(--cz-display); letter-spacing: .04em; color: var(--cz-
 }
 .cz-btn:active { transform: translateY(1px) scale(.98); }
 .cz-btn--gold {
-  background: var(--cz-gold-grad); color: #2a1803; border-color: #ffe7a8;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, .45);
-  box-shadow: 0 4px 0 #6b4510, 0 10px 24px rgba(242, 195, 91, .3), inset 0 1px 0 rgba(255, 255, 255, .7);
+  background: var(--cz-gold-grad); color: var(--on-ac); border-color: var(--cz-gold-1);
+  
+  box-shadow: 0 10px 24px rgb(var(--ac) / .3), inset 0 1px 0 rgba(255, 255, 255, .7);
 }
-.cz-btn--gold:active { box-shadow: 0 1px 0 #6b4510, 0 6px 16px rgba(242, 195, 91, .3), inset 0 1px 0 rgba(255, 255, 255, .7); transform: translateY(3px); }
+.cz-btn--gold:active { box-shadow: 0 6px 16px rgb(var(--ac) / .3), inset 0 1px 0 rgba(255, 255, 255, .7); transform: translateY(3px); }
 .cz-btn--green {
   background: linear-gradient(180deg, #3ee59a, #12a862 60%, #0a7444); color: #fff; border-color: #6cf3b6;
   text-shadow: 0 1px 1px rgba(0, 0, 0, .35);
-  box-shadow: 0 4px 0 #064a2b, 0 10px 24px rgba(31, 195, 122, .3), inset 0 1px 0 rgba(255, 255, 255, .45);
+  box-shadow: 0 10px 24px rgba(31, 195, 122, .3), inset 0 1px 0 rgba(255, 255, 255, .45);
 }
-.cz-btn--green:active { box-shadow: 0 1px 0 #064a2b; transform: translateY(3px); }
+.cz-btn--green:active { box-shadow: none; transform: translateY(3px); }
 .cz-btn--ruby {
   background: linear-gradient(180deg, #ff4b6e, #d11a43 55%, #8c0c29); color: #fff; border-color: #ff8aa2;
-  box-shadow: 0 4px 0 #5a0718, 0 10px 24px rgba(209, 26, 67, .3), inset 0 1px 0 rgba(255, 255, 255, .35);
+  box-shadow: 0 10px 24px rgba(209, 26, 67, .3), inset 0 1px 0 rgba(255, 255, 255, .35);
 }
 .cz-btn--ghost { background: rgba(0, 0, 0, .35); border-color: var(--cz-line); color: var(--cz-gold-1); }
 .cz-btn--block { display: flex; width: 100%; }
-.cz-btn--xl { min-height: 56px; font-size: 18px; letter-spacing: .08em; text-transform: uppercase; }
+.cz-btn--xl { min-height: 56px; font-size: 18px; letter-spacing: 0;  }
 .cz-btn--icon { width: 44px; min-width: 44px; padding: 0; }
 
 /* Jeton de casino (boutons de mise rapide) */
 .cz-chip {
-  --c: #c8902e;
+  --c: var(--cz-gold-3);
   position: relative; display: inline-grid; place-items: center;
   width: 46px; height: 46px; min-width: 46px; margin: 0; padding: 0;
   border-radius: 50%; border: 0; color: #fff;
@@ -184,14 +184,14 @@ h2, h3 { font-family: var(--cz-display); letter-spacing: .04em; color: var(--cz-
 .cz-chip--100 { --c: #16804d; } .cz-chip--500 { --c: #6b2bb5; } .cz-chip--1k { --c: #d68b12; }
 
 /* Petite tuile chiffrée (multiplicateur, gain, série…) */
-.cz-stat { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 6px; border-radius: var(--cz-r-sm); background: rgba(0, 0, 0, .35); border: 1px solid rgba(242, 195, 91, .14); }
+.cz-stat { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 6px; border-radius: var(--cz-r-sm); background: rgba(0, 0, 0, .35); border: 1px solid rgb(var(--ac) / .14); }
 .cz-stat b { font: 800 17px/1.1 var(--cz-num); color: var(--cz-gold-1); font-variant-numeric: tabular-nums; }
-.cz-stat small { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--cz-muted); }
+.cz-stat small { font-size: 10px; letter-spacing: 0;  color: var(--cz-muted); }
 
 /* Segmenté (Facile / Moyen / Difficile…) */
 .cz-seg { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(0, 0, 0, .4); border: 1px solid var(--cz-line); }
 .cz-seg > * { flex: 1; margin: 0; min-height: 38px; border-radius: 999px; background: transparent; box-shadow: none; color: var(--cz-muted); font-weight: 700; }
-.cz-seg > .on, .cz-seg > [aria-pressed="true"] { background: var(--cz-gold-grad); color: #2a1803; }
+.cz-seg > .on, .cz-seg > [aria-pressed="true"] { background: var(--cz-gold-grad); color: var(--on-ac); }
 
 /* Mise en page d'un écran de jeu sur téléphone :
    [ barre d'infos ] → [ scène du jeu ] → [ réglages de mise ] → [ action principale collante ] */
@@ -201,7 +201,7 @@ h2, h3 { font-family: var(--cz-display); letter-spacing: .04em; color: var(--cz-
 .cz-cta {
   position: sticky; bottom: calc(8px + var(--cz-safe-b)); z-index: 40;
   padding: 8px; margin: 0 -4px; border-radius: 999px;
-  background: rgba(6, 4, 9, .78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  background: rgb(var(--m2) / .78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   border: 1px solid var(--cz-line);
 }
 
@@ -227,7 +227,7 @@ h2, h3 { font-family: var(--cz-display); letter-spacing: .04em; color: var(--cz-
   display: flex; align-items: center; gap: 8px;
   margin: 0 0 10px; padding: 6px;
   border-radius: 999px; border: 1px solid var(--cz-line);
-  background: rgba(10, 6, 14, .82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  background: rgb(var(--m2) / .82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   box-shadow: 0 8px 20px rgba(0, 0, 0, .45);
 }
 .cz-topbar .cz-btn--icon { min-height: 44px; width: 44px; min-width: 44px; font-size: 18px; }

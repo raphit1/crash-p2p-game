@@ -26,7 +26,7 @@ function arRadii(mode) {
   for (let i = rows.length - 1; i >= 0; i--) { acc += rows[i][1]; out[i] = Math.sqrt(acc / tot); } // out[i] = rayon extérieur normalisé de l'anneau i (croissant avec i ? non : décroissant → on stocke par index)
   return out; // out[i] ∈ (0,1], out[0] (petit gain) ≈ ... en réalité out[i] correspond au cumul des anneaux i..fin
 }
-const AR_COLS = ['#f43f5e','#fb923c','#fbbf24','#4ade80','#38bdf8','#a78bfa','#e879f9','#2dd4bf']; // couleurs vibrantes, centre → extérieur
+const AR_COLS = ['#f7f3e6','#f7f3e6','#23324a','#23324a','#3aa0e0','#3aa0e0','#e8483f','#ffcf3f']; // blason de tir à l'arc, extérieur → centre
 const ARROW = '<g class="ar-arrow"><path d="M-3 -1.3L-31 -1.3L-31 1.3L-3 1.3Z" fill="#e2e8f0"/><path d="M-3 .2L-31 .2L-31 1.3L-3 1.3Z" fill="#aab4c4"/><path d="M-25 -1.3L-31 -6.2L-37 -6.2L-33 0L-37 6.2L-31 6.2L-25 1.3Z" fill="#f43f5e"/><path d="M-27 0L-32 0" stroke="#fde68a" stroke-width=".8"/><rect x="-39" y="-1.8" width="2.4" height="3.6" rx="1" fill="#fde68a"/><polygon points="1,0 -8,-3.4 -6,0 -8,3.4" fill="#fde68a" stroke="#b98a1f" stroke-width=".5" stroke-linejoin="round"/></g>';
 // Le tireur : archer de profil (capuche, plume, carquois). Tout bouge via arPose() : levée de l'arc, bandage de la corde jusqu'à la
 // joue, tremblement, relâchement (la corde vibre, la main recule), retour au repos. Coordonnées locales : pieds en (0,0), regarde à droite.
@@ -121,15 +121,15 @@ function arBuild(mode) {
   // fil métallique fin entre chaque anneau, bullseye doré. AUCUNE étiquette multiplicateur : le gain
   // n'apparaît qu'en l'air, après le lancer (demande utilisateur).
   s += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="#caa06a"/>`; // lit de liège sous les secteurs
-  for (let i = rows.length - 1; i >= 0; i--) { // du plus grand anneau (extérieur) vers le centre
+  for (let i = 0; i < rows.length; i++) { // du plus grand anneau (extérieur, i = 0) vers le centre : sinon le grand recouvre tout
     const rr = R * rad[i];
-    s += `<circle class="ring" data-i="${i}" cx="${cx}" cy="${cy}" r="${rr.toFixed(1)}" fill="${AR_COLS[Math.floor(i * AR_COLS.length / rows.length)]}" stroke="rgba(0,0,0,.4)" stroke-width="1.2"/>`;
+    s += `<circle class="ring" data-i="${i}" cx="${cx}" cy="${cy}" r="${rr.toFixed(1)}" fill="${AR_COLS[Math.floor(i * AR_COLS.length / rows.length)]}" stroke="rgba(20,30,40,.55)" stroke-width="1.2"/>`;
   }
   // secteurs alternés (rouge sombre / noir) par-dessus, en fondu : effet « vrai board de fléchettes »
   for (let k = 0; k < 16; k++) {
     const a0 = k * Math.PI / 8, a1 = a0 + Math.PI / 16;
     if (k % 2) continue;
-    s += `<path d="M${cx} ${cy}L${(cx + Math.cos(a0) * R).toFixed(1)} ${(cy + Math.sin(a0) * R).toFixed(1)}A${R} ${R} 0 0 1 ${(cx + Math.cos(a1) * R).toFixed(1)} ${(cy + Math.sin(a1) * R).toFixed(1)}Z" fill="rgba(10,6,18,.32)"/>`;
+    s += `<path d="M${cx} ${cy}L${(cx + Math.cos(a0) * R).toFixed(1)} ${(cy + Math.sin(a0) * R).toFixed(1)}A${R} ${R} 0 0 1 ${(cx + Math.cos(a1) * R).toFixed(1)} ${(cy + Math.sin(a1) * R).toFixed(1)}Z" fill="rgba(10,6,18,.07)"/>`;
   }
   for (let i = 0; i < rows.length; i++) { // fils métalliques entre anneaux (vraie cible)
     const rr = R * rad[i];
