@@ -40,6 +40,7 @@ function switchGame(name) {
   startAudio(); // dans un clic : le navigateur autorise le son
   show('game-hub', false);
   socket.emit('join-game-table', { roomCode: S.code });
+  if (Jeux.ouvre(name)) return Bus.dit('vue', S.view); // jeu du dossier js/jeux/
   S.view = name === 'Icefield' ? 'ice' : name === 'Just mixed' ? 'jm' : name === 'Chicken Road' ? 'cr'
          : name === 'Arrows X' ? 'ar' : name === 'Roulette' ? 'rl' : name === 'Blackjack' ? 'bj' : name === 'Mines' ? 'mn' : name === 'Plinko' ? 'pk' : name === 'Dés' ? 'dc' : name === 'Hi-Lo' ? 'hl' : name === 'Pile ou Face' ? 'cf' : name === 'Machine à sous' ? 'sl' : name === 'Supernova' ? 'ph' : 'crash';
   if (S.view === 'ice') { show('icefield-screen'); updateIce(); }
@@ -56,15 +57,16 @@ function switchGame(name) {
   else if (S.view === 'sl') { show('sl-screen'); slInit(); }
   else if (S.view === 'ph') { show('ph-screen'); phInit(); }
   else { show('game-screen'); socket.emit('crash-join', { roomCode: S.code }); startCrashUI(); }
+  Bus.dit('vue', S.view);
 }
 function returnToHub() {
   if (typeof slLeave === "function") try { slLeave(); } catch (e) {}
   if (S.view === 'ph') phLeave();
   if (S.view === 'crash') { socket.emit('crash-leave', { roomCode: S.code }); stopCrashUI(); } // le jeu Crash s'arrête chez toi ET sur le serveur si tu es seul
-  S.view = 'hub';
+  S.view = 'hub'; Jeux.ferme();
   show('game-screen', false); show('icefield-screen', false); show('jm-screen', false); show('cr-screen', false); crStop();
   show('ar-screen', false); show('rl-screen', false); show('bj-screen', false); show('mn-screen', false); show('pk-screen', false); show('dc-screen', false); show('hl-screen', false); show('cf-screen', false); show('sl-screen', false); show('ph-screen', false); // Arrows/Roulette/Blackjack : aucun timer client, rien à arrêter
-  show('game-hub');
+  show('game-hub'); Bus.dit('vue', 'hub');
 }
 function buildPanels() {
   const chip = (i, a) => `<button type="button" class="cz-chip cz-chip--${a}" data-i="${i}" data-a="${a}">${a}</button>`;
@@ -122,8 +124,6 @@ function renderButtons() {
 }
 
 const setH = (el, html) => { if (el && el._h !== html) { el._h = html; el.innerHTML = html; } }; // n'écrit dans le DOM que si ça a changé
-// Somme des mises en cours côté client (mises à jour par sync() depuis le serveur) : sert au classement "fortune totale"
-const extraEq = p => (p.rl ? p.rl.total : 0) + (p.bj && p.bj.phase && p.bj.phase !== 'idle' ? p.bj.bet : 0);
 function renderPlayers(room) {
   const me = room.players.find(p => p.id === socket.id), sg = n => n >= 0 ? '+' : ''; S.me = me;
   if (me) {
@@ -190,19 +190,20 @@ function sync(room) {
   S.meBj = me ? me.bj : null;
   bjSync(me ? me.bj : null);
   renderStopBar(room);
+  Jeux.sync(room);
   // Après un rechargement de page en pleine partie : on revient directement au jeu concerné (sinon la mise reste bloquée sans qu'on le sache)
   if (!S.resumeChecked && me && S.view === 'hub') {
     S.resumeChecked = true;
     const g = me.mn && me.mn.active ? 'Mines' : me.cr && me.cr.active ? 'Chicken Road' : me.hl && me.hl.active ? 'Hi-Lo'
       : me.iceState && me.iceState.active ? 'Icefield' : me.bj && ['player', 'insurance'].includes(me.bj.phase) ? 'Blackjack'
-      : me.rl && me.rl.bets && me.rl.bets.length ? 'Roulette' : null;
+      : me.rl && me.rl.bets && me.rl.bets.length ? 'Roulette' : (CATALOGUE.find(j => me.x && me.x[j.id] && me.x[j.id].reprise) || {}).nom || null; // x.<id>.reprise = ce jeu veut être rouvert
     if (g) { switchGame(g); czToast('Partie en cours reprise : ' + g); }
   }
 }
 
 // Classement commun : trié sur le % de gain vs argent de départ (fortune = solde + mises en jeu, pour qu'il ne saute pas à chaque mise)
 function renderRank(room) {
-  const eq = p => p.balance + p.slots.reduce((a, x) => a + (x.cashed ? 0 : x.bet) + x.next, 0) + (p.iceState && p.iceState.active ? p.iceState.bet : 0) + (p.jm && p.jm.active ? p.jm.bet : 0) + (p.cr && p.cr.active ? p.cr.bet : 0) + (p.ar && p.ar.active ? p.ar.bet : 0) + (p.mn && p.mn.active ? p.mn.bet : 0) + (p.pk && p.pk.active ? p.pk.bet : 0) + (p.hl && p.hl.active ? p.hl.bet : 0) + extraEq(p); // mises en cours sur tous les jeux : le classement ne saute pas à chaque pari
+  const eq = p => p.balance + (p.enJeu || 0); // fortune = solde + tout ce qui est misé (calculé par le serveur)
   const pct = p => { const st = p.initialBalance || 1000; return (eq(p) - st) / st * 100; };
   const fmtPct = v => { const a = Math.abs(v); const t = a >= 100000 ? new Intl.NumberFormat('fr-FR', { notation: 'compact', maximumFractionDigits: 1 }).format(v) : v.toLocaleString('fr-FR', { maximumFractionDigits: a >= 100 ? 0 : 1 }); return (v >= 0 ? '+' : '') + t + ' %'; };
   const rows = [...room.players].sort((a, b) => pct(b) - pct(a));

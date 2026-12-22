@@ -19,8 +19,12 @@ const server = http.createServer(app);
 const io = new Server(server, { perMessageDeflate: false });
 
 // index.html doit être dans le dossier "public/"
-app.use(express.static(path.join(__dirname, 'public')));
-app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+// La page d'accueil : chaque « ?v=1 » y est remplacé par un numéro propre à ce démarrage du serveur → après une mise en ligne, tout le monde reçoit les nouveaux fichiers, sans rien changer à la main
+const VERSION = Date.now().toString(36);
+const PAGE = require('fs').readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8').replace(/\?v=1\b/g, '?v=' + VERSION);
+const accueil = (req, res) => res.set('Cache-Control', 'no-cache').type('html').send(PAGE);
+app.get(['/', '/index.html'], accueil);
+app.use(express.static(path.join(__dirname, 'public'), { index: false, setHeaders: (res, f) => { if (/\.(webp|woff2|mp3|m4a|png|svg)$/.test(f)) res.set('Cache-Control', 'public, max-age=3600'); } }));
 // Petite page ultra légère pour qu'un service de surveillance (UptimeRobot…) "réveille" le serveur toutes les 5 min et l'empêche de s'endormir sur Render gratuit
 // Photo de profil (petite image JPEG ; ?v=… sert juste à rafraîchir le cache du navigateur)
 app.get('/avatar/:name', async (req, res) => {
@@ -213,7 +217,9 @@ function publicRoom(room, full = false) {
             bj: p.bj ? bjPublic(p.bj, p.balance) : null,
             vip: !!ADMIN_USER && String(p.name).toLowerCase() === ADMIN_USER, // couronne publique du créateur (le panneau, lui, reste privé)
             cos: A.cosOf(p.account),
-            stats: p.stats
+            stats: p.stats,
+            enJeu: Math.max(0, equityOf(p) - p.balance), // total misé en ce moment, tous jeux confondus
+            x: JEUX.joueur(p) // états publics des jeux du dossier jeux/
         })),
         history: full ? room.history : undefined // l'historique n'est envoyé qu'aux joueurs de la table Crash
     };
@@ -224,7 +230,7 @@ function equityOf(p) {
     return p.balance + p.slots.reduce((a, x) => a + (x.cashed ? 0 : x.bet) + x.next, 0)
         + (p.iceState && p.iceState.active ? p.iceState.bet : 0) + (p.jm && p.jm.active ? p.jm.bet : 0) + (p.cr && p.cr.active ? p.cr.bet : 0)
         + (p.ar && p.ar.active ? p.ar.bet : 0) + (p.mn && p.mn.active ? p.mn.bet : 0) + (p.hl && p.hl.active ? p.hl.bet : 0) + (p.pkQ || []).reduce((a, b) => a + b.unit, 0)
-        + (p.rl ? p.rl.total : 0) + bjPending(p.bj) + (p.sl && p.sl.active ? p.sl.pending : 0) + (p.ph && p.ph.active ? p.ph.pending : 0);
+        + (p.rl ? p.rl.total : 0) + bjPending(p.bj) + (p.sl && p.sl.active ? p.sl.pending : 0) + (p.ph && p.ph.active ? p.ph.pending : 0) + JEUX.enJeu(p);
 }
 const pubBets = p => (p.betLog || []).slice(0, 60).map(b => ({ id: b.id, game: b.game, icon: b.icon, name: b.name, bet: b.bet, mult: b.mult, win: b.win, net: b.net, status: b.status, ts: b.ts, queued: !!b.queued }));
 function sampleEquity(room) {
@@ -321,6 +327,7 @@ function destroyRoom(code) {
     if (!room) return;
     clearRoomTimers(room);
     clearTimeout(room._bt);
+    JEUX.detruire(room);
     delete rooms[code];
 }
 
@@ -382,6 +389,7 @@ function phFinish(room, player, how) {
     broadcast(room);
 }
 function settlePending(room, player) {
+            JEUX.regler(room, player);
             if (player.ph && player.ph.active) phFinish(room, player, 'collect');
             if (player.sl && player.sl.active) slFinish(room, player, 'collect'); // un gain de machine à sous en attente est encaissé // règle les parties en cours d'un joueur qui part pour de bon
             pkSettle(room, player);
@@ -446,6 +454,7 @@ function removePlayer(room, player) {
     clearTimeout(player._leave);
     const idx = room.players.indexOf(player);
     if (idx === -1) return;
+    JEUX.regler(room, player);
     room.players.splice(idx, 1);
     if (!room.players.length || (room.status !== 'ended' && !room.players.some(p => p.connected))) return destroyRoom(room.code);
     if (player.isAdmin) {
@@ -488,12 +497,56 @@ function resumeRoom(socket, name) {
 }
 
 /* ------------------------------------------------------------------ */
+/*  Jeux du dossier jeux/ : chaque fichier est un jeu autonome          */
+/* ------------------------------------------------------------------ */
+const jxErreur = (socket, m) => { socket.emit('error-message', m); return null; };
+const JEUX = require('./jeux')({
+    io, G, A, crypto, rooms,
+    trouve: findPlayer,
+    diffuse: room => broadcast(room),
+    jouable: room => !!room && room.status !== 'waiting' && room.status !== 'ended' && !!room.timers.session,
+    salle: (room, id) => room.code + ':' + id,
+    compte: player => A.userRec(player.account),
+    sauve: () => A.save(),
+    // montant misé : entier > 0, dans la limite du solde ; sinon null (le joueur reçoit le message)
+    mise(socket, player, brut) {
+        const n = Math.floor(Number(brut));
+        if (!Number.isFinite(n) || n <= 0) return jxErreur(socket, 'Montant invalide !');
+        if (n > G.MAX_BET) return jxErreur(socket, `Mise maximale : ${G.MAX_BET} jetons !`);
+        if (player.balance < n) return jxErreur(socket, 'Solde insuffisant !');
+        return n;
+    },
+    // débite la mise et ouvre une ligne « en cours » dans les paris en direct ; renvoie l'identifiant de la ligne
+    engage(room, player, jeu, montant, infos) {
+        player.balance -= montant; const id = feedId();
+        feedAdd(room, stamp(Object.assign({ game: jeu, icon: GAME_ICONS[jeu], name: player.name, bet: montant, mult: null, win: 0, net: 0, status: 'pending' }, infos, { id })));
+        return id;
+    },
+    // règle une mise : gain = total rendu au joueur (0 = perdu)
+    regle(room, player, ligne, { mise, gain, mult }) {
+        gain = Math.max(0, Math.round(gain)); const net = gain - mise;
+        player.balance += gain; player.stats.gamesPlayed++; if (net > 0) player.stats.wins++; player.stats.totalProfit += net;
+        if (ligne) feedUpdate(room, ligne, { bet: mise, status: net >= 0 && gain > 0 ? 'won' : 'lost', win: gain, net, mult: gain > 0 ? (mult != null ? mult : round2(gain / mise)) : null });
+        return net;
+    },
+    rembourse(room, player, ligne, montant) { player.balance += montant; if (ligne) feedUpdate(room, ligne, { status: 'void', net: 0, win: 0 }); },
+    alea: {
+        entier: n => crypto.randomInt(n),
+        graine: () => crypto.randomBytes(16).toString('hex'),
+        hash: s => slHash(s),
+        u: (graine, etiquette) => slU(graine, etiquette)
+    }
+});
+
+/* ------------------------------------------------------------------ */
 /*  Sockets                                                            */
 /* ------------------------------------------------------------------ */
 
 io.on('connection', (socket) => {
     console.log(`Connexion : ${socket.id}`);
     const ip = socket.handshake.address || '';
+
+    JEUX.socket(socket); // événements des jeux du dossier jeux/
 
     // ---- Comptes ----
     const authOk = (name, token) => {
@@ -1702,7 +1755,7 @@ const sessionLive = room => room.status !== 'waiting' && room.status !== 'ended'
 // un joueur a de l'argent « dehors » (mise en cours dans un jeu) : il peut encore gagner, il n'est donc pas à zéro
 const hasStake = p => p.slots.some(sl => (sl.bet > 0 && !sl.cashed) || sl.next > 0)
     || !!(p.iceState && p.iceState.active) || !!(p.jm && p.jm.active) || !!(p.cr && p.cr.active) || !!(p.ar && p.ar.active) || !!(p.mn && p.mn.active) || !!(p.hl && p.hl.active) || !!(p.sl && p.sl.active) || !!(p.ph && p.ph.active) || !!(p.pkQ && p.pkQ.length)
-    || !!(p.rl && (p.rl.active || p.rl.bets.length)) || bjPending(p.bj) > 0;
+    || !!(p.rl && (p.rl.active || p.rl.bets.length)) || bjPending(p.bj) > 0 || JEUX.enJeu(p) > 0;
 const isBroke = p => p.balance <= 0 && !hasStake(p);
 // Arrêt automatique : tout le monde à zéro, OU tous à zéro sauf un (rien à jouer entre soi).
 // Un joueur seul continue tant qu'il lui reste des jetons ; il s'arrête seulement à zéro.
@@ -1771,6 +1824,7 @@ function endSession(room) {
     room.stopVotes = null;
 
     room.players.forEach(p => { if (p.sl && p.sl.active) slFinish(room, p, 'collect'); if (p.ph && p.ph.active) phFinish(room, p, 'collect'); }); // gains de machine à sous en attente : encaissés
+    JEUX.fin(room);
     // on rembourse les mises en cours pour que la fin de session soit équitable
     room.players.forEach(p => p.slots.forEach(sl => {
         if (sl.bet > 0 && !sl.cashed) p.balance += sl.bet;

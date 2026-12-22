@@ -6,9 +6,10 @@
    ============================================================ */
 'use strict';
 
-const GN = { crash: 'Crash', ice: 'Icefield', jm: 'Just mixed', cr: 'Chicken Road', ar: 'Arrows X', rl: 'Roulette', bj: 'Blackjack', mn: 'Mines', pk: 'Plinko', dc: 'Dés', hl: 'Hi-Lo', cf: 'Pile ou Face', sl: 'La Nuit du Loup', ph: 'Supernova' };
-const OFF = new Set([]); // jeux pas encore disponibles : leurs quêtes ne sont pas proposées
+const GN = { crash: 'Crash', ice: 'Icefield', jm: 'Just mixed', cr: 'Chicken Road', ar: 'Arrows X', rl: 'Roulette', bj: 'Blackjack', mn: 'Mines', pk: 'Plinko', dc: 'Dés', hl: 'Hi-Lo', cf: 'Pile ou Face', sl: 'La Nuit du Loup', ph: 'Supernova', rd: 'Roulette en direct', bt: 'Blackjack entre amis', du: 'Duels', pd: 'Plinko en direct', po: 'Poker', ch: 'Course de chevaux', gr: 'Tickets à gratter', ba: 'Baccara', ke: 'Keno' };
+const OFF = new Set(require('./public/js/catalogue.js').filter(j => !j.pret).map(j => j.id)); // jeux pas encore disponibles : leurs quêtes ne sont pas proposées
 const GAMES = Object.keys(GN).filter(g => !OFF.has(g));
+const ANCIENS = new Set(['crash', 'ice', 'jm', 'cr', 'ar', 'rl', 'bj', 'mn', 'pk', 'dc', 'hl', 'cf', 'sl']);
 const nf = n => n.toLocaleString('fr-FR');
 
 /* ---- Modèles de quêtes : [spec, cible, xp] — le texte est fabriqué à partir de la spec ---- */
@@ -41,7 +42,7 @@ const POOLS = {
         ...['crash', 'pk', 'rl', 'bj', 'mn', 'dc', 'cf', 'hl', 'sl', 'ice', 'cr', 'ar', 'jm', 'ph'].map(g => ['b:' + g, 8, 55])] },
     day: { label: '📅 Du jour', every: 'minuit', count: 4, tpl: [
         ['b', 60, 150], ['w', 30, 170], ['m5', 3, 200], ['m10', 1, 220], ['wg', 20000, 160], ['gn', 15000, 180], ['dist', 6, 200], ['sess', 2, 150], ['su', 1, 180], ['msg', 20, 120], ['ch', 1, 250],
-        ...GAMES.filter(g => g !== 'ph').map(g => ['b:' + g, 25, 170]), ...['crash', 'pk', 'rl', 'sl'].map(g => ['w:' + g, 12, 190]), ['b:ph', 25, 170], ['w:ph', 12, 190]] },
+        ...GAMES.filter(g => ANCIENS.has(g)).map(g => ['b:' + g, 25, 170]), ...['crash', 'pk', 'rl', 'sl'].map(g => ['w:' + g, 12, 190]), ['b:ph', 25, 170], ['w:ph', 12, 190], ...GAMES.filter(g => !ANCIENS.has(g) && g !== 'ph').map(g => ['b:' + g, 15, 170])] }, // les nouveaux toujours à la fin : les quêtes en cours gardent leur numéro
     week: { label: '🗓️ Semaine', every: 'lundi', count: 3, tpl: [
         ['b', 400, 600], ['w', 200, 650], ['m10', 5, 700], ['m50', 1, 800], ['wg', 200000, 600], ['gn', 100000, 700], ['sess', 8, 600], ['su', 4, 700], ['ch', 2, 800], ['dist', 10, 650],
         ...GAMES.map(g => ['b:' + g, 100, 600])] }

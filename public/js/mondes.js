@@ -83,10 +83,10 @@
   function decor() {
     const lv = +root.dataset.chaud || 0, m = root.dataset.monde || 'salon', cle = lv ? 'epice' + lv : m;
     if (cle === pose) return; pose = cle;
-    svg.innerHTML = lv ? DECOR.epice(lv) : DECOR[m](); P = PART[lv ? 'epice' : m]; semer();
+    svg.innerHTML = lv ? DECOR.epice(lv) : (DECOR[m] || DECOR.salon)(); P = PART[lv ? 'epice' : m] || PART.salon; semer();
     const th = document.querySelector('meta[name="theme-color"]'); if (th) requestAnimationFrame(() => { th.content = getComputedStyle(root).backgroundColor; });
   }
-  function monde() { root.dataset.monde = MONDE[S.view] || 'salon'; root.classList.toggle('en-jeu', S.view !== 'hub'); decor(); }
+  function monde() { root.dataset.monde = MONDE[S.view] || (Jeux.parId(S.view) ? S.view : 'salon'); root.classList.toggle('en-jeu', S.view !== 'hub'); decor(); }
   window.mondeEpice = n => { const f = () => { if (n) root.dataset.chaud = n; else delete root.dataset.chaud; root.classList.toggle('spicy', n > 0); decor(); }; passer(f); };
 
   // ---------- 2. PASSAGES ----------
@@ -106,7 +106,7 @@
     t.ready.catch(() => {}); // passage interrompu par un autre : normal
     t.finished.catch(() => {}).then(() => { if (cible) cible.style.viewTransitionName = ''; if (enCours === t) enCours = null; });
   }
-  const tuile = nom => [...document.querySelectorAll('.app-tile')].find(t => (t.getAttribute('onclick') || '').includes(`'${nom}'`));
+  const tuile = nom => document.querySelector(`.app-tile[data-nom="${CSS.escape(nom)}"]`) || [...document.querySelectorAll('.app-tile')].find(t => (t.getAttribute('onclick') || '').includes(`'${nom}'`));
   const scene = () => document.querySelector('.cz-game:not(.hidden) .cz-stage');
   let dernierJeu = null;
   const versJeu = switchGame, versHub = returnToHub;
@@ -121,7 +121,7 @@
 
   // ---------- 3. DÉTAILS VIVANTS ----------
   // pastille des sélecteurs
-  document.querySelectorAll('.cz-seg').forEach(seg => {
+  window.moSegs = racine => racine.querySelectorAll('.cz-seg').forEach(seg => {
     const placer = () => { const on = seg.querySelector(':scope > .on, :scope > [aria-pressed="true"]'); if (!on || !on.offsetWidth) return;
       const st = seg.style; st.setProperty('--gx', on.offsetLeft + 'px'); st.setProperty('--gy', on.offsetTop + 'px'); st.setProperty('--gw', on.offsetWidth + 'px'); st.setProperty('--gh', on.offsetHeight + 'px');
       if (!seg.classList.contains('pret')) requestAnimationFrame(() => requestAnimationFrame(() => seg.classList.add('pret'))); };
@@ -129,6 +129,7 @@
     new MutationObserver(placer).observe(seg, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-pressed', 'class'] });
     new ResizeObserver(placer).observe(seg);
   });
+  moSegs(document);
   // solde : les chiffres défilent, et le gain s'affiche à côté
   let vu = null, but = null, anim = 0;
   const ecrire = v => document.querySelectorAll('.playerBalance').forEach(e => { e.textContent = v; });
@@ -150,11 +151,18 @@
   pan.addEventListener('touchend', lacher); pan.addEventListener('touchcancel', lacher);
 
   // ---------- 4. ORDINATEUR : deux colonnes ----------
-  document.querySelectorAll('.cz-game').forEach(jeu => {
+  window.moColonnes = jeu => {
     const debut = jeu.querySelector(':scope > .cz-controls, :scope > #betPanels'); if (!debut) return;
     const enfants = [...jeu.children].filter(e => !e.classList.contains('cz-topbar')), i = enfants.indexOf(debut);
     const g = document.createElement('div'), d = document.createElement('div'); g.className = 'mo-scene'; d.className = 'mo-cote';
     g.append(...enfants.slice(0, i)); d.append(...enfants.slice(i)); jeu.append(g, d); // sur téléphone ces deux boîtes sont « transparentes » (display: contents)
+  };
+  document.querySelectorAll('.cz-game').forEach(moColonnes);
+  const grille = document.querySelector('.app-grid');
+  CATALOGUE.filter(j => !j.ecran && j.pret).forEach(j => {
+    const t = document.createElement('div'); t.className = 'app-tile'; t.dataset.nom = j.nom; t.title = j.titre; t.setAttribute('role', 'button'); t.tabIndex = 0;
+    t.innerHTML = `<div class="app-icon"><img src="/img/${j.id}/tuile.webp" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;border-radius:inherit"></div><span class="app-name">${j.titre}</span>`;
+    t.onclick = () => switchGame(j.nom); t.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); switchGame(j.nom); } }; grille.append(t);
   });
   const une = tuile('Crash Out'), large = tuile('Machine à sous'); if (une) une.classList.add('une'); if (large) large.classList.add('large');
   const hero = tuile('Supernova'); if (hero) hero.classList.add('hero');

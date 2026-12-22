@@ -22,7 +22,7 @@ socket.on('stop-notice', d => { S.stopMsg = d.message; $('stopBar').classList.ad
    multiplicateur, résultat net, statut (pending / win / loss / push / void).
    Rétractable via l'en-tête ; les « il y a Xs » sont rafraîchis toutes les 5 s.
    ============================================================ */
-const FEED_NAMES = { crash:'Crash Out', ice:'Icefield', jm:'Just Mixed', cr:'Chicken Road', ar:'Arrows X', rl:'Roulette', bj:'Blackjack', mn:'Mines', pk:'Plinko', dc:'Dés', sl:'La Nuit du Loup', ph:'Supernova', hl:'Hi-Lo', cf:'Pile ou Face' };
+const FEED_NAMES = Object.fromEntries(CATALOGUE.map(j => [j.id, j.titre]));
 let feedRows = [];
 try { const fc = localStorage.getItem('feedCollapsed'); if (fc === '1' || (fc === null && window.innerWidth <= 1700)) $('feedPanel').classList.add('collapsed'); } catch (e) { if (window.innerWidth <= 700) $('feedPanel').classList.add('collapsed'); } // sur téléphone, replié par défaut
 
