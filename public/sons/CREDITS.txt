@@ -1,0 +1,44 @@
+SONS ET MUSIQUES — ORIGINE ET LICENCES
+======================================
+Tous les fichiers de ce dossier ont été montés, mixés et mis au niveau pour ce jeu
+(synthèse modale, bruits filtrés, réverbération calculée, instruments rejoués note par note).
+Aucun son ne vient d'un jeu, d'une marque ou d'un casino existant.
+
+1. Synthèse originale faite pour ce jeu
+   Pièces d'or, jetons (couche céramique), bois, feutre, cristal, bille, souffles, cordes, cors,
+   piano électrique, nappes et toutes les compositions musicales.
+
+2. « earshot » 1.0.0 — © 2026 Leon Lin — licence MIT (texte plus bas)
+   https://github.com/Leonxlnx/earshot (paquet npm @storytype/sounds-earshot 1.6.1)
+   Rendus refaits à partir d'enregistrements du domaine public (CC0 1.0 : BigSoundBank, Freesound,
+   VCSL et VSCO 2 CE de Versilian Studios, etc.). Utilisés comme matière première :
+   cartes, jetons, dés, pas, moteurs, foule, chevaux, instruments acoustiques.
+
+3. « SFX Kit by Wyzowl » 1.0.0 — CC0 1.0 (domaine public)
+   https://github.com/wyzowl/sfx-kit (paquet npm @fastmotion/sfx 0.7.0)
+   Glissements de cartes, souffles, applaudissements, écriture sur papier.
+
+4. « Interface Sounds » de Kenney (kenney.nl) — CC0 1.0 (domaine public)
+   Sons de référence pour la comparaison et la mise au niveau.
+
+--------------------------------------------------------------------------------
+Licence MIT de « earshot »
+Copyright (c) 2026 Leon Lin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
