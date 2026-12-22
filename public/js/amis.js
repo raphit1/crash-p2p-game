@@ -64,6 +64,9 @@ const Amis = (() => {
     socket.emit('join-room', { roomCode: code, stake: mise });
   }
   socket.on('joined-success', () => { garde.met('amEntree', null); fermeFeuille(); if (S.phase === 'ended') location.reload(); }); // depuis l'écran de fin : on repart d'une page propre
+  // Réseau lent : si la connexion s'ouvre avant que app.js soit chargé, son écouteur « connect » arrive trop tard et le joueur,
+  // pourtant reconnu, reste devant la carte de connexion. On renvoie alors sa session (à déplacer dans app.js un jour).
+  document.addEventListener('DOMContentLoaded', () => setTimeout(() => { if (socket.connected && !S.wasConnected) { S.wasConnected = true; const t = getTok(); if (t) socket.emit('auth-token', { token: t }); } }));
   // Après la connexion : le serveur dit « no-room » (libre) ou « resumed » (déjà dans une room)
   socket.on('no-room', () => traite()); socket.on('game-session-ended', () => setTimeout(() => { if (garde.lit('amEntree')) traite(); else rappelle(); }, 2600));
   async function traite() {
