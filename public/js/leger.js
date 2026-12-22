@@ -12,7 +12,7 @@ const Leger = (() => {
   try { const v = JSON.parse(localStorage.getItem(CLE)); if (v) e = Object.assign(e, v); else if (JSON.parse(localStorage.getItem('cfgV1') || '{}').rm) e.choix = 'leger'; } catch (x) {} // « animations réduites » (ancien réglage) devient Léger
   const actif = () => e.choix === 'leger' || (e.choix === 'auto' && e.lent);
   function applique() {
-    const a = actif(), avant = H.classList.contains('leger'); H.classList.toggle('leger', a); H.classList.toggle('rm', a);
+    const a = actif(), avant = H.classList.contains('leger'); H.classList.toggle('leger', a);
     if (a !== avant && document.body) { document.querySelectorAll('.av svg').forEach(s => { if (s.pauseAnimations) a ? s.pauseAnimations() : s.unpauseAnimations(); }); if (typeof Bus !== 'undefined') Bus.dit('leger', a); }
     peindre();
   }

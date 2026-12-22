@@ -36,7 +36,7 @@ const Fin = (() => {
     const DUREE = 45; let el = null, audio = null, on = false, reste = 0, g = null, raf = 0, phase = 0, der = 0, vu = '';
     // lumière qui court le long du bord de l'écran, comme du métal chauffé : le centre reste intact
     const HALO = `precision mediump float;uniform vec2 R;uniform float T,U,B;${BRUIT}
-      void main(){vec2 p=gl_FragCoord.xy,q=abs(p-R*.5)-R*.5+vec2(34.);float d=-(length(max(q,0.))+min(max(q.x,q.y),0.)-34.);
+      void main(){vec2 p=gl_FragCoord.xy,q=abs(p-R*.5)-R*.5+vec2(13.);float d=max(0.,-(length(max(q,0.))+min(max(q.x,q.y),0.)-13.));
       float m=fb(p*.022+vec2(T*.12,-T*.34))*.75+fb(p*.055+vec2(-T*.2,-T*.7))*.35,w=mix(5.,12.5,U)*(.5+m*1.15)*(1.+.24*B);
       float i=exp(-d/w)*mix(.5,.86,U)*(.6+.5*B*mix(.6,1.,U)),c=exp(-d/(w*.2))*(.2+.6*m);
       vec3 or=vec3(1.,.66,.24),br=vec3(1.,.2,.07),k=mix(or,br,smoothstep(.15,.95,U));vec3 col=k*i+mix(vec3(1.,.86,.55),vec3(1.,.62,.36),U)*c*.55;
@@ -70,7 +70,7 @@ const Fin = (() => {
     }
     function chiffre(t) {
       const c = el.querySelector('.fs-chiffre'); c.textContent = t; if (t) son('compte_rebours', { v: .5 + (10 - t) * .05, variante: 0 });
-      if (!calme()) c.animate([{ opacity: 0, transform: 'scale(1.55)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'none', offset: .2, easing: 'ease-in' }, { opacity: .9, transform: 'none', offset: .5 }, { opacity: 0, transform: 'scale(.86)' }], { duration: 960, easing: 'cubic-bezier(.2,.9,.3,1)' });
+      if (!calme()) c.animate([{ opacity: 0, transform: 'scale(1.55)', filter: 'blur(6px)', easing: 'cubic-bezier(.2,.9,.3,1)' }, { opacity: 1, transform: 'none', filter: 'none', offset: .22 }, { opacity: 1, transform: 'none', offset: .55, easing: 'ease-in' }, { opacity: 0, transform: 'scale(.86)' }], { duration: 960 });
     }
     socket.on('timer-update', d => tic(d.timeRemaining));
     return { tic, ferme, actif: () => on, rang };
