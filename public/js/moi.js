@@ -113,6 +113,7 @@ function paRender() {
   return `<div class="pa-sec"><h4>📷 Photo de profil</h4><div class="pa-av">${avHTML(d.name, d.cos, 84)}<div><label class="pa-btn">Choisir une image<input type="file" id="avFile" accept="image/*" hidden></label>${d.cos.av ? '<button class="pa-btn ghost" data-a="avdel">Supprimer la photo</button>' : ''}<small>Elle est réduite automatiquement (petite image, très légère).</small></div></div></div>
   <div class="pa-sec"><h4>🔑 Changer le mot de passe</h4><input type="password" id="pwOld" placeholder="Ancien mot de passe" autocomplete="current-password"><input type="password" id="pwNew" placeholder="Nouveau mot de passe (6 caractères min.)" autocomplete="new-password"><input type="password" id="pwNew2" placeholder="Répète le nouveau mot de passe" autocomplete="new-password"><button class="pa-btn" data-a="pw">Changer le mot de passe</button><small>Tes autres appareils seront déconnectés.</small></div>
   <div class="pa-sec"><h4>🚪 Connexion</h4><button class="pa-btn ghost" data-a="logout">Se déconnecter</button><button class="pa-btn ghost" data-a="logoutall">Déconnecter tous mes appareils</button></div>
+  ${S.code ? '' : '<div class="pa-sec"><h4>🔒 Espace privé</h4><button class="pa-btn ghost" data-a="prive">Ouvrir</button></div>'}
   <div class="pa-sec danger"><h4>⚠️ Supprimer mon compte</h4><small>Efface définitivement ton compte, tes stats, ton niveau et tes badges.</small><input type="password" id="delPw" placeholder="Ton mot de passe pour confirmer" autocomplete="current-password"><button class="pa-btn red" data-a="del">Supprimer définitivement mon compte</button></div>
   <div class="pa-msg" id="paMsg">${esc(meMsg)}</div>`;
 }
@@ -151,6 +152,7 @@ meEl.addEventListener('click', e => {
   else if (a === 'ti') socket.emit('me-cos', { fr: meD.cos.fr, ti: +b.dataset.k });
   else if (a === 'avdel') socket.emit('me-avatar-del');
   else if (a === 'pw') { const o = $('pwOld').value, n = $('pwNew').value; if (n !== $('pwNew2').value) return paMsg('Les deux nouveaux mots de passe sont différents.', false); socket.emit('me-pass', { oldPass: o, newPass: n }); }
+  else if (a === 'prive') { closeMe(); window.espacePrive(); }
   else if (a === 'logout') logout();
   else if (a === 'logoutall') { if (confirm('Déconnecter tous tes appareils (celui-ci aussi) ?')) { socket.emit('me-logout-all'); setTimeout(logout, 400); } }
   else if (a === 'del') { if (confirm('Supprimer DÉFINITIVEMENT ton compte ? Impossible d’annuler.')) socket.emit('me-delete', { pass: $('delPw').value }); }

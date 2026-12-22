@@ -1,6 +1,7 @@
 /* =====================================================================
    EPICE.JS — Mode Épicé 🔥
-   - choix du niveau (0 = normal, 1 à 5) à la création de la room
+   - rien n'est visible sur l'accueil : on y entre par Profil > Paramètres > Espace privé
+   - choix du niveau (1 à 5) et création de la room dans cet espace
    - ambiance rouge tant que la room est épicée
    - consentement de ceux qui rejoignent
    - à la fin de la session : la roue tourne, le perdant doit un défi au gagnant
@@ -16,12 +17,22 @@
     { n: 'Hardcore', e: '🌋', d: 'Sans retenue. Réservé aux couples / très proches, tous d\'accord.' }];
   // deux teintes alternées par niveau, puis la couleur du texte
   const COLS = [['#f9c3ce', '#f09fb2', '#4a0519'], ['#df5876', '#bf3f60', '#fff'], ['#bd2750', '#8c1638', '#fff'], ['#c23a17', '#861a14', '#fff'], ['#8a0d22', '#36030f', '#ffe9dc']];
-  let level = 0, curLv = 0, consentFor = null, spinRaf = 0;
+  let level = 1, duree = 10, curLv = 0, spinRaf = 0;
 
   // ---------- éléments (créés une fois) ----------
   const host = document.createElement('div');
   host.innerHTML = `
     <div class="sp-badge" id="spBadge"></div>
+    <div class="sp-ov" id="spEspace"><div class="sp-box sp-espace">
+      <button class="sp-retour" id="speRetour">Retour au casino</button>
+      <h2>Mode Épicé</h2>
+      <p>Une partie de casino classique, avec un enjeu en plus : à la fin, le perdant tourne la roue et doit un défi au gagnant.</p>
+      <h3>Niveau</h3><div class="sp-seg" id="spSeg" role="group" aria-label="Niveau"></div><p class="sp-desc" id="spDesc"></p>
+      <h3>Durée</h3><div class="sp-seg sp-duree" id="spDuree" role="group" aria-label="Durée de la partie"></div>
+      <h3>Mise d'entrée</h3><label class="sp-mise"><input type="number" id="spMise" min="0.1" step="0.1" inputmode="decimal" aria-label="Mise d'entrée en euros"><i aria-hidden="true">€</i></label>
+      <div class="sp-btns"><button class="hot" id="speCreer">Créer la partie</button></div>
+      <h3>Rejoindre une partie</h3><div class="sp-rejoindre"><input type="text" id="spCode" placeholder="CODE" aria-label="Code de la room" maxlength="10" autocapitalize="characters" autocomplete="off" spellcheck="false"><button id="speJoin">Rejoindre</button></div>
+    </div></div>
     <div class="sp-ov" id="spConsent"><div class="sp-box">
       <h2 id="spcT">🔥 Mode Épicé</h2>
       <p id="spcP"></p>
@@ -38,18 +49,28 @@
   while (host.firstChild) document.body.appendChild(host.firstChild);
   const $e = id => document.getElementById(id);
 
-  // ---------- sélecteur de niveau (lobby) ----------
-  const seg = $e('spSeg');
-  if (seg) {
-    seg.innerHTML = ['Off', 1, 2, 3, 4, 5].map((v, i) => `<button type="button" data-v="${i}" class="${i === 0 ? 'on' : ''}">${i === 0 ? 'Sans' : LV[i].e}<small>${i === 0 ? '' : LV[i].n}</small></button>`).join('');
-    seg.addEventListener('click', e => {
-      const b = e.target.closest('button'); if (!b) return;
-      level = +b.dataset.v; $e('spicyLevel').value = level;
-      [...seg.children].forEach(x => x.classList.toggle('on', x === b));
-      setSpicy(level); $e('spDesc').textContent = level ? `Niveau ${level}. ${LV[level].d}` : 'Choisis un niveau : à la fin, le perdant tourne la roue et doit un défi au gagnant.';
-    });
+  // ---------- Espace privé : ouvert depuis Profil > Paramètres ----------
+  const espace = $e('spEspace'), DUREES = [1, 3, 5, 10, 15];
+  const choix = (el, liste, actif, texte) => { el.innerHTML = liste.map(v => `<button type="button" data-v="${v}" class="${v === actif ? 'on' : ''}" aria-pressed="${v === actif}">${texte(v)}</button>`).join(''); };
+  function dessine() {
+    choix($e('spSeg'), [1, 2, 3, 4, 5], level, v => `${LV[v].e}<small>${LV[v].n}</small>`); $e('spDesc').textContent = LV[level].d;
+    choix($e('spDuree'), DUREES, duree, v => `${v}<small>min</small>`); espace.dataset.lv = level;
   }
-  window.spicyLevel = () => level;
+  window.espacePrive = () => { if (S.code) return; dessine(); $e('spMise').value = $('stakeInput').value || 10; espace.classList.add('on'); espace.scrollTop = 0; };
+  const fermeEspace = () => espace.classList.remove('on');
+  $e('spSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { level = +b.dataset.v; dessine(); } });
+  $e('spDuree').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { duree = +b.dataset.v; dessine(); } });
+  $e('speRetour').onclick = fermeEspace;
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$e('spConsent').classList.contains('on')) fermeEspace(); });
+  const miseOk = () => { setStake($e('spMise').value); return stakeValue(); }; // même contrôle de la mise que l'accueil
+  $e('speCreer').onclick = () => {
+    const stake = miseOk(); if (stake === null) return czToast(`Mise invalide : ${STAKE_RANGE}.`);
+    Snd.unlock();
+    consent(`Niveau ${level}, ${LV[level].n.toLowerCase()}`, `${LV[level].d}<br><br>${RULES}`, () => socket.emit('create-room', { duration: duree, stake, spicy: level }), null);
+  };
+  $e('speJoin').onclick = () => { if (miseOk() === null) return czToast(`Mise invalide : ${STAKE_RANGE}.`); $('roomCodeInput').value = $e('spCode').value; joinRoom(); };
+  $e('spCode').addEventListener('keydown', e => { if (e.key === 'Enter') $e('speJoin').click(); });
+  ['room-created', 'joined-success', 'resumed'].forEach(ev => socket.on(ev, fermeEspace));
 
   // ---------- ambiance rouge ----------
   function setSpicy(n) {
@@ -68,11 +89,6 @@
     $e('spcNo').onclick = () => { $e('spConsent').classList.remove('on'); no && no(); };
   }
   const RULES = 'Réservé aux <b>adultes</b>, entre personnes <b>toutes d\'accord</b>. On peut <b>barrer</b> un défi à tout moment, sans se justifier : il ne retombera plus. On s\'arrête dès que quelqu\'un n\'est plus à l\'aise.';
-  // création : createRoom() (app.js) appelle spicyCreate() si un niveau est choisi
-  window.spicyCreate = function (go) {
-    if (!level) return go(0);
-    consent(`Mode Épicé, niveau ${level}`, `${LV[level].e} <b>${LV[level].n}</b><br>${LV[level].d}<br><br>À la fin, le perdant tire une roue et doit un défi au gagnant.<br><br>${RULES}`, () => go(level), null);
-  };
   socket.on('joined-success', room => {
     if (!room || !room.spicy) return;
     consent(`Cette room est Épicée`, `${LV[room.spicy].e} <b>${LV[room.spicy].n}</b><br>${LV[room.spicy].d}<br><br>À la fin, le perdant tire une roue et doit un défi au gagnant.<br><br>${RULES}`, null, () => leaveRoom());
