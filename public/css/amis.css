@@ -128,3 +128,79 @@ body:has(.am-carte.on) #toasts { top: calc(150px + var(--cz-safe-t)); }
 }
 html.leger :is(.am-voile, .am-tiroir, .am-feuille, .am-carte, .am-grand > div), html.rm :is(.am-tiroir, .am-feuille, .am-carte, .am-grand > div) { transition-duration: .01s; }
 @media (prefers-reduced-motion: reduce) { .am-tiroir, .am-feuille, .am-carte, .am-carte.on, .am-grand > div { transition-duration: .01s; } }
+
+/* =====================================================================
+   RÉACTIONS — objets 3D (public/img/reac/). Toutes les cotes sont en em :
+   la taille de l'objet est celle de la police de .re-o.
+   ===================================================================== */
+.re-o { position: relative; display: inline-block; flex: none; width: 1em; height: 1em; line-height: 0; pointer-events: none; }
+.re-o > * { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.re-feu .vasque { left: 14%; top: auto; bottom: -3%; width: 72%; height: auto; }
+.re-feu .flamme { left: -5%; top: -46%; width: 110%; height: 118%; background-size: 800% 300%; background-position: 0 0; }
+.re-feu::before { content: ""; position: absolute; inset: -40% -14% 24%; background: radial-gradient(closest-side, rgb(255 130 30 / .42), transparent); }
+.re-larmes .g { width: 21%; height: 21%; opacity: 0; } .re-larmes .g1 { left: 26%; top: 44%; } .re-larmes .g2 { left: 56%; top: 44%; }
+.re-choc .onde { inset: -18%; width: auto; height: auto; border-radius: 50%; background: radial-gradient(closest-side, transparent 52%, rgb(190 160 255 / .5) 70%, transparent 92%); opacity: 0; }
+.re-bravo .g { transform-origin: 46% 88%; transform: rotate(-13deg); } .re-bravo .d { transform-origin: 62% 90%; transform: rotate(11deg); } .re-bravo { rotate: -11deg; scale: 1.06; }
+.re-o .eclat { -webkit-mask: var(--im) center / 100% 100% no-repeat; mask: var(--im) center / 100% 100% no-repeat; background: linear-gradient(112deg, transparent 42%, rgb(255 255 255 / .85) 50%, transparent 58%) 160% 0 / 260% 100% no-repeat; opacity: .8; }
+
+:is(.re-c, .leger .re-vol, .rm .re-vol) .re-larmes .g1 { opacity: 1; transform: translateY(70%); }
+
+/* en vol : chaque objet a son geste */
+.re-vol .re-rire > img { animation: reRire .42s ease-in-out .3s 5 alternate; transform-origin: 50% 80%; }
+@keyframes reRire { from { transform: rotate(-9deg) translateY(2%); } to { transform: rotate(9deg) translateY(-7%); } }
+.re-vol .re-choc > img { animation: reChoc .5s var(--glisse) .16s both, reTremble .09s linear .5s 7 alternate; } .re-vol .re-choc .onde { animation: reOnde .9s ease-out .3s; }
+@keyframes reChoc { 0% { transform: scale(.72); } 45% { transform: scale(1.26); } 100% { transform: none; } }
+@keyframes reTremble { from { translate: -1.6% 0; } to { translate: 1.6% 0; } }
+@keyframes reOnde { 0% { opacity: 1; transform: scale(.5); } 100% { opacity: 0; transform: scale(1.7); } }
+:is(.re-vol, .re-c:hover, .re-c.part, #reBan) .flamme { animation: reFeuX .32s steps(8) infinite, reFeuY .96s steps(3) infinite; }
+@keyframes reFeuX { to { background-position-x: 114.2857%; } } @keyframes reFeuY { to { background-position-y: 150%; } }
+.re-vol .re-feu::before { animation: reLueur .5s ease-in-out infinite alternate; } @keyframes reLueur { to { opacity: .55; transform: scale(1.08); } }
+.re-vol .re-larmes .m { animation: reTriste 1.3s ease-in-out .2s 2 alternate both; } @keyframes reTriste { from { transform: rotate(-3deg); } to { transform: rotate(5deg) translateY(3%); } }
+.re-vol .re-larmes .g { animation: reLarme .95s cubic-bezier(.5, 0, .9, .5) .35s 3; } .re-vol .re-larmes .g2 { animation-delay: .75s; animation-iteration-count: 2; }
+@keyframes reLarme { 0% { opacity: 0; transform: scale(.2); } 28% { opacity: 1; transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(290%) scale(.9, 1.15); } }
+.re-vol .re-bravo .g { animation: reTapeG .19s ease-in .25s 12 alternate; } .re-vol .re-bravo .d { animation: reTapeD .19s ease-in .25s 12 alternate; }
+@keyframes reTapeG { from { transform: rotate(-15deg); } to { transform: rotate(1deg); } } @keyframes reTapeD { from { transform: rotate(13deg); } to { transform: rotate(-1deg); } }
+.re-vol .re-couronne { animation: reCouronne .85s var(--ressort) .1s both; } @keyframes reCouronne { from { transform: translateY(-75%) rotate(-24deg); } to { transform: none; } }
+.re-vol :is(.re-couronne, .re-coeur) .eclat { animation: reEclat 1.05s ease-in-out .75s 2; } @keyframes reEclat { from { background-position: 160% 0; } to { background-position: -60% 0; } }
+.re-vol .re-coeur { animation: reBat .82s ease-in-out .15s 3; } @keyframes reBat { 0%, 44%, 100% { transform: scale(1); } 14% { transform: scale(1.2); } 26% { transform: scale(1.03); } 34% { transform: scale(1.13); } }
+.re-vol .re-crane .b { animation: reMachoire .13s ease-in-out .3s 14 alternate; } @keyframes reMachoire { to { transform: translateY(6%); } } .re-vol .re-crane { animation: reCrane .9s ease-in-out .25s 2 alternate both; } @keyframes reCrane { from { transform: rotate(-6deg); } to { transform: rotate(7deg); } }
+
+/* trajet : monte du bas, à droite, et s'efface */
+#reCiel { position: fixed; inset: 0; z-index: 9400; overflow: hidden; pointer-events: none; contain: strict; }
+.re-vol { position: absolute; left: var(--x); bottom: 15%; margin-left: -58px; width: 116px; display: flex; flex-direction: column; align-items: center; gap: 11px; animation: reVol 2.9s linear both; will-change: transform, opacity; }
+.re-vol .re-o { font-size: 96px; }
+@keyframes reVol { 0% { transform: translateY(70px) scale(.4); opacity: 0; animation-timing-function: cubic-bezier(.2, .9, .3, 1.2); } 11% { transform: translateY(0) scale(1); opacity: 1; animation-timing-function: cubic-bezier(.3, .1, .6, 1); } 78% { opacity: 1; } 100% { transform: translateY(-46vh) scale(.94); opacity: 0; } }
+.re-balance { position: relative; } .re-balance::before { content: ""; position: absolute; inset: -16% -16% -22%; background: radial-gradient(closest-side, rgb(0 0 0 / .42), rgb(0 0 0 / .16) 62%, transparent); } /* ombre douce peinte une fois : bien plus légère qu'un filtre */
+.re-balance { animation: reBalance 1.45s ease-in-out infinite alternate; } @keyframes reBalance { from { transform: translateX(-7px); } to { transform: translateX(7px); } }
+.re-nom { display: inline-flex; align-items: center; gap: 6px; max-width: 200px; padding: 3px 11px 3px 4px; border-radius: 99px; background: rgb(8 9 12 / .78); color: #fff; white-space: nowrap; } .re-nom .avl { display: none; }
+.re-nom b { overflow: hidden; text-overflow: ellipsis; max-width: 90px; font: 600 13px/1.5 var(--cz-font); } .re-nom svg { width: 15px; height: 15px; flex: none; fill: none; stroke: rgb(255 255 255 / .7); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.re-vol.moi { left: 50%; bottom: 44%; width: 220px; margin-left: -110px; animation: reMoi 3s linear both; } .re-vol.moi .re-o { font-size: 176px; }
+.re-vol.moi::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 44%; width: 460px; height: 460px; margin: -230px; background: radial-gradient(closest-side, rgb(0 0 0 / .55), transparent); }
+@keyframes reMoi { 0% { transform: translateY(40px) scale(.3); opacity: 0; animation-timing-function: cubic-bezier(.2, .9, .3, 1.25); } 13% { transform: none; opacity: 1; } 80% { transform: none; opacity: 1; animation-timing-function: ease-in; } 100% { transform: translateY(-90px) scale(.9); opacity: 0; } }
+
+/* languette et choix */
+#reBtn { position: fixed; right: 0; top: var(--re-y, 44vh); z-index: 930; width: 32px; height: 56px; margin: 0; padding: 0 0 0 1px; display: grid; place-items: center; border: 0; border-radius: 18px 0 0 18px; background: rgb(var(--m1) / .86); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16), -6px 6px 18px -6px rgb(0 0 0 / .6); color: rgb(var(--ac1)); cursor: pointer; touch-action: none; transition: background-color .2s; }
+#reBtn.hidden { display: none; } #reBtn::before { content: ""; position: absolute; inset: -6px 0 -6px -8px; } #reBtn svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+#reBtn:hover { background: rgb(var(--m1)); transform: none; } @media (min-width: 701px) { #reBtn { width: 42px; } }
+#rePan { position: fixed; right: 40px; top: clamp(12px, calc(var(--re-y, 44vh) - 92px), calc(100dvh - 300px)); z-index: 9500; width: min(calc(100vw - 52px), 328px); padding: 13px 12px 12px; border-radius: 28px; color: #fff; text-align: left; background: linear-gradient(180deg, rgb(var(--m1)), rgb(var(--m2))); box-shadow: 0 30px 60px -14px rgb(0 0 0 / .8), inset 0 0 0 1px rgb(255 255 255 / .15); transform: translateX(26px) scale(.86); transform-origin: 100% 40%; opacity: 0; visibility: hidden; transition: transform .22s var(--glisse), opacity .18s, visibility 0s .22s; }
+#rePan.on { transform: none; opacity: 1; visibility: visible; transition: transform .5s var(--ressort), opacity .14s; }
+#rePan > p { margin: 0 6px 8px; font: 500 14px/1.3 var(--cz-font); color: rgb(var(--ac1) / .85); } #rePan > p b { color: #fff; font-weight: 650; }
+.re-grille { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.re-c { display: grid; place-items: center; width: auto; min-width: 0; height: 74px; margin: 0; padding: 0; border: 0; border-radius: 18px; background: none; box-shadow: none; cursor: pointer; transition: transform .45s var(--ressort), background-color .2s; } .re-c .re-o { font-size: 58px; } .re-c .re-feu { font-size: 45px; top: 10px; }
+:is(#rePan, #reBan) .re-c:not(:disabled):hover { background: rgb(255 255 255 / .09); box-shadow: none; transform: none; } :is(#rePan, #reBan) .re-c:not(:disabled):active { transform: scale(.86); } .re-c:active { transition-duration: .08s; } .re-c.part .re-o { animation: rePart .42s var(--glisse); }
+@keyframes rePart { 35% { transform: translateY(-16px) scale(1.24); } }
+.re-qui { display: flex; gap: 6px; margin: 0 -12px 8px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; } .re-qui::-webkit-scrollbar { display: none; } .re-qui .avl { display: none; }
+.re-qui button { display: inline-flex; align-items: center; gap: 7px; flex: none; width: auto; min-height: 44px; margin: 0; padding: 0 14px 0 9px; border: 0; border-radius: 99px; background: rgb(255 255 255 / .09); box-shadow: none; color: #fff; font: 600 13.5px/1 var(--cz-font); cursor: pointer; } .re-qui button:first-child { padding-left: 14px; } .re-qui button.on { background: rgb(var(--ac)); color: var(--on-ac); } .re-qui button:hover { box-shadow: none; }
+.rankList .rank-row:not(.me) { cursor: pointer; }
+
+/* bannière « Bob gagne 4 500 jetons » */
+#reBan { position: fixed; left: 50%; top: calc(10px + var(--cz-safe-t)); z-index: 9450; width: min(calc(100vw - 20px), 440px); display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 12px; border-radius: 24px; color: #fff; text-align: left; background: linear-gradient(180deg, rgb(var(--m1) / .97), rgb(var(--m2) / .98)); box-shadow: 0 20px 44px -12px rgb(0 0 0 / .75), inset 0 0 0 1px rgb(255 255 255 / .14); transform: translate(-50%, calc(-100% - 40px)); visibility: hidden; transition: transform .35s var(--glisse), visibility 0s .35s; }
+#reBan.on { transform: translate(-50%, 0); visibility: visible; transition: transform .6s var(--ressort); } #reBan .avl { display: none; }
+#reBan > div { flex: 1; min-width: 0; } #reBan b { display: block; font: 650 14.5px/1.25 var(--cz-font); } #reBan small { display: block; margin-top: 2px; font: 450 12.5px/1.25 var(--cz-font); color: rgb(var(--ac1) / .75); }
+#reBan .re-c { flex: none; width: 46px; height: 50px; border-radius: 14px; } #reBan .re-c .re-o { font-size: 38px; } #reBan .re-c .re-feu { font-size: 30px; }
+
+/* mode léger, animations réduites : l'objet apparaît et s'efface, sans mouvement */
+@keyframes reFondu { 0%, 100% { opacity: 0; } 14%, 80% { opacity: 1; } }
+html:is(.leger, .rm) :is(.re-vol, .re-vol *, .re-c *, #reBan *) { animation: none !important; } html:is(.leger, .rm) .re-vol { animation: reFondu 2.8s linear both !important; bottom: 34%; }
+html:is(.leger, .rm) :is(#rePan, #rePan.on, #reBan, #reBan.on) { transition-duration: .01s; }
+@media (prefers-reduced-motion: reduce) { .re-vol *, .re-c *, #reBan * { animation: none !important; } .re-vol, .re-vol.moi { animation: reFondu 2.8s linear both !important; bottom: 34%; } #rePan, #rePan.on, #reBan, #reBan.on { transition-duration: .01s; } }

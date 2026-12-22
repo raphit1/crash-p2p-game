@@ -74,12 +74,13 @@ const Amis = (() => {
   socket.on('resumed', d => { const x = garde.lit('amEntree'); if (!x) return; garde.met('amEntree', null); if (x.code !== d.room.code && !x.auto) feuille({ err: 'Tu es déjà dans une partie. Termine-la, puis ouvre à nouveau le lien.' }); });
   // Pas encore connecté : on dit qui invite, au-dessus de la carte de connexion
   let bandeau = null;
-  socket.on('connect', async () => {
+  const annonce = async () => {
     const x = garde.lit('amEntree'); if (!x || x.auto || bandeau || S.myName || getTok()) return;
     const r = await dem('am-salon', { code: x.code }); if (S.myName || bandeau) return;
     bandeau = E('am-bandeau', r.err ? `<p>${esc(r.err)}</p>` : `${avHTML(r.nom, null, 44)}<p><b>${esc(r.nom)}</b> t'invite dans sa partie.<br>Connecte-toi ou crée un compte : tu la rejoins juste après.</p>`);
     if (r.err) { bandeau.classList.add('non'); garde.met('amEntree', null); } $('auth-screen').prepend(bandeau);
-  });
+  };
+  if (socket.connected) annonce(); socket.on('connect', annonce);
   socket.on('auth-ok', () => { if (bandeau) { bandeau.remove(); bandeau = null; } });
 
   // Feuille « Rejoindre » : qui, combien de temps, avec qui, et la mise déjà remplie
@@ -133,7 +134,7 @@ const Amis = (() => {
       bloc('Ils t\'invitent', V.invits.map(i => `<li class="am-li">${face(i)}<div class="am-txt"><b>${nm(i.n)}</b><small>t'invite dans sa partie</small></div><button class="am-b plein" data-a="invit" data-id="${i.id}">${enRoom() && !salleOuverte() ? 'Voir' : 'Rejoindre'}</button><button class="am-rond" data-a="oublie" data-id="${i.id}" aria-label="Ignorer">${ic('ferme')}</button></li>`).join('')) +
       bloc(V.recues.length > 1 ? 'Demandes reçues' : 'Demande reçue', V.recues.map(a => `<li class="am-li">${face(a)}<div class="am-txt"><b>${nm(a.n)}</b><small>veut être ton ami</small></div><button class="am-b plein" data-a="oui" data-n="${esc(a.n)}">Accepter</button><button class="am-rond" data-a="non" data-n="${esc(a.n)}" aria-label="Refuser ${esc(a.n)}">${ic('ferme')}</button></li>`).join('')) +
       (L.length ? bloc('Mes amis', L.map(ligne).join('')) : V.recues.length ? '' : `<div class="am-vide">${ic('amis')}<p>Ajoute le pseudo d'un ami. Vous verrez quand l'autre est là, et vous pourrez vous rejoindre en un appui.</p></div>`) +
-      bloc('Vous avez joué ensemble', V.idees.map(a => `<li class="am-li">${face(a)}<div class="am-txt"><b>${nm(a.n)}</b><small>${a.ici ? 'Dans ta room' : 'Joueur récent'}</small></div><button class="am-b" data-a="ajoute" data-n="${esc(a.n)}">${ic('ajoute')} Ajouter</button></li>`).join('')) +
+      bloc('Joueurs récents', V.idees.map(a => `<li class="am-li">${face(a)}<div class="am-txt"><b>${nm(a.n)}</b><small>${a.ici ? 'Dans ta room' : 'Vous avez joué ensemble'}</small></div><button class="am-b" data-a="ajoute" data-n="${esc(a.n)}">${ic('ajoute')} Ajouter</button></li>`).join('')) +
       bloc('Demandes envoyées', V.envoyees.map(a => `<li class="am-li">${face(a)}<div class="am-txt"><b>${nm(a.n)}</b><small>N'a pas encore répondu</small></div><button class="am-b" data-a="annule" data-n="${esc(a.n)}">Annuler</button></li>`).join('')));
     setH($('amNotif'), notifPossible() ? `<label class="am-notif">${ic('cloche')}<span><b>Notifications</b><small>${Notification.permission === 'denied' ? 'Bloquées dans les réglages de ton navigateur' : 'Me prévenir quand le jeu est ouvert en arrière-plan'}</small></span><input type="checkbox" ${notifOn() ? 'checked' : ''} ${Notification.permission === 'denied' ? 'disabled' : ''}><i></i></label>` : '');
   }
