@@ -216,7 +216,7 @@ const RlRoue = (() => {
       const st = this.el.children[0].style; st.transform = `translate(${x0}px,${y0}px)`; st.width = x1 - x0 + 'px'; st.height = y1 - y0 + 'px';
       const [t0, u0] = px(-.2, .352), [t1, u1] = px(.2, -.064), ts = this.el.querySelector('.t').style; ts.transform = `translate(${t0}px,${u0}px)`; ts.width = t1 - t0 + 'px'; ts.height = u1 - u0 + 'px';
       // plan du cylindre (z = 0,52) → écran : matrice 3D équivalente pour un carré de 1000 px centré sur l'axe
-      const D = 2.47 * 2 / 1000, z = .52, m = MA, col = (a, b) => [a, b], q = i => [m[i] * D, m[4 + i] * -D, m[8 + i] * z + m[12 + i]], X = q(0), Y = q(1), W = q(3), S = (v, c, d, k, g) => v.map((x, i) => (x * g - c * W[i] * g) / d * k + k * W[i]);
+      const D = 2.485 * 2 / 1000, z = .55, m = MA, col = (a, b) => [a, b], q = i => [m[i] * D, m[4 + i] * -D, m[8 + i] * z + m[12 + i]], X = q(0), Y = q(1), W = q(3), S = (v, c, d, k, g) => v.map((x, i) => (x * g - c * W[i] * g) / d * k + k * W[i]);
       const A = S(X, cx, hw, w / 2, 1), By = Y.map((y, i) => (W[i] - (y - cy * W[i]) / hh) * h / 2);
       this.p.style.transform = `matrix3d(${[A[0], By[0], 0, W[0], A[1], By[1], 0, W[1], 0, 0, 1, 0, A[2], By[2], 0, W[2]].join(',')})`; this.im.style.transform = `rotate(${e.ang}rad)`;
       const bi = e.trace[0]; if (bi) { const p = proj(m, ...e.bille), [bx, by] = px(p[0], p[1]), r = R * (CAMS.A.f / 18) / p[2] / hw * w / 2; this.b.style.cssText = `transform:translate(${bx - r}px,${by - r}px);width:${2 * r}px;height:${2 * r}px;opacity:${bi[3] < 1 ? .8 : 1}`; } else this.b.style.opacity = 0;
