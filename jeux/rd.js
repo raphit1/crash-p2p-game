@@ -19,7 +19,7 @@ module.exports = ctx => {
 
   function table(room) {
     let t = T.get(room.code);
-    if (!t) { t = { room, phase: 'repos', debut: 0, fin: 0, n: 0, la: new Map(), j: new Map(), hist: [], avant: { num: 0, v: 0, t: Date.now() }, lance: null, der: null, minuterie: null, envoi: null }; T.set(room.code, t); }
+    if (!t) { t = { room, phase: 'repos', debut: 0, fin: 0, n: 0, la: new Map(), j: new Map(), hist: [], avant: { num: 0, v: 0, t: Date.now() - 60000 }, lance: null, der: null, minuterie: null, envoi: null }; T.set(room.code, t); }
     return t;
   }
   function fiche(t, p) { // la fiche d'un joueur à cette table (mises, couleur, « prêt », relance automatique)
