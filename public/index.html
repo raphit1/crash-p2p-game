@@ -22,6 +22,7 @@
     <link rel="stylesheet" href="/css/epice.css?v=20261230">
     <link rel="stylesheet" href="/css/phenix.css?v=20261230">
     <link rel="stylesheet" href="/css/mondes.css?v=20261230">
+    <link rel="stylesheet" href="/css/roulette.css?v=20261230">
     <link rel="preload" href="/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
@@ -776,7 +777,7 @@
             <div class="card rank-card czc-rank"><h4>🏆 Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
         </div>
 
-        <!-- 9. ÉCRAN ROULETTE -->
+        <!-- 9. ÉCRAN ROULETTE (solo) — roue : js/roulette-roue.js · tapis : js/roulette-tapis.js -->
         <div id="rl-screen" class="hidden cz-game">
             <div class="cz-topbar">
                 <button class="cz-btn cz-btn--ghost cz-btn--icon cz-back" onclick="returnToHub()" aria-label="Retour aux jeux">‹</button>
@@ -784,55 +785,24 @@
                 <span class="cz-tb-bal"><span class="playerBalance">1000</span> 🪙</span>
                 <button class="musicBtn cz-btn cz-btn--ghost cz-btn--icon" onclick="toggleMusic()" title="Musique on/off">🎵</button>
             </div>
-            <div class="cz-stage cz-felt czc-rl-stage">
-                <div class="rl-wheel-wrap czc-rl-wheelrow">
-                    <div id="rlWheelBox" class="czc-rl-wheel">
-                        <svg id="rlWheelSvg" viewBox="0 0 100 100" width="230" height="230"></svg>
-                    </div>
-                    <div class="czc-rl-side">
-                        <div class="czc-rl-name">Roulette<small>européenne</small></div>
-                        <div class="rl-res" id="rlRes">?</div>
-                        <div class="cz-label czc-rl-side-lbl">Résultat</div>
-                    </div>
+            <div class="cz-stage rr-scene" id="rlScene" data-plan="mises">
+                <div class="rr-sur">
+                    <div class="rr-ligne"><div class="rr-dit" id="rlStatus" aria-live="polite"><b>Ta table privée</b><span>Pose tes jetons et lance quand tu veux</span></div></div>
+                    <div class="rr-ligne"><div class="rr-hist" id="rlHist" aria-label="Derniers numéros"></div><div class="rr-gagne" id="rlRes" aria-live="assertive"></div></div>
                 </div>
-                <div class="czc-rl-histrow"><span class="cz-label">Derniers</span><div class="history-bar" id="rlHist"></div></div>
-                <p id="rlStatus" class="czc-status czc-status--felt">Roue classique 0-36, un seul zéro. Touche une case du tapis pour y poser ton jeton. Simple chance x2, douzaine/colonne x3, plein x36.</p>
+                <div class="rr-annonce" id="rlAnnonce"></div>
             </div>
-            <div class="rl-total czc-stats czc-stats--rl">
-                <div class="cz-stat"><small>Sur la table</small><b><span id="rlTotalVal">0</span> 🪙</b></div>
-                <div class="cz-stat"><small>Paris</small><b id="rlBetsCount">0 pari</b></div>
-                <button class="cz-btn cz-btn--ghost czc-repeat" onclick="rlRepeat()" title="Rejouer les mêmes paris que le tour précédent">↻ Rejouer</button>
-            </div>
+            <div class="rr-tapis" id="rlTable"></div>
             <div class="cz-controls">
-                <div class="cz-panel czc-bet">
-                    <div class="czc-bet-head"><label class="cz-label" for="rlBetAmount">Valeur du jeton</label><span class="czc-total">Touche une case pour miser</span></div>
-                    <div class="czc-quick" id="rlQuick">
-                        <div class="czc-amt">
-                            <input type="number" id="rlBetAmount" value="25" min="1" inputmode="numeric">
-                            <button class="cz-btn cz-btn--ghost" data-f=".5">÷2</button><button class="cz-btn cz-btn--ghost" data-f="2">×2</button><button class="cz-btn cz-btn--ghost" data-f="max">Max</button>
-                        </div>
-                        <div class="czc-chips">
-                            <button class="cz-chip cz-chip--10" data-a="10">10</button><button class="cz-chip czc-chip--25" data-a="25">25</button><button class="cz-chip cz-chip--50" data-a="50">50</button><button class="cz-chip cz-chip--100" data-a="100">100</button>
-                        </div>
-                    </div>
-                </div>
-                <div class="rl-felt cz-felt czc-rl-felt">
-                    <div class="rl-scroll" id="rlScroll">
-                        <div id="rlTable"></div>
-                        <div id="rlOut"></div>
-                    </div>
-                </div>
+                <div class="cz-panel rr-panneau"><h4>Derniers numéros</h4><div id="rlStats"></div></div>
+                <div class="cz-panel rr-panneau"><h4>Ce que ça paie</h4><div id="rlPaie" class="rl-paie"></div></div>
+                <details class="rr-equite"><summary id="rlEquite">Tirage vérifiable</summary><div>Empreinte publiée avant que la bille tombe : <code id="rlHash">—</code><p id="rlProof"></p></div></details>
+                <div class="card rank-card"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
             </div>
-            <div class="cz-cta czc-cta-row">
-                <button id="rlUndoBtn" class="cz-btn cz-btn--ghost czc-cta-side" onclick="rlUndo()" title="Annuler le dernier jeton posé" aria-label="Annuler le dernier jeton"><span>↩︎</span><small>Annuler</small></button>
-                <button id="rlSpinBtn" class="cz-btn cz-btn--gold cz-btn--xl czc-cta-main" onclick="rlSpin()">Tourner 🎡</button>
-                <button class="cz-btn cz-btn--ghost czc-cta-side" onclick="rlClear()" title="Retirer tous les jetons" aria-label="Effacer tous les jetons"><span>✕</span><small>Effacer</small></button>
+            <div class="cz-cta rr-cta">
+                <div class="rr-rail" id="rlQuick"></div>
+                <div class="rr-actions" id="rlActions"></div>
             </div>
-            <details class="czc-fold">
-                <summary>🔒 Équité du tirage (hash)</summary>
-                <div class="provably-fair-box"><b>Hash :</b> <span id="rlHash" class="czc-hash">—</span><br><span id="rlProof"></span></div>
-            </details>
-            <div class="card rank-card czc-rank"><h4>🏆 Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
         </div>
 
         <!-- 10. ÉCRAN BLACKJACK -->
@@ -970,6 +940,9 @@
     <script src="/js/sons.js?v=20261230"></script>
     <script src="/js/catalogue.js?v=20261230"></script>
     <script src="/js/jeux.js?v=20261230"></script>
+    <script src="/shared-constants.js?v=20261230"></script>
+    <script src="/js/roulette-roue.js?v=20261230"></script>
+    <script src="/js/roulette-tapis.js?v=20261230"></script>
     <script src="/js/app.js?v=20261230"></script>
     <script src="/js/jeux1.js?v=20261230"></script>
     <script src="/js/jeux2.js?v=20261230"></script>

@@ -231,7 +231,7 @@ const RlRoue = (() => {
   function cree(boite, o = {}) {
     const horloge = o.horloge || Date.now, calme = matchMedia('(prefers-reduced-motion: reduce)').matches, leger = () => document.documentElement.classList.contains('leger');
     const cv = document.createElement('canvas'); cv.className = 'rr-toile'; cv.setAttribute('aria-hidden', 'true'); boite.prepend(cv);
-    let P = null, art = null, on = false, raf = 0, der = 0, lent = 16, ech = 1, w = 0, h = 0, sonI = 0, pretR, veut = null, dernier = null, mort = false, bandeK = null; const pret = new Promise(r => { pretR = r; });
+    let P = null, art = null, on = false, raf = 0, der = 0, lent = 16, ech = 1, w = 0, h = 0, sonI = 0, pretR, veut = null, dernier = null, mort = false; const pret = new Promise(r => { pretR = r; });
     const enLeger = () => { cv.style.display = 'none'; art = new Leger(boite); return art.charge(); };
     chargeLots().then(() => { if (mort) return; if (leger()) return enLeger(); try { art = new Peintre(cv); } catch (e) { console.warn('roulette :', e.message); return enLeger(); } return art.charge().catch(e => { console.warn(e); art.detruit(); return enLeger(); }); }).then(() => { if (mort) return; boite.classList.add('rr-pret'); applique(); pretR(); if (on) demarre(); }).catch(e => console.error('roulette :', e));
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!mort && art instanceof Peintre) enLeger(); });
@@ -245,8 +245,12 @@ const RlRoue = (() => {
     const demande = (t, q) => { veut = [t, q]; applique(); };
 
     function taille() { const b = boite.getBoundingClientRect(); w = Math.max(2, boite.clientWidth || b.width); h = Math.max(2, boite.clientHeight || b.height); if (art instanceof Peintre) { const d = Math.min(2, devicePixelRatio || 1) * ech, W = Math.round(w * d), H = Math.round(h * d); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } } }
-    // cadre large : la roue entière si la boîte est haute, l'arc du fond si c'est un bandeau
-    function cadreA() { const r = w / h, hw = Math.max(.915, .765 * r), but = r > 1.55 ? Math.min(1, (r - 1.55) / .5) : 0; const hw2 = lerp(hw, Math.max(.80, Math.min(hw, .97)), but), hh2 = hw2 / r; return [0, lerp(.003, .775 - hh2, but), hw2, hh2]; }
+    // cadre large. bande = 1 : gros sur l'arc du fond (pendant les mises) ; 0 : toute la piste de la bille est visible (pendant le lancer)
+    let bande = 1, bandeDe = 1, bandeA = 1, bandeT = -1e9;
+    function cadreA() {
+      const r = w / h, x = clamp((performance.now() - bandeT) / 900, 0, 1); bande = lerp(bandeDe, bandeA, doux(x)); const plein = Math.max(.915, .70 * r), hw = Math.exp(lerp(Math.log(plein), Math.log(Math.min(plein, .93)), bande)), hh = hw / r;
+      return [0, hh > .76 ? .003 : lerp(.035, .768 - hh, bande), hw, hh];
+    }
     function cadreB() { const r = w / h; const hw = Math.min(1, .71 * r) * .98; return [0, .03, hw, hw / r]; }
 
     function etat(t) {
@@ -260,9 +264,10 @@ const RlRoue = (() => {
         if (n === 1) trace = [[...pos, op]]; else { const dens = 2 * R / (arc / n), tot = Math.min(1, 2.6 * R / (arc + 1.6 * R) + .12), a = 1 - Math.pow(1 - Math.min(.985, tot), 1 / dens); for (let i = 0; i < n; i++) { const q = bille(P, Math.max(0, u - pose * (1 - i / (n - 1)))); trace.push([q[1] * Math.sin(q[0]), q[1] * Math.cos(q[0]), q[2], a * op]); } }
       }
       const cA = cadreA(), cB = cadreB(), cam = { p: CAMS.A.p.map((x, i) => lerp(x, CAMS.B.p[i], k)), v: CAMS.A.v.map((x, i) => lerp(x, CAMS.B.v[i], k)), f: lerp(CAMS.A.f, CAMS.B.f, k) };
-      const be = P.be * k; if (be) { const S = Math.sin(be), C = Math.cos(be); [cam.p, cam.v].forEach(p => { const [x, y] = p; p[0] = C * x + S * y; p[1] = -S * x + C * y; }); }
+      // la caméra accompagne la case qui va gagner : la bille reste dans l'image pendant que le cylindre finit de ralentir
+      const reste = Math.max(0, P.qFin + W0 * Math.max(0, fin) + P.c - ang), be = k * (P.be - 1.5 * Math.tanh(reste / 1.5)); if (Math.abs(be) > 1e-4) { const S = Math.sin(be), C = Math.cos(be); [cam.p, cam.v].forEach(p => { const [x, y] = p; p[0] = C * x + S * y; p[1] = -S * x + C * y; }); }
       const cadre = cA.map((x, i) => i < 2 ? lerp(x, cB[i], k) : Math.exp(lerp(Math.log(x), Math.log(cB[i]), k))); cadre[3] = cadre[2] * h / w;
-      const n = P.num, bas = b[1] < 2.3; return { V: matrice(cam, cadre), cadre, oeil: cam.p, k, beta: P.be, ang, flou: Math.abs(vit) / TAU / 120, gain: g * .8, cas: P.i, bille: pos, op: op * (u < P.tc ? .55 : 1), trace, sol: !bas ? [.10, .045, .02] : n === 0 && fin > 0 ? [.02, .12, .05] : GAMES.rlColor(ORDRE[mod(Math.floor((b[0] - ang) / SEG), N)]) === 'red' ? [.16, .02, .015] : [.03, .025, .022], creux: bas ? 1 : 0, expo: (o.expo || 1) * (1 + .12 * k), sombre: lerp(.75, .55, k), teinte: o.teinte || [0, 0, 0], u, fin };
+      const n = P.num, bas = b[1] < 2.3; return { V: matrice(cam, cadre), cadre, oeil: cam.p, k, beta: P.be, ang, flou: Math.abs(vit) / TAU / 120, gain: g * .8, cas: P.i, bille: pos, op: op * (u < P.tc ? .55 : 1), trace, sol: !bas ? [.10, .045, .02] : n === 0 && fin > 0 ? [.02, .12, .05] : GAMES.rlColor(ORDRE[mod(Math.floor((b[0] - ang) / SEG), N)]) === 'red' ? [.16, .02, .015] : [.03, .025, .022], creux: bas ? 1 : 0, expo: (o.expo || 1) * (1 + .12 * k), sombre: lerp(.75, .55, k), teinte: o.teinte || [0, 0, 0], u, fin, vb: u >= 0 && u < P.tc + P.T.touche * .7 ? Math.abs(P.T.w) * Math.exp(P.k * Math.max(0, P.tc - u)) : 0 };
     }
     function sons(e) {
       if (!o.son || document.hidden) return; const ev = P.T.evts;
@@ -280,7 +285,7 @@ const RlRoue = (() => {
     function demarre() { if (raf || !art || !art.pret) return; der = performance.now(); raf = requestAnimationFrame(boucle); }
     const ro = new ResizeObserver(() => { if (on && art && art.pret) rendu(); }); ro.observe(boite);
     return {
-      pret, repos: q => demande('repos', q), lance: q => demande('lance', q), marche(v) { on = v; if (v) demarre(); else { cancelAnimationFrame(raf); raf = 0; } }, etat: () => dernier, taille, plan: () => P, rendu,
+      pret, repos: q => demande('repos', q), lance: q => demande('lance', q), cadre(q) { const c = q === 'bande' ? 1 : 0; if (c === bandeA) return; bandeDe = bande; bandeA = c; bandeT = performance.now(); }, marche(v) { on = v; if (v) demarre(); else { cancelAnimationFrame(raf); raf = 0; } }, etat: () => dernier, taille, plan: () => P, rendu,
       detruit() { mort = true; on = false; cancelAnimationFrame(raf); ro.disconnect(); if (art) art.detruit(); cv.remove(); }
     };
   }

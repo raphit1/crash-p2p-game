@@ -1,0 +1,19 @@
+/* Roulette en direct : ce qui n'appartient qu'à elle (le reste est dans css/roulette.css) */
+.rd-presents { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.rd-presents > span { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 2px; border-radius: 14px; background: rgb(0 0 0 / .55); box-shadow: inset 0 0 0 1.5px var(--cj); transition: box-shadow .3s; }
+.rd-presents > span > :first-child { border-radius: 50%; } .rd-presents b { padding-right: 8px; font: 700 12.5px/1 var(--cz-num); color: #fff; font-variant-numeric: tabular-nums; }
+.rd-presents .pret { box-shadow: inset 0 0 0 1.5px var(--cj), 0 0 0 2px #2fd48b; }
+.rd-presents .plus, .rd-liste .plus { color: #8df0bd; } .rd-presents .moins, .rd-liste .moins { color: #ffb9a8; }
+.rd-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.rd-liste li { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 10px 6px 6px; border-radius: 14px; background: rgb(0 0 0 / .22); }
+.rd-liste li.vide { justify-content: center; font: 500 14px/1.3 var(--cz-font); color: rgb(var(--ac1) / .75); }
+.rd-coul { flex: none; width: 4px; height: 30px; border-radius: 4px; background: var(--cj); }
+.rd-liste li > div { flex: 1; min-width: 0; } .rd-liste li b { display: block; font: 600 15px/1.25 var(--cz-font); color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rd-liste em { display: inline-flex; align-items: center; gap: 4px; font: 500 12.5px/1.2 var(--cz-font); font-style: normal; color: rgb(var(--ac1) / .7); } .rd-liste em.ok { color: #7be8b2; }
+.rd-liste strong { font: 700 16px/1 var(--cz-num); color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rd-auto-l { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin: 10px 0 0; padding: 0 4px; font: 500 14px/1.3 var(--cz-font); color: rgb(var(--ac1) / .92); cursor: pointer; }
+.rr-go { display: grid; align-content: center; justify-items: center; gap: 3px; line-height: 1; }
+.rd-preuve { margin: 10px 0 0; }
+.rr-cta .rr-actions { --n: 4; }
+@media (max-width: 999px) { .rr-act { font-size: 12px; } .rr-cta .rr-actions { grid-template-columns: repeat(4, 47px) minmax(0, 1fr); gap: 5px; } }
+@media (max-width: 380px) { .rr-cta .rr-actions { grid-template-columns: repeat(4, 45px) minmax(0, 1fr); gap: 4px; } .rr-act { font-size: 12px; letter-spacing: -.045em; } }
