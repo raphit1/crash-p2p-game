@@ -89,7 +89,7 @@ const RlTapis = (() => {
       if (e.button || (doigt && doigt.id !== e.pointerId)) return; if (!ouvert()) { if (o.refus) o.refus(); return; }
       const [x, y] = lieu(e), q = vise(p, sens, x, y); if (!q) return;
       doigt = { id: e.pointerId, x: e.clientX, y: e.clientY, q, loupe: false, t: 0 }; eclaire(q);
-      if (e.pointerType !== 'mouse') doigt.t = setTimeout(() => { if (!doigt) return; doigt.loupe = true; try { plan.setPointerCapture(doigt.id); } catch (x) {} montreLoupe(x, y, doigt.q); if (navigator.vibrate) navigator.vibrate(8); }, 190);
+      if (e.pointerType !== 'mouse') doigt.t = setTimeout(() => { if (!doigt) return; doigt.loupe = true; try { plan.setPointerCapture(doigt.id); } catch (x) {} montreLoupe(x, y, doigt.q); if (navigator.vibrate) navigator.vibrate(8); }, 260);
     }
     function bouge(e) {
       const [x, y] = lieu(e), q = vise(p, sens, x, y);
@@ -98,7 +98,7 @@ const RlTapis = (() => {
       if (doigt.loupe || e.pointerType === 'mouse') { doigt.q = q; eclaire(q); if (doigt.loupe) montreLoupe(x, y, q); }
     }
     function montreLoupe(x, y, q) {
-      const r = plan.getBoundingClientRect(), k = r.width / p.W, Z = 1.75, D = 132, px = x * k, py = y * k; loupe.classList.add('vu');
+      const r = plan.getBoundingClientRect(), k = r.width / p.W, Z = 1.3, D = 150, px = x * k, py = y * k; loupe.classList.add('vu');
       loupe.style.transform = `translate(${Math.max(4, Math.min(r.width - D - 4, px - D / 2))}px,${py - D - 44 < -90 ? py + 34 : py - D - 44}px)`;
       const pl = loupe.querySelector('.rt-loupe-plan'); pl.style.width = r.width + 'px'; pl.style.height = r.height + 'px'; pl.style.transform = `translate(${D / 2 - px * Z}px,${D / 2 - py * Z}px) scale(${Z})`; eclaire(q, pl.querySelector('.rt-lueurs'));
       loupe.querySelector('b').textContent = q ? `${nomPari(...q)} · ×${G.RL_BETS[q[0]]}` : 'Hors du tapis';

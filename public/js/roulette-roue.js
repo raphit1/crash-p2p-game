@@ -133,7 +133,7 @@ const RlRoue = (() => {
     void main(){vec2 a=vA.xy/vA.w,b=vB.xy/vB.w,ua=vec2(a.x,a.y/.8)*.5+.5,ub=vec2(b.x,b.y/.71635)*.5+.5;float w=uK*dans(ub);
     vec3 L=dec(texture(tLA,ua).rgb,.5),G=dec(texture(tGA,ua).rgb,.5);if(w>0.){L=mix(L,dec(texture(tLB,ub).rgb,.5),w);G=mix(G,dec(texture(tGB,ub).rgb,.5),w);}
     L*=2.;vec3 al=vec3(0.);float ao=1.;
-    if(vU.z<1.5){float u=vU.x-uAng;al=(texture(tBande,vec2(u-uFlou,vU.y)).rgb+texture(tBande,vec2(u-uFlou*.33,vU.y)).rgb+texture(tBande,vec2(u+uFlou*.33,vU.y)).rgb+texture(tBande,vec2(u+uFlou,vU.y)).rgb)*.25;
+    if(vU.z<1.5){float u=vU.x-uAng;if(uFlou<.0003)al=texture(tBande,vec2(u,vU.y)).rgb;else{for(int i=-4;i<=4;i++)al+=texture(tBande,vec2(u+uFlou*float(i)*.25,vU.y)).rgb;al/=9.;} // flou de vitesse
       float f=abs(fract(u*37.)-.5)*2.,bas=smoothstep(.36,.42,vU.y);ao=mix(1.,mix(.34,1.,smoothstep(1.,.62,f)),bas);
       float ici=1.-smoothstep(.485,.515,abs(mod(u*37.-uCase-.5+18.5,37.)-18.5));al*=1.+uGain*(ici*1.3-.55*(1.-ici));G*=1.-uGain*.4*(1.-ici);al+=uGain*ici*al*al*3.;}
     else if(vU.z<2.5){float s=sin(uAng*6.2831853),c=cos(uAng*6.2831853);vec2 p=vec2(c*vP.x-s*vP.y,s*vP.x+c*vP.y);al=texture(tBois,abs(p)/1.58).rgb*(1.-.45*uGain);}
@@ -217,7 +217,7 @@ const RlRoue = (() => {
       const [t0, u0] = px(-.2, .352), [t1, u1] = px(.2, -.064), ts = this.el.querySelector('.t').style; ts.transform = `translate(${t0}px,${u0}px)`; ts.width = t1 - t0 + 'px'; ts.height = u1 - u0 + 'px';
       // plan du cylindre (z = 0,52) → écran : matrice 3D équivalente pour un carré de 1000 px centré sur l'axe
       const D = 2.47 * 2 / 1000, z = .52, m = MA, col = (a, b) => [a, b], q = i => [m[i] * D, m[4 + i] * -D, m[8 + i] * z + m[12 + i]], X = q(0), Y = q(1), W = q(3), S = (v, c, d, k, g) => v.map((x, i) => (x * g - c * W[i] * g) / d * k + k * W[i]);
-      const A = S(X, cx, hw, w / 2, 1), B = S(Y, cy, hh, h / 2, -1).map((x, i) => x), By = Y.map((y, i) => (W[i] - (y - cy * W[i]) / hh) * h / 2);
+      const A = S(X, cx, hw, w / 2, 1), By = Y.map((y, i) => (W[i] - (y - cy * W[i]) / hh) * h / 2);
       this.p.style.transform = `matrix3d(${[A[0], By[0], 0, W[0], A[1], By[1], 0, W[1], 0, 0, 1, 0, A[2], By[2], 0, W[2]].join(',')})`; this.im.style.transform = `rotate(${e.ang}rad)`;
       const bi = e.trace[0]; if (bi) { const p = proj(m, ...e.bille), [bx, by] = px(p[0], p[1]), r = R * (CAMS.A.f / 18) / p[2] / hw * w / 2; this.b.style.cssText = `transform:translate(${bx - r}px,${by - r}px);width:${2 * r}px;height:${2 * r}px;opacity:${bi[3] < 1 ? .8 : 1}`; } else this.b.style.opacity = 0;
       this.el.classList.toggle('gagne', e.gain > .5);
@@ -249,19 +249,19 @@ const RlRoue = (() => {
     let bande = 1, bandeDe = 1, bandeA = 1, bandeT = -1e9;
     function cadreA() {
       const r = w / h, x = clamp((performance.now() - bandeT) / 900, 0, 1); bande = lerp(bandeDe, bandeA, doux(x)); const plein = Math.max(.915, .70 * r), hw = Math.exp(lerp(Math.log(plein), Math.log(Math.min(plein, .93)), bande)), hh = hw / r;
-      return [0, hh > .76 ? .003 : lerp(.035, .768 - hh, bande), hw, hh];
+      return [0, hh > .76 ? .003 : lerp(.035, .80 - hh, bande), hw, hh];
     }
     function cadreB() { const r = w / h; const hw = Math.min(1, .71 * r) * .98; return [0, .03, hw, hw / r]; }
 
     function etat(t) {
       const u = (t - P.t0) / 1000, ang = angle(P, u), b = bille(P, u), s = Math.sin(b[0]), c = Math.cos(b[0]), pos = [b[1] * s, b[1] * c, b[2]], fin = u - P.D, dureeR = o.gros || 3.5;
       // gros plan : la caméra s'approche quand la bille touche le cylindre, puis se pose sur la case gagnante
-      const va = P.tc + P.T.touche, k0 = calme ? 0 : doux((u - va + .15) / (P.D - va + 1.0)), k = clamp(k0 * (1 - doux((fin - dureeR) / 1.3)), 0, 1);
+      const va = P.tc + P.T.touche, k0 = calme || art instanceof Leger ? 0 : doux((u - va + .15) / (P.D - va + 1.0)), k = clamp(k0 * (1 - doux((fin - dureeR) / 1.3)), 0, 1);
       const g = fin > 0 ? Math.min(1, fin / .35) * (1 - doux((fin - dureeR - .4) / 1)) : 0, vit = (angle(P, u + .01) - ang) / .01;
       let trace = [], op = 1; if (u < 0) op = 0; else if (u < P.tc) op = Math.min(1, u / .16);
       if (op > 0) { // flou de mouvement : la bille laisse sa traînée sur la durée de pose d'une image
         const pose = Math.min(1 / 40, Math.max(1 / 75, lent / 1000)), q0 = bille(P, Math.max(0, u - pose)), arc = Math.hypot(b[1] * (b[0] - q0[0]), b[1] - q0[1], b[2] - q0[2]), n = fin > 0 ? 1 : arc < R * .16 ? 1 : clamp(Math.ceil(arc / (R * .15)), 4, 28);
-        if (n === 1) trace = [[...pos, op]]; else { const dens = 2 * R / (arc / n), tot = Math.min(1, 2.6 * R / (arc + 1.6 * R) + .12), a = 1 - Math.pow(1 - Math.min(.985, tot), 1 / dens); for (let i = 0; i < n; i++) { const q = bille(P, Math.max(0, u - pose * (1 - i / (n - 1)))); trace.push([q[1] * Math.sin(q[0]), q[1] * Math.cos(q[0]), q[2], a * op]); } }
+        if (n === 1) trace = [[...pos, op]]; else { const dens = 2 * R / (arc / n), tot = Math.min(1, 3.3 * R / (arc + 1.2 * R) + .1), a = 1 - Math.pow(1 - Math.min(.985, tot), 1 / dens); for (let i = 0; i < n; i++) { const q = bille(P, Math.max(0, u - pose * (1 - i / (n - 1)))); trace.push([q[1] * Math.sin(q[0]), q[1] * Math.cos(q[0]), q[2], a * op]); } }
       }
       const cA = cadreA(), cB = cadreB(), cam = { p: CAMS.A.p.map((x, i) => lerp(x, CAMS.B.p[i], k)), v: CAMS.A.v.map((x, i) => lerp(x, CAMS.B.v[i], k)), f: lerp(CAMS.A.f, CAMS.B.f, k) };
       // la caméra accompagne la case qui va gagner : la bille reste dans l'image pendant que le cylindre finit de ralentir

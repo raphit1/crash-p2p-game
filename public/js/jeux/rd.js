@@ -27,6 +27,7 @@
     const pr = E.joueurs.filter(j => j.la); q('.rd-nb').textContent = pr.length > 1 ? pr.length + ' joueurs' : 'Tu es seul pour l\'instant';
   }
   function boutons() {
+    scene.classList.toggle('su', E.hist.length > 2 || !!(moi() && moi().total)); // habitué : on enlève le mode d'emploi pour laisser voir la roue
     const j = moi(), mises = E.phase === 'mises', t = j ? j.total : 0, seul = E.joueurs.filter(x => x.la).length < 2, go = q('.rr-go'), pr = E.joueurs.filter(x => x.la && x.pret).length, nb = E.joueurs.filter(x => x.la).length;
     q('[data-a="annule"]').disabled = q('[data-a="efface"]').disabled = q('[data-a="double"]').disabled = !mises || !t; q('[data-a="rejoue"]').disabled = !mises || !j || !j.der;
     go.disabled = !mises; go.setAttribute('aria-pressed', String(!!(mises && j && j.pret && !seul)));
