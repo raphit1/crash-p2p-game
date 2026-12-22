@@ -68,21 +68,20 @@ function badgeToast(list) {
 }
 socket.on('badges-new', list => {
   if (!list || !list.length) return; badgeToast(list);
-  const el = $('endBadges'); if (el) el.innerHTML = '<h4 style="margin:0 0 6px;text-align:left">🏅 Nouveaux badges</h4><div class="bd-grid">' + list.map(x => `<div class="bd"><span class="e">${x.e}</span><div><b>${esc(x.n)}</b><span>${esc(x.d)}</span></div></div>`).join('') + '</div>';
+  const el = $('endBadges'); if (el) el.innerHTML = '<h4 class="sh-h">Nouveaux badges</h4><div class="bd-grid">' + list.map(x => `<div class="bd"><span class="e">${x.e}</span><div><b>${esc(x.n)}</b><span>${esc(x.d)}</span></div></div>`).join('') + '</div>';
 });
 
 /* ---------- Réglages (gardés dans le navigateur) ---------- */
-const CFG_KEY = 'cfgV1'; let cfg = { m: 100, s: 100, rm: false };
+const CFG_KEY = 'cfgV1'; let cfg = { m: 100, s: 100 };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); } catch (e) {}
 function cfgApply(save) {
-  Snd.setVol('music', cfg.m / 100); Snd.setVol('sfx', cfg.s / 100); document.documentElement.classList.toggle('rm', !!cfg.rm);
-  $('stMusic').value = cfg.m; $('stSfx').value = cfg.s; $('stRM').checked = !!cfg.rm; $('stMV').textContent = cfg.m + ' %'; $('stSV').textContent = cfg.s + ' %';
+  Snd.setVol('music', cfg.m / 100); Snd.setVol('sfx', cfg.s / 100);
+  $('stMusic').value = cfg.m; $('stSfx').value = cfg.s; $('stMV').textContent = cfg.m + ' %'; $('stSV').textContent = cfg.s + ' %';
   if (save) { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {} }
 }
 $('stMusic').addEventListener('input', e => { cfg.m = +e.target.value; cfgApply(true); });
 $('stSfx').addEventListener('input', e => { cfg.s = +e.target.value; cfgApply(true); });
 $('stSfx').addEventListener('change', () => { Snd.unlock(); sound('win'); });
-$('stRM').addEventListener('change', e => { cfg.rm = e.target.checked; cfgApply(true); });
 $('stTest').addEventListener('click', () => { startAudio(); sound('win'); });
 cfgApply(false);
 

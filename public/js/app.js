@@ -276,7 +276,7 @@ function frame(now) {
   if (S.phase !== 'crashed') {
     const p = draw(S.shown, now, dt);
     flame.setAttribute('rx', playing ? 9 + Math.random() * 7 : 3 + Math.random() * 2);
-    if (playing && fno % 2 === 0) { const s = S.sm[S.si = (S.si + 1) % SMOKE]; s.l = 1; s.x = p.x - 32; s.y = p.y + 2; }
+    if (playing && fno % 2 === 0 && !Leger.actif()) { const s = S.sm[S.si = (S.si + 1) % SMOKE]; s.l = 1; s.x = p.x - 32; s.y = p.y + 2; }
   }
   if (S.phase === 'crashed' && S.fly) { // envol : accélération, cabrage, léger rétrécissement (profondeur), fondu final
     const F = S.fly, k = Math.min(1, (now - F.t0) / 1500), step = Math.max(0, Math.min(.05, (now - F.last) / 1000)); F.last = now;
@@ -288,6 +288,7 @@ function frame(now) {
     const sm = S.sm[S.si = (S.si + 1) % SMOKE]; sm.l = 1; sm.x = F.x - 30; sm.y = F.y + 2; // traînée de fumée
     if (k >= 1) { plane.style.opacity = 0; S.fly = null; }
   }
+  if (Leger.actif()) { S.raf = requestAnimationFrame(frame); return; } // mode léger : ni nuages qui défilent, ni fumée
   const sp = playing ? 14 + S.shown * 14 : (S.phase === 'crashed' && S.fly ? 120 : 14);
   S.cl.forEach(c => { c.x -= dt * sp * c.k; if (c.x < -60) c.x += 620; c.el.setAttribute('transform', `translate(${c.x.toFixed(1)} ${c.y})`); });
   S.sm.forEach(s => { if (s.l > 0) { s.l -= dt * 2; s.x -= dt * sp; const l = Math.max(s.l, 0);
@@ -378,40 +379,52 @@ socket.on('player-cashed-out', d => {
 });
 
 socket.on('game-session-ended', d => {
-  S.phase = 'ended'; Snd.stopMusic(); sound('win');
-  $('finalPot').textContent = eur(d.pot);
-  const box = $('finalLeaderboardList'); box.innerHTML = '';
-  d.leaderboard.forEach((p, i) => {
-    const row = document.createElement('div');
-    row.className = 'sh-end-row' + (i === 0 ? ' first' : '');
-    const perf = (p.performance >= 0 ? '+' : '') + Math.round(p.performance * 100) + ' %';
-    const gl = p.finalBalance - p.initialBalance, st = p.stats || {};
-    row.innerHTML = `<span><b>#${i + 1} ${nm(p.name)}</b><br><small style="color:#94a3b8">mise ${eur(p.stake)} · ${fmtN(p.finalBalance)} 🪙 (${perf})</small><br><small class="${gl >= 0 ? 'text-green' : 'text-red'}">${gl >= 0 ? 'a gagné +' : 'a perdu −'}${fmtN(Math.abs(gl))} 🪙 (${fmtPctG(pctOf(p.finalBalance, p.initialBalance))})</small><br><small style="color:#7d7494">${st.gamesPlayed || 0} parties · ${st.wins || 0} gagnées</small></span>
-      <span style="text-align:right">reçoit <b>${eur(p.payout)}</b><br><b class="${p.net >= 0 ? 'text-green' : 'text-red'}">${p.net >= 0 ? '+' : ''}${eur(p.net)}</b></span>`;
-    box.appendChild(row);
-  });
-  $('finalTransfers').innerHTML = d.transfers.length
-    ? d.transfers.map(t => `<div><b>${esc(t.from)}</b> → <b>${esc(t.to)}</b> : ${eur(t.amount)}</div>`).join('')
-    : 'Personne ne doit rien à personne.';
+  const vivant = !!S.code && S.phase !== 'ended'; // vrai si on vivait la partie (faux après une actualisation : résultats directs, sans cérémonie)
+  S.phase = 'ended'; S.code = S.code || d.code || null; S.fin = d; Snd.stopMusic();
+  Fin.partie(d, vivant); // podium par-dessus les résultats (final.js)
+  finResultats(d);
   sideVis(); S.endData = d.charts || null; S.endSel = null; endCharts();
-  $('rematchBtn').disabled = false; $('rematchBtn').textContent = '🔁 Continuer : nouvelle partie avec les mêmes joueurs'; $('rematchInfo').textContent = '';
+  $('rematchBtn').disabled = false; $('rematchBtn').textContent = REJOUER; $('rematchInfo').textContent = '';
   show('gameOverModal');
 });
+const REJOUER = 'Continuer : nouvelle partie avec les mêmes joueurs';
+// écran de résultats : vainqueur, pot, classement, dettes
+function finResultats(d) {
+  const lb = d.leaderboard, seul = lb.length < 2, g = lb[0], moi = lb.findIndex(p => p.name === S.myName), m = lb[moi], signeE = n => (n >= 0 ? '+' : '') + eur(n), pct = p => fmtPctG(p.performance * 100), cl = n => n >= 0 ? 'text-green' : 'text-red';
+  const egal = !seul && lb.every(p => p.netCents === g.netCents && p.finalBalance === g.finalBalance);
+  $('endTitre').innerHTML = seul ? 'Partie terminée' : egal ? 'Égalité parfaite' : g === m ? 'Tu remportes la partie' : `${nm(g.name)} remporte la partie`;
+  $('endMoi').innerHTML = m ? `${seul ? '' : '<small>Ton résultat</small>'}<b class="${cl(seul ? m.performance : m.net)}">${seul ? pct(m) : signeE(m.net)}</b><span>${seul ? `Tu finis avec ${fmtN(m.finalBalance)} jetons` : `${moi + 1}<sup>${moi ? 'e' : 'er'}</sup> sur ${lb.length}, ${pct(m)}`}</span>` : '';
+  // pot : ce que chacun récupère
+  $('finalPot').textContent = eur(d.pot); const tot = lb.reduce((a, p) => a + p.payout, 0) || 1;
+  $('finalPart').innerHTML = `<div class="fi-barre">${lb.filter(p => p.payout > 0).map(p => `<i style="flex:${p.payout / tot};background:${Fin.teinte(d, p.name)}" title="${esc(p.name)} : ${eur(p.payout)}"></i>`).join('')}</div><div class="fi-leg">${lb.map(p => `<span><i style="background:${Fin.teinte(d, p.name)}"></i>${esc(p.name)} <b>${eur(p.payout)}</b></span>`).join('')}</div>`;
+  const mx = Math.max(.01, ...lb.map(p => Math.abs(p.performance)));
+  $('finalLeaderboardList').innerHTML = lb.map((p, i) => {
+    const gl = p.finalBalance - p.initialBalance, st = p.stats || {}, tr = ['or', 'argent', 'bronze'][i];
+    return `<div class="sh-end-row${i === 0 ? ' first' : ''}${p === m ? ' moi' : ''}"><span class="fi-rg">${tr ? `<img src="/img/final/${tr}.webp" alt="${i + 1}">` : i + 1}</span>${Fin.avatar(d, p.name, 44)}
+      <span class="fi-q"><b>${nm(p.name)}</b><small>Mise ${eur(p.stake)}, reçoit <strong>${eur(p.payout)}</strong></small></span>
+      <span class="fi-g"><b class="${cl(p.net)}">${signeE(p.net)}</b><small class="${cl(p.performance)}">${pct(p)}</small></span>
+      <span class="fi-perf"><i class="${p.performance >= 0 ? 'p' : 'm'}" style="width:${Math.max(1, Math.abs(p.performance) / mx * 50)}%"></i></span>
+      <span class="fi-d">${gl >= 0 ? 'A gagné' : 'A perdu'} ${fmtN(Math.abs(gl))} jetons (finit à ${fmtN(p.finalBalance)}). ${st.gamesPlayed || 0} partie${st.gamesPlayed > 1 ? 's' : ''}, ${st.wins || 0} gagnée${st.wins > 1 ? 's' : ''}.</span></div>`;
+  }).join('');
+  $('finalTransfers').innerHTML = d.transfers.length
+    ? d.transfers.map(t => `<div class="fi-tr">${Fin.avatar(d, t.from, 34)}<span><b>${esc(t.from)}</b><small>doit à ${esc(t.to)}</small></span><strong>${eur(t.amount)}</strong>${Fin.IC.fleche}${Fin.avatar(d, t.to, 34)}</div>`).join('')
+    : `<p class="fi-rien">${seul ? 'Tu jouais seul : rien à régler.' : 'Personne ne doit rien à personne.'}</p>`;
+}
 function endCharts() {
   const box = $('finalCharts'); if (!box) return; const d = S.endData;
   if (!d || !d.players.length) { box.innerHTML = ''; return; }
   const pls = d.players, sel = S.endSel ? pls.find(p => p.name === S.endSel) : null;
-  let h = '<h4 style="margin:0 0 6px">📈 Évolution des fortunes</h4>';
+  let h = '<h4 class="sh-h">Évolution des fortunes</h4>';
   if (!sel) {
-    h += chSvg(pls.map((p, i) => ({ name: p.name, color: chColor(p, i), pts: chSeries(p, d.t) })), false);
+    h += chSvg(pls.map((p, i) => ({ name: p.name, color: Fin.teinte(S.fin, p.name), pts: chSeries(p, d.t) })), false);
     h += '<div class="ch-sub" style="margin-top:6px">Clique sur un joueur pour voir son graphique et ses paris</div>';
     h += pls.map((p, i) => ({ p, i, pc: pctOf(p.eq, p.initial) })).sort((a, b) => b.pc - a.pc).map(({ p, i, pc }) =>
-      `<div class="ch-pl" data-n="${esc(p.name)}"><i style="background:${chColor(p, i)};box-shadow:0 0 8px ${chColor(p, i)}"></i><span class="n">${nm(p.name)}</span><span class="v"><span class="${pc >= 0 ? 'text-green' : 'text-red'}">${fmtPctG(pc)}</span><small>${p.eq - p.initial >= 0 ? '+' : '−'}${fmtN(Math.abs(p.eq - p.initial))} 🪙 · ${fmtN(p.eq)} 🪙</small></span></div>`).join('');
+      `<div class="ch-pl" data-n="${esc(p.name)}"><i style="background:${Fin.teinte(S.fin, p.name)};box-shadow:0 0 8px ${Fin.teinte(S.fin, p.name)}"></i><span class="n">${nm(p.name)}</span><span class="v"><span class="${pc >= 0 ? 'text-green' : 'text-red'}">${fmtPctG(pc)}</span><small>${p.eq - p.initial >= 0 ? '+' : '−'}${fmtN(Math.abs(p.eq - p.initial))} jetons · ${fmtN(p.eq)} jetons</small></span></div>`).join('');
   } else {
     const i = pls.indexOf(sel), pc = pctOf(sel.eq, sel.initial), ser = chSeries(sel, d.t), ys = ser.map(q => q[1]), best = Math.max(...ys), worst = Math.min(...ys), gl = sel.eq - sel.initial;
     h += `<button class="ch-back" style="width:auto;margin:0 0 8px;padding:4px 12px;font-size:12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#f0dcae;cursor:pointer" data-back="1">← Tous les joueurs</button> <b>${nm(sel.name)}</b>`;
-    h += chSvg([{ name: sel.name, color: chColor(sel, i), pts: ser }], true);
-    h += `<div class="ch-tiles"><div class="ch-tile"><b>${fmtN(sel.eq)} 🪙</b><span>Final</span></div><div class="ch-tile"><b class="${gl >= 0 ? 'text-green' : 'text-red'}">${gl >= 0 ? '+' : '−'}${fmtN(Math.abs(gl))} 🪙</b><span>${gl >= 0 ? 'Gagné' : 'Perdu'}</span></div><div class="ch-tile"><b class="${pc >= 0 ? 'text-green' : 'text-red'}">${fmtPctG(pc)}</b><span>Évolution</span></div><div class="ch-tile"><b class="text-green">${fmtPctG(best)}</b><span>Pic</span></div><div class="ch-tile"><b class="text-red">${fmtPctG(worst)}</b><span>Plus bas</span></div><div class="ch-tile"><b>${(sel.stats && sel.stats.wins) || 0}/${(sel.stats && sel.stats.gamesPlayed) || 0}</b><span>Victoires</span></div></div>`;
+    h += chSvg([{ name: sel.name, color: Fin.teinte(S.fin, sel.name), pts: ser }], true);
+    h += `<div class="ch-tiles"><div class="ch-tile"><b>${fmtN(sel.eq)} jetons</b><span>Final</span></div><div class="ch-tile"><b class="${gl >= 0 ? 'text-green' : 'text-red'}">${gl >= 0 ? '+' : '−'}${fmtN(Math.abs(gl))} jetons</b><span>${gl >= 0 ? 'Gagné' : 'Perdu'}</span></div><div class="ch-tile"><b class="${pc >= 0 ? 'text-green' : 'text-red'}">${fmtPctG(pc)}</b><span>Évolution</span></div><div class="ch-tile"><b class="text-green">${fmtPctG(best)}</b><span>Pic</span></div><div class="ch-tile"><b class="text-red">${fmtPctG(worst)}</b><span>Plus bas</span></div><div class="ch-tile"><b>${(sel.stats && sel.stats.wins) || 0}/${(sel.stats && sel.stats.gamesPlayed) || 0}</b><span>Victoires</span></div></div>`;
     h += '<div class="ch-sub">Ses paris (récents en premier)</div><div style="max-height:220px;overflow-y:auto">' + (sel.bets.length ? sel.bets.map(feedRowHtml).join('') : '<div class="feed-empty">Aucun pari</div>') + '</div>';
   }
   box.innerHTML = h;
@@ -421,9 +434,9 @@ function rematch() { $('rematchBtn').disabled = true; $('rematchBtn').textConten
 socket.on('rematch-go', () => location.reload()); // au rechargement, le compte est remis dans la nouvelle room (salon d'attente)
 socket.on('rematch-info', d => {
   const el = $('rematchInfo'); if (!el) return;
-  el.innerHTML = d && d.code ? `🔁 Déjà partis sur la nouvelle partie : ${d.names.map(nm).join(', ')}.<br>Clique sur « Continuer » pour les rejoindre (code <b>${esc(d.code)}</b>).` : '';
+  el.innerHTML = d && d.code ? `Déjà partis sur la nouvelle partie : ${d.names.map(nm).join(', ')}.<br>Clique sur « Continuer » pour les rejoindre (code <b>${esc(d.code)}</b>).` : '';
 });
-socket.on('error-message', () => { const b = $('rematchBtn'); if (b && b.disabled && S.phase === 'ended') { b.disabled = false; b.textContent = '🔁 Continuer : nouvelle partie avec les mêmes joueurs'; } });
+socket.on('error-message', () => { const b = $('rematchBtn'); if (b && b.disabled && S.phase === 'ended') { b.disabled = false; b.textContent = REJOUER; } });
 
 // Connexion / reprise : le jeton de session est gardé dans le navigateur. À chaque (re)connexion on le renvoie au serveur,
 // qui nous remet dans notre room (même après un rafraîchissement ou une coupure réseau).

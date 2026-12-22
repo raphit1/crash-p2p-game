@@ -22,6 +22,9 @@
     <link rel="stylesheet" href="/css/epice.css?v=20261230">
     <link rel="stylesheet" href="/css/phenix.css?v=20261230">
     <link rel="stylesheet" href="/css/mondes.css?v=20261230">
+    <link rel="stylesheet" href="/css/final.css?v=20261230">
+    <link rel="stylesheet" href="/css/tuto.css?v=20261230">
+    <link rel="stylesheet" href="/css/leger.css?v=20261230">
     <link rel="preload" href="/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
@@ -917,19 +920,23 @@
     <div id="gameOverModal" class="modal-overlay hidden sh-modal">
         <div class="modal-content sh-modal-box sh-end" id="endBox">
             <div class="sh-modal-body">
-                <h2 class="sh-end-title">Fin de la session</h2>
-                <div class="sh-end-pot"><small>Le temps est écoulé. Pot total à redistribuer</small><b id="finalPot"></b></div>
-                <div id="finalCharts"></div>
-                <h4 class="sh-h">🏆 Classement final</h4>
+                <div class="fi-tete"><h2 id="endTitre">Fin de la partie</h2><div id="endMoi"></div><div id="endXp"></div></div>
+                <div class="fi-cols"><div>
+                <button type="button" class="fi-recap" onclick="Fin.Bilan.ouvre(S.fin)"><span><b>Le récap de la soirée</b><small>Plus gros gain, plus grosse perte, courbes… et une image à partager</small></span></button>
+                <h4 class="sh-h">Classement final</h4>
                 <div id="finalLeaderboardList"></div>
-                <h4 class="sh-h">💸 Qui paie qui</h4>
+                </div><div>
+                <div class="sh-end-pot"><small>Pot total à redistribuer</small><b id="finalPot"></b><div id="finalPart"></div></div>
+                <h4 class="sh-h">Qui doit combien à qui</h4>
                 <div id="finalTransfers"></div>
                 <div id="endBadges"></div>
+                <div id="finalCharts"></div>
+                </div></div>
             </div>
             <div class="sh-modal-foot">
                 <div id="rematchInfo"></div>
-                <button id="rematchBtn" class="cz-btn cz-btn--gold cz-btn--block" onclick="rematch()">🔁 Continuer : nouvelle partie avec les mêmes joueurs</button>
-                <button class="cz-btn cz-btn--ghost cz-btn--block" onclick="leaveRoom()">Retour à l'accueil</button>
+                <button id="rematchBtn" class="cz-btn cz-btn--gold cz-btn--block" onclick="rematch()">Continuer : nouvelle partie avec les mêmes joueurs</button>
+                <button class="cz-btn cz-btn--ghost cz-btn--block" onclick="leaveRoom()">Quitter</button>
             </div>
         </div>
     </div>
@@ -950,7 +957,7 @@
     <div class="ch-sub" style="margin-top:2px">🎚️ Réglages</div>
     <div class="st-row"><label>🎵 Musique <b id="stMV">100 %</b></label><input type="range" id="stMusic" min="0" max="100" value="100"></div>
     <div class="st-row"><label>🔊 Effets sonores <b id="stSV">100 %</b></label><input type="range" id="stSfx" min="0" max="100" value="100"></div>
-    <div class="st-row"><label class="st-chk"><input type="checkbox" id="stRM"> 🎞️ Animations réduites <small>(moins de mouvement, utile si ça rame)</small></label></div>
+    <div class="st-row"><label class="lg-titre">Qualité graphique</label><div class="lg-reglage"></div></div>
     <button id="stTest" style="margin-top:6px;background:#475569">🔔 Tester le son</button>
     <div class="ch-note" style="margin-top:12px">Tes réglages sont gardés sur cet appareil.</div>
   </div>
@@ -966,6 +973,7 @@
 
     <script src="/socket.io/socket.io.js"></script>
     <script src="/plinko-tables.js"></script>
+    <script src="/js/leger.js?v=20261230"></script>
     <script src="/js/core.js?v=20261230"></script>
     <script src="/js/sons.js?v=20261230"></script>
     <script src="/js/catalogue.js?v=20261230"></script>
@@ -988,6 +996,8 @@
     <script src="/js/phenix-sons.js?v=20261230"></script>
     <script src="/js/phenix.js?v=20261230"></script>
     <script src="/js/mondes.js?v=20261230"></script>
+    <script src="/js/final.js?v=20261230"></script>
+    <script src="/js/tuto.js?v=20261230"></script>
     <script src="/js/epice.js?v=20261230"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
