@@ -238,5 +238,5 @@ const Kit = (() => {
   const image = (nom, taille, alt = '') => `<img class="k-img" src="${IMG}${nom}.webp" alt="${alt}"${taille ? ` style="width:${taille}px"` : ''} loading="lazy" draggable="false">`;
   const precharge = (...q) => Promise.all((q.length ? q : ['cartes', 'pieces']).map(x => x === 'pieces' ? chargePieces() : chargeCartes().then(() => { for (let c = 0; c < 4; c++) for (let r = 10; r < 13; r++) new Image().src = `${IMG}figure-${c}-${r}.webp`; new Image().src = IMG + 'dos-bordeaux.svg'; })));
 
-  return { icone, icones: ['jeton', ...Object.keys(I)], _traits: I, montant, jeton, pile, carte, dos, carte3d, revele, cache, nomCarte, mise, pieces, compte, calme, image, precharge };
+  return { icone, icones: ['jeton', ...Object.keys(I)], montant, jeton, pile, carte, dos, carte3d, revele, cache, nomCarte, mise, pieces, compte, calme, image, precharge };
 })();
