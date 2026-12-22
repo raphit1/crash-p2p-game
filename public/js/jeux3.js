@@ -397,6 +397,7 @@ function rlInit() { // à chaque ouverture de l'écran
   RlOutils.historique($('rlHist'), S.rlHist); $('rlStats').innerHTML = RlOutils.stats(S.rlHist); rlRenderChips();
 }
 Bus.sur('vue', id => { if (id === 'rl' || !Rl.roue) return; Rl.bruit.arrete(200); Rl.roue.detruit(); Rl.roue = null; $('rlScene').classList.remove('rr-pret'); }); // on libère la carte graphique en sortant
+socket.on('game-session-ended', () => { Rl.minuteries.forEach(clearTimeout); Rl.minuteries = []; if (Rl.bruit) Rl.bruit.arrete(300); if (Rl.roue) Rl.roue.marche(false); });
 function rlSpin() {
   if (S.rlSpinning) return; if (!S.rlBets.length) return czToast('Pose d\'abord un jeton sur le tapis.');
   $('rlSpinBtn').disabled = true; socket.emit('rl-spin', { roomCode: S.code });

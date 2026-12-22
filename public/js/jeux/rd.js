@@ -75,7 +75,7 @@
     'rd-lance': d => { vers(d); if (!E) return; rienNeSuit(); Object.assign(E, { phase: 'lancer', n: d.n, fin: d.fin, lance: d.lance, joueurs: d.joueurs }); jetons(); enLancer(true); table(); boutons(); },
     'rd-resultat': d => { if (!E) return; Object.assign(E, { phase: 'resultat', fin: d.fin, avant: d.avant, der: { n: d.n, num: d.num, gains: d.gains, graine: d.graine, hash: d.hash }, joueurs: d.joueurs, lance: null }); E.hist.unshift(d.num); E.hist.length = Math.min(E.hist.length, 60); enResultat(true); O.historique(q('.rr-hist'), E.hist, true); q('.rd-stats').innerHTML = O.stats(E.hist); table(); boutons(); equite(); },
     'rd-info': d => { if (d.refus) { Sons.joue('refus', { v: .6 }); if (E) jetons(true); } if (d.msg) czToast(d.msg); },
-    'rd-ferme': () => { E = E && Object.assign(E, { phase: 'repos' }); }
+    'rd-ferme': () => { if (!E) return; E.phase = 'repos'; rienNeSuit(); bruit.arrete(300); if (roue) roue.marche(false); tapis.ferme(true); dit('La partie est terminée', 'Les mises en cours sont rendues'); } // fin de session
   };
   function poser(k, s) {
     const v = mise.valeur(); if (!v) return czToast('Choisis la valeur de ton jeton.'); if (v > S.balance) { Sons.joue('refus', { v: .6 }); return czToast('Pas assez de jetons.'); }
@@ -121,6 +121,6 @@
     },
     ouvre() { ouvert = true; E = null; roue = RlRoue.cree(scene, { horloge: heure, son: (t, o) => bruit.evt(t, o), gros: 3.4 }); roue.marche(true); cale(); entre(); iv = setInterval(tic, 100); },
     ferme() { ouvert = false; Jeux.envoie('rd-sort'); clearInterval(iv); rienNeSuit(); bruit.arrete(200); if (roue) roue.detruit(); roue = null; scene.classList.remove('rr-pret'); E = null; },
-    sync(m, room) { visages = {}; room.players.forEach(p => { visages[String(p.name).toLowerCase()] = p.cos; }); if (E) table(); if ((!m.x.rd || !m.x.rd.la || (E && E.phase === 'repos')) && performance.now() - dernierEntre > 2500 && socket.connected) entre(); } // reconnexion : on se rassoit tout seul
+    sync(m, room) { visages = {}; room.players.forEach(p => { visages[String(p.name).toLowerCase()] = p.cos; }); if (E) table(); if ((!m.x.rd || !m.x.rd.la || (E && E.phase === 'repos')) && S.phase !== 'ended' && performance.now() - dernierEntre > 2500 && socket.connected) entre(); } // reconnexion : on se rassoit tout seul
   });
 })();
