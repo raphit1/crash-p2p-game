@@ -58,7 +58,7 @@ const Fin = (() => {
     function ouvre(t) {
       on = true; vu = S.code; if (!el) { el = boite('fs', '<canvas class="fs-halo"></canvas><div class="fs-anneau"></div><div class="fs-annonce" role="status"><strong></strong><span></span></div><div class="fs-chiffre" aria-hidden="true"></div>'); document.body.appendChild(el); }
       H.classList.add('sprint'); el.classList.add('on');
-      const a = el.querySelector('.fs-annonce'); a.firstChild.textContent = t >= 40 ? `Dernières ${t} secondes` : `Plus que ${t} secondes`; a.lastChild.innerHTML = rang(); a.classList.remove('vu'); void a.offsetWidth; a.classList.add('vu');
+      const a = el.querySelector('.fs-annonce'); a.firstChild.textContent = t >= 40 ? `Dernières ${t} secondes` : `Plus que ${t} secondes`; a.lastChild.innerHTML = rang(); a.classList.remove('vu'); void a.offsetWidth; a.classList.add('vu'); setTimeout(() => a.classList.remove('vu'), 4300);
       if (typeof Sons !== 'undefined') audio = Sons.sprint(t);
       if (!calme()) { if (!g) { const cv = el.querySelector('canvas'); g = programme(cv, PLEIN, HALO, ['R', 'T', 'U', 'B']); if (g) plein(g); } if (g) { el.classList.add('gl'); der = performance.now(); raf = requestAnimationFrame(image); } }
       Podium.precharge();

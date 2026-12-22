@@ -5,7 +5,7 @@
    ===================================================================== */
 .lg-choix { display: flex; gap: 4px; padding: 4px; border-radius: 16px; background: rgb(0 0 0 / .32); } .lg-choix button { flex: 1; width: auto; min-height: 44px; margin: 0; padding: 0 6px; border: 0; border-radius: 12px; background: none; box-shadow: none; color: rgb(255 255 255 / .8); font: 600 14px/1 var(--cz-font); cursor: pointer; transition: background-color .25s, color .25s; } .lg-choix button:hover { background: rgb(255 255 255 / .08); box-shadow: none; transform: none; } .lg-choix button.on, .lg-choix button.on:hover { background: var(--accent); color: var(--on-ac); }
 .lg-aide { display: block; margin-top: 7px; font: 500 12.5px/1.4 var(--cz-font); color: rgb(var(--ac1) / .7); }
-#setBody .lg-titre { display: block; margin-bottom: 8px; }
+#setBody .lg-titre { display: block; margin-bottom: 8px; text-align: left; } #setBody .lg-aide { text-align: left; }
 
 html.leger *, html.leger *::before, html.leger *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; animation-iteration-count: 1 !important; }
 html.leger .jx-attente, html.leger .jx-attente * { animation-iteration-count: infinite !important; }

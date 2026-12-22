@@ -73,7 +73,7 @@ const Tuto = (() => {
   function ouvre(id) {
     if (el || !TUTOS[id]) return; const j = CATALOGUE.find(c => c.id === id), E = TUTOS[id](); marque(id); let ici = 0;
     el = document.createElement('div'); el.className = 'tu'; el.innerHTML = `<div class="tu-feuille" role="dialog" aria-modal="true" aria-label="Comment jouer : ${esc(j.titre)}"><div class="tu-tete"><h3>${esc(j.titre)}</h3><button type="button" class="tu-passer" data-a="non">Passer</button></div>
-      <div class="tu-piste">${E.map(([s, t, p], i) => `<section data-i="${i}"><div class="tu-sc">${s}</div><h4>${t}</h4><p>${p}</p></section>`).join('')}</div>
+      <div class="tu-piste">${E.map(([s, t, p], i) => `<section data-i="${i}"><div class="tu-sc">${s.includes('tu-tuile') ? '' : `<div class="tu-fond" aria-hidden="true">${Fin.vignette(id)}</div>`}${s}</div><h4>${t}</h4><p>${p}</p></section>`).join('')}</div>
       <div class="tu-bas"><div class="tu-points">${E.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div><button type="button" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block" data-a="suite">Suivant</button></div></div>`;
     document.body.appendChild(el); const e = el, piste = e.querySelector('.tu-piste'), P = [...piste.children], pts = [...e.querySelectorAll('.tu-points i')], bt = e.querySelector('[data-a=suite]');
     const voir = i => { ici = i; P.forEach((p, k) => p.classList.toggle('vu', k === i)); pts.forEach((p, k) => p.classList.toggle('on', k === i)); bt.textContent = i === P.length - 1 ? 'J\'ai compris' : 'Suivant'; animer(P[i]); };
