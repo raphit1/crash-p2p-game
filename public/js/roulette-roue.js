@@ -189,7 +189,7 @@ const RlRoue = (() => {
       const gl = this.gl; gl.viewport(0, 0, this.cv.width, this.cv.height); gl.clearColor(.01, .02, .015, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); if (!this.pret) return;
       const k = this.pretB ? e.k : 0, mB = e.beta ? this.orbite(e.beta) : MB;
       const go = (nom, f) => { const { p, u } = this.P[nom]; gl.useProgram(p); for (const t in this.unite) if (u[t]) gl.uniform1i(u[t], this.unite[t]); if (u.uV) gl.uniformMatrix4fv(u.uV, false, e.V); if (u.uA) gl.uniformMatrix4fv(u.uA, false, MA); if (u.uB) gl.uniformMatrix4fv(u.uB, false, mB);
-        gl.uniform1f(u.uK, k); gl.uniform1f(u.uExpo, e.expo); gl.uniform1f(u.uSom, e.sombre); gl.uniform2f(u.uR, this.cv.width, this.cv.height); if (u.uBi) gl.uniform4f(u.uBi, ...e.bille, R); if (u.uBo) gl.uniform1f(u.uBo, e.op); if (u.uRot) gl.uniform1f(u.uRot, 0); if (u.uOeil) gl.uniform3f(u.uOeil, ...e.oeil); if (f) f(u);
+        gl.uniform1f(u.uK, k); gl.uniform1f(u.uExpo, e.expo); gl.uniform1f(u.uSom, nom === 'bille' ? e.sombre * .3 : e.sombre); gl.uniform2f(u.uR, this.cv.width, this.cv.height); if (u.uBi) gl.uniform4f(u.uBi, ...e.bille, R); if (u.uBo) gl.uniform1f(u.uBo, e.op); if (u.uRot) gl.uniform1f(u.uRot, 0); if (u.uOeil) gl.uniform3f(u.uOeil, ...e.oeil); if (f) f(u);
         const m = this.M[nom]; gl.bindVertexArray(m.va); return m; };
       const trace = m => gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0);
       trace(go('fond', u => gl.uniform3f(u.uTeinte, ...e.teinte)));
@@ -209,8 +209,8 @@ const RlRoue = (() => {
      4. MODE LÉGER — sans WebGL : le cylindre est une image qui tourne, mise en perspective par le navigateur
      ===================================================================== */
   class Leger {
-    constructor(boite) { this.el = document.createElement('div'); this.el.className = 'rr-leger'; this.el.innerHTML = `<img class="f" alt=""><div class="p"><img alt=""></div><i class="b"></i><img class="t" alt="">`; boite.prepend(this.el); this.im = this.el.querySelector('.p img'); this.p = this.el.querySelector('.p'); this.b = this.el.querySelector('.b'); }
-    async charge() { const [f, d, t] = await Promise.all(['leger-fond', 'leger-disque', 'leger-tourelle'].map(image)); this.el.children[0].src = f.src; this.im.src = d.src; this.el.querySelector('.t').src = t.src; this.pret = true; }
+    constructor(boite, nuit) { this.nuit = nuit; this.el = document.createElement('div'); this.el.className = 'rr-leger'; this.el.innerHTML = `<img class="f" alt=""><div class="p"><img alt=""></div><i class="b"></i><img class="t" alt="">`; boite.prepend(this.el); this.im = this.el.querySelector('.p img'); this.p = this.el.querySelector('.p'); this.b = this.el.querySelector('.b'); }
+    async charge() { const [f, d, t] = await Promise.all(['leger-fond' + (this.nuit ? '-nuit' : ''), 'leger-disque', 'leger-tourelle'].map(image)); this.el.children[0].src = f.src; this.im.src = d.src; this.el.querySelector('.t').src = t.src; this.pret = true; }
     dessine(e, w, h) {
       if (!this.pret) return; const [cx, cy, hw, hh] = e.cadre, px = (X, Y) => [((X - cx) / hw + 1) * w / 2, (1 - (Y - cy) / hh) * h / 2], [x0, y0] = px(-1.25, .8), [x1, y1] = px(1.25, -.8); // place de l'image dans la boîte
       const st = this.el.children[0].style; st.transform = `translate(${x0}px,${y0}px)`; st.width = x1 - x0 + 'px'; st.height = y1 - y0 + 'px';
@@ -232,7 +232,7 @@ const RlRoue = (() => {
     const horloge = o.horloge || Date.now, calme = matchMedia('(prefers-reduced-motion: reduce)').matches, leger = () => document.documentElement.classList.contains('leger');
     const cv = document.createElement('canvas'); cv.className = 'rr-toile'; cv.setAttribute('aria-hidden', 'true'); boite.prepend(cv);
     let P = null, art = null, on = false, raf = 0, der = 0, lent = 16, ech = 1, w = 0, h = 0, sonI = 0, pretR, veut = null, dernier = null, mort = false; const pret = new Promise(r => { pretR = r; });
-    const enLeger = () => { cv.style.display = 'none'; art = new Leger(boite); return art.charge(); };
+    const enLeger = () => { cv.style.display = 'none'; art = new Leger(boite, !!o.teinte); return art.charge(); };
     chargeLots().then(() => { if (mort) return; if (leger()) return enLeger(); try { art = new Peintre(cv); } catch (e) { console.warn('roulette :', e.message); return enLeger(); } return art.charge().catch(e => { console.warn(e); art.detruit(); return enLeger(); }); }).then(() => { if (mort) return; boite.classList.add('rr-pret'); applique(); pretR(); if (on) demarre(); }).catch(e => console.error('roulette :', e));
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!mort && art instanceof Peintre) enLeger(); });
 
@@ -261,7 +261,7 @@ const RlRoue = (() => {
       let trace = [], op = 1; if (u < 0) op = 0; else if (u < P.tc) op = Math.min(1, u / .16);
       if (op > 0) { // flou de mouvement : la bille laisse sa traînée sur la durée de pose d'une image
         const pose = Math.min(1 / 40, Math.max(1 / 75, lent / 1000)), q0 = bille(P, Math.max(0, u - pose)), arc = Math.hypot(b[1] * (b[0] - q0[0]), b[1] - q0[1], b[2] - q0[2]), n = fin > 0 ? 1 : arc < R * .16 ? 1 : clamp(Math.ceil(arc / (R * .15)), 4, 28);
-        if (n === 1) trace = [[...pos, op]]; else { const dens = 2 * R / (arc / n), tot = Math.min(1, 3.3 * R / (arc + 1.2 * R) + .1), a = 1 - Math.pow(1 - Math.min(.985, tot), 1 / dens); for (let i = 0; i < n; i++) { const q = bille(P, Math.max(0, u - pose * (1 - i / (n - 1)))); trace.push([q[1] * Math.sin(q[0]), q[1] * Math.cos(q[0]), q[2], a * op]); } }
+        if (n === 1) trace = [[...pos, op]]; else { const dens = 2 * R / (arc / n), tot = Math.min(1, 3.3 * R / (arc + 1.2 * R) + .1), a = 1 - Math.pow(1 - Math.min(.99, tot), 1 / Math.max(1, Math.min(n - 1, dens))); for (let i = 0; i < n; i++) { const q = bille(P, Math.max(0, u - pose * (1 - i / (n - 1)))); trace.push([q[1] * Math.sin(q[0]), q[1] * Math.cos(q[0]), q[2], a * op]); } }
       }
       const cA = cadreA(), cB = cadreB(), cam = { p: CAMS.A.p.map((x, i) => lerp(x, CAMS.B.p[i], k)), v: CAMS.A.v.map((x, i) => lerp(x, CAMS.B.v[i], k)), f: lerp(CAMS.A.f, CAMS.B.f, k) };
       // la caméra accompagne la case qui va gagner : la bille reste dans l'image pendant que le cylindre finit de ralentir

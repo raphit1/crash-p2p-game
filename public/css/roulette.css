@@ -66,7 +66,7 @@ html[data-monde="rl"] .rr-scene { background: #050c12; }
 .rr-scene[data-plan="gagne"] .rr-dit { display: none; }
 
 /* mode léger : image fixe + disque mis en perspective */
-.rr-leger { position: absolute; inset: 0; overflow: hidden; } .rr-leger > img.f, .rr-leger > img.t { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.rr-leger { position: absolute; inset: 0; overflow: hidden; } .rr-leger > img.f { -webkit-mask: radial-gradient(50% 50%, #000 84%, transparent); mask: radial-gradient(50% 50%, #000 84%, transparent); } .rr-leger > img.f, .rr-leger > img.t { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .rr-leger .p { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; } .rr-leger .p img { position: absolute; left: -500px; top: -500px; width: 1000px; height: 1000px; border-radius: 50%; will-change: transform; }
 .rr-leger .b { position: absolute; left: 0; top: 0; border-radius: 50%; background: radial-gradient(circle at 38% 28%, #fff, #e8dfcc 42%, #8f8268 88%); box-shadow: 1px 3px 4px rgb(0 0 0 / .6); }
 
