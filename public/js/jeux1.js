@@ -344,7 +344,7 @@ async function crHit(k, g) { // une voiture fonce sur la voie où le poulet vien
   ch.style.opacity = 0; f.cancel(); $('crStage').classList.remove('shake');
 }
 function crTraffic() { // circulation d'ambiance : seulement sur l'écran visible, au plus 7 voitures à la fois
-  if (S.view !== 'cr' || document.hidden || !S.crLanes.length || S.crCars > 6) return;
+  if (S.view !== 'cr' || document.hidden || !S.crLanes.length || S.crCars > (Leger.actif() ? 0 : 6)) return; // mode léger : une seule voiture de décor à la fois
   const N = S.crLanes.length, cand = [];
   for (let k = Math.max(1, S.crStep - 2); k <= Math.min(N, S.crStep + 6); k++) if (k !== S.crStep && k !== S.crStep + 1) cand.push(k);
   if (!cand.length) return;

@@ -254,6 +254,7 @@ function draw(m, now, dt = .016) {
 
 function frame(now) {
   S.raf = 0; if (!S.crashRun) return;
+  if (now - lastT < 30 && Leger.actif()) { S.raf = requestAnimationFrame(frame); return; } // mode léger : 30 images par seconde suffisent
   const dt = Math.max(0, Math.min(.05, (now - lastT) / 1000)), playing = S.phase === 'playing'; lastT = now; fno++;
   if (playing) {
     // extrapolation locale entre deux ticks serveur => mouvement continu à 60 fps
