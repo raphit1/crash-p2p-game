@@ -12,15 +12,16 @@ const Amis = (() => {
   const TRAITS = {
     amis: '<circle cx="9" cy="8" r="3.6"/><path d="M2.6 19.4c.5-3.6 3-5.6 6.4-5.6s5.9 2 6.4 5.6"/><path d="M15.6 4.9a3.3 3.3 0 0 1 0 6.2M17.6 14.3c2.2.7 3.5 2.4 3.8 5.1"/>',
     ajoute: '<circle cx="10" cy="8" r="3.6"/><path d="M3.6 19.4c.5-3.6 3-5.6 6.4-5.6 1.5 0 2.8.4 3.9 1.1"/><path d="M18 14.5v6M15 17.5h6"/>',
-    ferme: '<path d="M6 6l12 12M18 6L6 18"/>', oui: '<path d="M5 12.6l4.6 4.6L19.2 7.4"/>', plus: '<path d="M12 5.5v13M5.5 12h13"/>',
+    ferme: '<path d="M6 6l12 12M18 6L6 18"/>', oui: '<path d="M5 12.6l4.6 4.6L19.2 7.4"/>',
     partage: '<path d="M12 15V3.8M8 7.4l4-3.9 4 3.9"/><path d="M7 11H5.5v9h13v-9H17"/>',
     lien: '<path d="M10 14a4.3 4.3 0 0 0 6.3.4l2.7-2.7a4.3 4.3 0 0 0-6.1-6.1l-1.4 1.4"/><path d="M14 10a4.3 4.3 0 0 0-6.3-.4L5 12.3a4.3 4.3 0 0 0 6.1 6.1l1.4-1.4"/>',
     cloche: '<path d="M6.5 10a5.5 5.5 0 0 1 11 0c0 5.2 2 6.4 2 6.4h-15s2-1.2 2-6.4"/><path d="M10 19.6a2.2 2.2 0 0 0 4 0"/>',
     options: '<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>',
-    suite: '<path d="M9.5 6l6 6-6 6"/>', avion: '<path d="M20.5 3.5L3.6 10.3l6.5 3.6 3.6 6.5z"/><path d="M20.5 3.5L10.1 13.9"/>',
+    suite: '<path d="M9.5 6l6 6-6 6"/>',
     qr: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2.5v2.5M20 14v6h-3.5M14 20v-1"/>'
   };
-  const ic = n => `<svg class="am-ic" viewBox="0 0 24 24" aria-hidden="true">${TRAITS[n]}</svg>`;
+  const KIT = { amis: 'amis', ajoute: 'inviter', ferme: 'fermer', oui: 'coche', partage: 'partager', lien: 'lien', cloche: 'cloche', suite: 'droite', qr: 'qr' }; // mêmes dessins que le reste du jeu dès que le kit est là
+  const ic = n => (typeof Kit !== 'undefined' && KIT[n] && (Kit.icones || []).includes(KIT[n]) ? `<i class="am-ic">${Kit.icone(KIT[n], 22)}</i>` : `<svg class="am-ic" viewBox="0 0 24 24" aria-hidden="true">${TRAITS[n]}</svg>`);
   const dem = (ev, x) => new Promise(ok => socket.emit(ev, x || {}, ok)); // question → réponse du serveur
   const joueSon = (n, o) => { if (window.Sons || typeof Sons !== 'undefined') try { Sons.joue(n, o); } catch (e) { /* silence */ } };
   const garde = { lit: k => { try { return JSON.parse(sessionStorage.getItem(k)); } catch (e) { return null; } }, met: (k, v) => { try { v ? sessionStorage.setItem(k, JSON.stringify(v)) : sessionStorage.removeItem(k); } catch (e) { /* navigation privée */ } } };
@@ -189,7 +190,7 @@ const Amis = (() => {
   // la session est finie : une invitation reçue pendant qu'on jouait est encore valable ?
   function rappelle() { const i = V.invits[0]; if (i) { invitation(i); joueSon('invitation'); } }
   socket.on('am-note', x => {
-    if (x.type === 'demande') { carte('dem-' + x.n, x, 'veut être ton ami', `<button class="am-b" data-c="ok">Plus tard</button><button class="am-b plein" data-c="oui" data-n="${esc(x.n)}">Accepter</button>`, 14000); joueSon('notification'); alerte(`${x.n} veut être ton ami`); }
+    if (x.type === 'demande') { if (!ouvert) carte('dem-' + x.n, x, 'veut être ton ami', `<button class="am-b" data-c="ok">Plus tard</button><button class="am-b plein" data-c="oui" data-n="${esc(x.n)}">Accepter</button>`, 14000); joueSon('notification'); alerte(`${x.n} veut être ton ami`); }
     else if (x.type === 'accepte') { carte('acc-' + x.n, x, 'est maintenant ton ami', '', 4500); joueSon('notification'); }
     else if (x.type === 'tard') carte('tard-' + x.n, x, 'viendra plus tard', '', 4000);
   });
