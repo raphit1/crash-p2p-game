@@ -11,6 +11,7 @@
               inviter lien qr copier partager oeil oeil-barre envoyer cartes de roulette bombe cheval ticket grille pierre feuille ciseaux
               robot feu etoile coche croix alerte telecharger plein-ecran main main-stop deux partager-cartes pile face
               pique coeur carreau trefle lecture pause sortie cloche recherche palette bouclier cible crayon podium lune avion poker gratter medaille bille
+              gemme photo calendrier gain etincelles machine drapeau onde explosion avance infini baisse
             Kit.icone('jeton') est la monnaie du jeu (remplace l'ancien emoji) : dorée, pleine, et photo réelle dès 28 px.
             Kit.montant(1250)                → « 1 250 » suivi du jeton, insécable
    JETONS   Kit.jeton(valeur, taille?, opts) → photo de jeton avec le montant net par-dessus. valeur libre : 75 prend la couleur du 50, 2400 affiche « 2,4k ».
@@ -98,6 +99,14 @@ const Kit = (() => {
     bouclier: ['*M12 3.100l7.200 2.600v5.500c0 4.600-3 8-7.200 9.700-4.200-1.700-7.200-5.100-7.200-9.700V5.700z', 'M8.900 11.900l2.200 2.200 4-4.200'], cible: ['*' + rond(12, 12, 8.800), rond(12, 12, 4.800), '.' + rond(12, 12, 1.400)],
     podium: ['*' + boite(9, 7.800, 6, 12.400, .8), 'M9 12.300H4.300a.8.8 0 0 0-.8.8v7.100H9M15 14.500h4.700a.8.8 0 0 1 .8.8v4.900H15', '.' + rond(12, 4.300, 1.500)], lune: ['*M20 14.300A8.400 8.400 0 0 1 9.700 4a8.400 8.400 0 1 0 10.300 10.300z'],
     avion: ['*M20.700 3.300c-1-1-2.700-.7-3.800.4l-3.200 3.200-8.500-2.400-1.600 1.600 7 3.900-3 3-2.700-.4-1.300 1.300 3.300 2 2 3.300 1.300-1.300-.4-2.700 3-3 3.900 7 1.600-1.600-2.400-8.500 3.200-3.200c1.100-1.100 1.400-2.800.4-3.800z'],
+    gemme: ['*M7 4h10l4.300 5.500L12 20.600 2.700 9.500z', 'M2.900 9.500h18.200M7 4l2 5.500L12 20.400l3-10.900L17 4M9 9.500L12 4l3 5.500'], photo: ['*M4.900 7h2.800l1.500-2.500h5.600L16.300 7h2.800A1.900 1.900 0 0 1 21 8.900v8.700a1.900 1.900 0 0 1-1.900 1.900H4.900A1.900 1.900 0 0 1 3 17.600V8.900A1.900 1.900 0 0 1 4.900 7z', rond(12, 13, 3.500)],
+    calendrier: ['*' + boite(3.800, 5.200, 16.400, 15, 2.200), 'M3.800 10h16.400M8.200 3.300v3.700M15.800 3.300v3.700', '.' + rond(8.500, 14, 1.100), '.' + rond(12, 14, 1.100), '.' + rond(15.500, 14, 1.100)],
+    gain: ['*M4 7.200a5.500 2.500 0 0 1 11 0v9.600a5.500 2.500 0 0 1-11 0z', 'M4 7.200a5.500 2.500 0 0 0 11 0M4 12a5.500 2.500 0 0 0 11 0M15 11.300c3 0 5.500 1.100 5.500 2.500v3c0 1.400-2.500 2.500-5.500 2.500M20.500 13.800c0 1.400-2.500 2.500-5.500 2.500'],
+    etincelles: ['*M10 4.200c.9 4.200 2.500 5.900 6.700 6.800-4.200.9-5.800 2.500-6.700 6.700-.9-4.200-2.500-5.800-6.700-6.700C7.500 10.100 9.100 8.400 10 4.200z', 'M18.300 3.200v4M16.300 5.200h4M18.300 16.700v4M16.300 18.700h4'],
+    machine: ['*' + boite(3, 5, 14.800, 14.600, 2.300), 'M7.900 8.800v6.600M12.900 8.800v6.600M3 8.800h14.800M3 15.400h14.800M17.800 13.300h1.300a1.600 1.600 0 0 0 1.600-1.600V7.900', '.' + rond(20.700, 6, 1.600)],
+    drapeau: ['M5 21V3.500', '*M5 4.300c2.300-1.200 4.600-1.200 7 0s4.700 1.200 7 0v9.200c-2.300 1.200-4.600 1.200-7 0s-4.700-1.200-7 0z'], onde: ['.' + rond(12, 12, 1.600), 'M8.500 15.500a5 5 0 0 1 0-7M15.500 8.500a5 5 0 0 1 0 7M5.700 18.300a8.900 8.900 0 0 1 0-12.600M18.300 5.700a8.900 8.900 0 0 1 0 12.600'],
+    explosion: ['*M12 2.700l2 5 4.600-2.800-1.200 5.200 4.300 1.900-4.300 1.900 1.200 5.200-4.600-2.800-2 5-2-5-4.600 2.800 1.200-5.200L2.300 12l4.300-1.900-1.200-5.200L10 7.700z'], avance: ['*M4 6.300v11.400a.7.7 0 0 0 1.100.6L12 13.200V17.700a.7.7 0 0 0 1.100.6l6.300-5.700a.8.8 0 0 0 0-1.200l-6.300-5.700a.7.7 0 0 0-1.100.6v4.500L5.100 5.700a.7.7 0 0 0-1.100.6z'],
+    infini: ['M12 12c-1.900-2.600-3.500-3.900-5.400-3.900a3.900 3.900 0 0 0 0 7.800c1.900 0 3.500-1.300 5.400-3.900zM12 12c1.900 2.600 3.500 3.900 5.400 3.900a3.900 3.900 0 0 0 0-7.800c-1.900 0-3.500 1.300-5.400 3.900z'], baisse: ['M3.800 4v14.300a1.700 1.700 0 0 0 1.700 1.700h14.700', 'M7.600 7l3.600 4.700 3.100-2.600 5.400 6.600', 'M19.800 12l-.1 3.900-3.900-.2'],
     poker: ['*' + rond(12, 12, 8.900), rond(12, 12, 5.100), 'M12 3.100v3.800M12 17.100v3.800M3.100 12h3.800M17.100 12h3.800', '.M12 9.100c.7 1.200 1.500 2.100 2.500 2.900-1 .8-1.800 1.700-2.500 2.900-.7-1.200-1.500-2.100-2.500-2.900 1-.8 1.800-1.700 2.500-2.900z'],
     bille: ['*' + rond(12, 12, 8.600), 'M7.100 11.500a5 5 0 0 1 4-4.400']
   };
@@ -225,5 +234,5 @@ const Kit = (() => {
   const image = (nom, taille, alt = '') => `<img class="k-img" src="${IMG}${nom}.webp" alt="${alt}"${taille ? ` style="width:${taille}px"` : ''} loading="lazy" draggable="false">`;
   const precharge = (...q) => Promise.all((q.length ? q : ['cartes', 'pieces']).map(x => x === 'pieces' ? chargePieces() : chargeCartes().then(() => { for (let c = 0; c < 4; c++) for (let r = 10; r < 13; r++) new Image().src = `${IMG}figure-${c}-${r}.webp`; new Image().src = IMG + 'dos-bordeaux.svg'; })));
 
-  return { icone, icones: ['jeton', ...Object.keys(I)], montant, jeton, pile, carte, dos, carte3d, revele, cache, nomCarte, mise, pieces, compte, calme, image, precharge };
+  return { icone, icones: ['jeton', ...Object.keys(I)], _traits: I, montant, jeton, pile, carte, dos, carte3d, revele, cache, nomCarte, mise, pieces, compte, calme, image, precharge };
 })();
