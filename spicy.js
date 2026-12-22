@@ -32,11 +32,10 @@ const DARES = [
     ['Trois choses qu\'on adore', 'dire trois choses qu\'on adore chez {cible}'],
     ['Masser les épaules', 'masser les épaules de {cible}'],
     ['Compliment les yeux dans les yeux', 'faire un compliment sincère à {cible}, les yeux dans les yeux'],
-    ['Baisemain', 'faire un baisemain à {cible}'],
     ['Se tenir la main', 'tenir la main de {cible} jusqu\'à la prochaine partie'],
-    ['Meilleur souvenir', 'raconter à {cible} son meilleur souvenir en commun'],
     ['Bisou sur le front', 'faire un bisou sur le front de {cible}'],
-    ['Se blottir', 'se blottir contre {cible} un moment']
+    ['Se blottir', 'se blottir contre {cible} un moment'],
+    ['Massage des cheveux', 'masser les cheveux de {cible}']
   ],
   /* ---- Niveau 2 · Taquin ---- */
   [
@@ -47,9 +46,10 @@ const DARES = [
     ['Câlin bien collé', 'faire un câlin bien collé à {cible}, sans parler'],
     ['Les yeux dans les yeux', 'regarder {cible} dans les yeux sans rire'],
     ['Dire ce qui attire le plus', 'dire ce qu\'on trouve le plus attirant chez {cible}'],
-    ['Du poignet jusqu\'au cou', 'embrasser le poignet, puis le cou de {cible}'],
-    ['Enlever son pull', 'enlever son pull ou sa veste'],
-    ['Trois bisous au choix', 'laisser {cible} choisir où poser trois bisous (sur le visage ou les mains)']
+    ['Embrasser son cou', 'embrasser le cou de {cible}'],
+    ['Trois bisous au choix', 'laisser {cible} choisir où poser trois bisous'],
+    ['Où poser ses mains', 'laisser {cible} choisir où poser ses mains'],
+    ['Massage des cheveux', 'faire un massage des cheveux à {cible}']
   ],
   /* ---- Niveau 3 · Coquin ---- */
   [
@@ -62,7 +62,7 @@ const DARES = [
     ['Fantasme soft', 'raconter à {cible} son fantasme le plus soft'],
     ['3 bisous dans le cou', 'faire 3 bisous dans le cou de {cible}, de plus en plus appuyés'],
     ['3 questions coquines', 'répondre sans mentir à 3 questions coquines posées par {cible}'],
-    ['Mordiller l\'oreille', 'mordiller doucement l\'oreille de {cible}']
+    ['Massage à travers les vêtements', 'masser le torse ou le bas de {cible} à travers les vêtements']
   ],
   /* ---- Niveau 4 · Brûlant ---- */
   [
@@ -71,11 +71,11 @@ const DARES = [
     ['Un shot, puis des baisers', 'boire un shot, puis embrasser {cible} partout où {cible} le demande (hors zones intimes)'],
     ['Massage torse nu', 'masser {cible} torse nu / dos nu, de façon bien sensuelle'],
     ['Fantasme en détail', 'raconter son fantasme préféré à {cible}, avec les détails'],
-    ['Body shot', 'faire un body shot sur {cible} (shot pris sur le ventre ou le cou)'],
     ['Peau contre peau', 'rester torse nu contre {cible}, peau contre peau, un moment'],
     ['3 baisers yeux fermés', 'laisser {cible} choisir où poser 3 baisers sur soi, yeux fermés'],
-    ['Déshabillé avec les dents', 'se laisser enlever {vetement} par {cible}, avec les dents si possible'],
-    ['Dire ses envies de ce soir', 'dire à {cible} ce qu\'on aimerait lui faire ce soir']
+    ['Déshabillé', 'se laisser enlever {vetement} par {cible}'],
+    ['Dire ses envies de ce soir', 'dire à {cible} ce qu\'on aimerait lui faire ce soir'],
+    ['Masser son torse', 'masser le torse de {cible}']
   ],
   /* ---- Niveau 5 · Hardcore (réservé aux adultes consentants — modifie à ta guise) ---- */
   [
@@ -83,12 +83,10 @@ const DARES = [
     ['Massage sans vêtements', 'faire un massage sensuel à {cible}, sans vêtements'],
     ['Baisers partout où il faut', 'couvrir {cible} de baisers dans toutes les zones que {cible} indique'],
     ['Avec la bouche', 'faire plaisir à {cible} avec la bouche, comme {cible} le souhaite'],
-    ['Carte blanche 30 minutes', 'donner carte blanche à {cible} pour la prochaine demi-heure, dans le respect de vos limites'],
-    ['Ce qu\'on n\'ose pas demander', 'faire à {cible} la chose qu\'on n\'ose pas demander d\'habitude'],
     ['Direction la chambre', 'suivre {cible} dans la chambre pour finir la soirée à deux'],
-    ['Shot sur son corps', 'boire un shot sur le corps de {cible}, puis le terminer en l\'embrassant'],
     ['Tenue imposée', 'laisser {cible} choisir une tenue (ou son absence) pour le reste de la soirée'],
-    ['Jeu de rôle', 'jouer le jeu de rôle choisi par {cible}']
+    ['Jeu de rôle', 'jouer le jeu de rôle choisi par {cible}'],
+    ['Avec les mains', 'faire plaisir à {cible} avec ses mains, comme {cible} le souhaite']
   ]
 ];
 
