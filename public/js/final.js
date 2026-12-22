@@ -198,8 +198,8 @@ const Fin = (() => {
   const xM = m => '×' + (m >= 100 ? n0(m) : m.toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 2 }));
 
   // courbes de fortune (en % de la mise de départ), prêtes à dessiner en SVG ou sur un canevas
-  function courbes(d, W, HH, marge) {
-    const now = d.charts.t, t00 = (d.bilan && d.bilan.debut) || 0, L = d.charts.players.map(p => { const pts = chSeries(p, now); if (t00 && pts[0][0] > t00 && pts[0][1]) pts.unshift([t00, 0]); return { nom: p.name, c: teinte(d, p.name), pts }; }); // tout le monde part de sa mise let t0 = Infinity, t1 = now, a = 0, b = 0;
+  function courbes(d, W, HH, marge) { // tout le monde part de sa mise (0 %)
+    const now = d.charts.t, t00 = (d.bilan && d.bilan.debut) || 0, L = d.charts.players.map(p => { const pts = chSeries(p, now); if (t00 && pts[0][0] > t00 && pts[0][1]) pts.unshift([t00, 0]); return { nom: p.name, c: teinte(d, p.name), pts }; }); let t0 = Infinity, t1 = now, a = 0, b = 0;
     L.forEach(l => l.pts.forEach(([t, y]) => { t0 = Math.min(t0, t); a = Math.min(a, y); b = Math.max(b, y); })); if (!(t1 > t0)) t0 = t1 - 1000;
     const log = Math.max(-a, b) > 3000, f = y => log ? Math.sign(y) * Math.log10(1 + Math.abs(y)) : y; let lo = f(a), hi = f(b); if (hi - lo < 1e-6) { hi += 10; lo -= 10; } const e = (hi - lo) * .06; lo -= e; hi += e;
     const X = t => marge.g + (t - t0) / (t1 - t0) * (W - marge.g - marge.d), Y = y => marge.h + (1 - (f(y) - lo) / (hi - lo)) * (HH - marge.h - marge.b);
