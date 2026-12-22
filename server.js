@@ -11,6 +11,7 @@ const XPL = require('./xp');
 // Constantes et formules de probabilité PARTAGÉES avec le client (une seule source de vérité).
 // Servi au navigateur via GET /shared-constants.js (voir plus bas) : le client l'expose en window.GAMES.
 const G = require('./shared-constants');
+const SPM = require('./spicy-memoire'); // Mode Épicé : qui a fait quoi
 const SPICY = require('./spicy'); // Mode Épicé : défis de fin de partie (fichier modifiable)
 
 const app = express();
@@ -556,6 +557,41 @@ io.on('connection', (socket) => {
         if (rooms[room.code]) io.to(room.code).emit('rematch-info', rematchInfo(room)); // ceux qui regardent encore les résultats voient qui est parti sur la nouvelle room
         socket.emit('rematch-go');
         broadcast(nr);
+    });
+    /* ---------------- Mode Épicé : réponse du perdant, liste des défis ---------------- */
+    const spicyRoom = roomCode => { const room = rooms[String(roomCode || '')], nom = socket.data.user; return nom && room && room.result && room.result.spicy && socket.rooms.has(room.code) ? { room, d: room.result.spicy, moi: A.key(nom), u: A.userRec(A.key(nom)) } : null; };
+    // fait = je l'ai fait · non = déjà fait ou pas possible (on barre et on relance) · autre = garder le vêtement, changer de défi
+    socket.on('spicy-act', ({ roomCode, act, n } = {}) => {
+        const x = spicyRoom(roomCode); if (!x || !x.u) return socket.emit('error-message', 'Cette partie est terminée : la roue ne répond plus.');
+        const { room, d, u } = x, pour = A.key(d.target); let suite;
+        if (x.moi !== A.key(d.loser) || n !== d.n || d.etape === 'fini' || d.etape === 'vide') return;
+        if (act === 'fait') {
+            SPM.noter(u, d.target, d.texte, 'f');
+            if (d.vet && !d.vet.joker) SPM.vetement(u, d.vet.cle); // un vêtement enlevé ne peut plus tomber ce soir
+            if (d.unique) SPM.unique(u, d.level, d.cle);
+            suite = Object.assign({}, d, { n: d.n + 1, etape: 'fini' });
+        } else if (act === 'non' && d.vet) { // on barre le vêtement et on relance seulement la 2e roue
+            SPM.vetement(u, d.vet.cle);
+            const vet = SPICY.roueVet(d.target, SPM.evite(u, pour, d.level).vets);
+            if (vet) { suite = Object.assign({}, d, { n: d.n + 1, etape: 'vet', vet }); suite.texte = spicyTexte(suite); } else suite = spicyRoue(d);
+        } else if (act === 'non' || (act === 'autre' && d.vet)) {
+            SPM.barrer(u, pour, d.level, d.cle);
+            SPM.noter(u, d.target, d.vet ? d.phrase.replace('{vetement}', 'un vêtement') : d.texte, 'b');
+            suite = spicyRoue(d);
+        } else return;
+        A.save(); room.result.spicy = suite;
+        io.to(room.code).emit('spicy-maj', suite);
+    });
+    socket.on('spicy-liste', ({ roomCode } = {}) => { const x = spicyRoom(roomCode); if (x) socket.emit('spicy-liste', spicyListe(x.room)); });
+    // chacun barre ou remet SES défis, à la main
+    socket.on('spicy-raye', ({ roomCode, k, vet, b } = {}) => {
+        const x = spicyRoom(roomCode); if (!x || !x.u) return;
+        const { d, moi, u, room } = x, face = moi === A.key(d.loser) ? d.target : moi === A.key(d.target) ? d.loser : null; if (!face) return;
+        if (vet) { if (!SPICY.VETEMENTS.some(v => !v[2] && v[0] === k)) return; b ? SPM.vetement(u, k) : SPM.remettreVet(u, k); }
+        else { if (!SPICY.defisDe(d.level).some(v => v[0] === k)) return; b ? SPM.barrer(u, A.key(face), d.level, k) : SPM.remettre(u, A.key(face), d.level, k); }
+        A.save();
+        if (d.etape === 'vide' && !b && moi === A.key(d.loser)) { room.result.spicy = spicyRoue(d); io.to(room.code).emit('spicy-maj', room.result.spicy); }
+        io.to(room.code).emit('spicy-liste-maj', spicyListe(room));
     });
     socket.on('auth-logout', () => { socket.data.admin = false; A.logout(socket.data.token); socket.data.user = null; socket.data.token = null; });
 
@@ -1708,8 +1744,24 @@ function spicyDraw(room, lb) {
     if (!room.spicy || lb.length < 2) return null;
     const win = lb[0], lose = lb[lb.length - 1];
     if (win.netCents === lose.netCents && win.finalBalance === lose.finalBalance) return null; // égalité parfaite : personne ne perd
-    const w = SPICY.wheel(room.spicy, win.name);
-    return { level: room.spicy, loser: lose.name, target: win.name, segments: w.segments, win: w.win, vet: w.vet, fallback: w.fallback };
+    return spicyRoue({ n: 0, level: room.spicy, loser: lose.name, target: win.name });
+}
+const spicyTexte = d => (d.vet ? d.phrase.replace('{vetement}', d.vet.segments[d.vet.win].t) : d.phrase);
+// (re)lance la roue pour ce duo en évitant ce que le perdant a barré ou déjà enlevé
+function spicyRoue(d) {
+    const pour = A.key(d.target), w = SPICY.wheel(d.level, d.target, SPM.evite(A.userRec(A.key(d.loser)), pour, d.level));
+    const r = { n: d.n + 1, level: d.level, loser: d.loser, target: d.target, etape: w ? 'roue' : 'vide' };
+    if (w) { Object.assign(r, w); r.texte = spicyTexte(r); }
+    return r;
+}
+// liste des défis du duo (dans les deux sens) : barrés, faits ce soir, historique
+function spicyListe(room) {
+    const d = room.result.spicy, fiche = (nom, face) => {
+        const u = A.userRec(A.key(nom)), pour = A.key(face), e = SPM.evite(u, pour, d.level);
+        return { nom, face, defis: SPICY.defisDe(d.level).map(([k, t]) => ({ k, t: SPICY.fill(t, face).replace('{vetement}', 'un vêtement'), b: e.defis.has(k) })),
+            vets: SPICY.VETEMENTS.filter(v => !v[2]).map(([k]) => ({ k, b: e.vets.has(k) })), hist: SPM.historique(u, pour).slice(-15).reverse() };
+    };
+    return { level: d.level, fiches: [fiche(d.loser, d.target), fiche(d.target, d.loser)] };
 }
 
 function endSession(room) {
@@ -1793,7 +1845,7 @@ function endSession(room) {
         }).catch(e => console.error('profil :', e.message));
     });
 
-    setTimeout(() => destroyRoom(room.code), ROOM_TTL_AFTER_END);
+    setTimeout(() => destroyRoom(room.code), room.result.spicy ? 3 * 3600 * 1000 : ROOM_TTL_AFTER_END); // room épicée : le temps de faire le défi et de répondre
 }
 
 function startCrashLoop(room) {

@@ -4,6 +4,7 @@
    - ambiance rouge tant que la room est épicée
    - consentement de ceux qui rejoignent
    - à la fin de la session : la roue tourne, le perdant doit un défi au gagnant
+   - « déjà fait ou pas possible » barre le défi et relance ; la mémoire est côté serveur (spicy-memoire.js)
    Les défis eux-mêmes sont dans spicy.js (à la racine du projet) : modifiables.
    ===================================================================== */
 (() => {
@@ -31,8 +32,9 @@
       <div class="sp-who" id="spWho"></div>
       <div class="sp-wheelbox"><svg class="sp-wheel" id="spWheel" viewBox="-100 -100 200 200"></svg><svg class="sp-rim" id="spRim" viewBox="-100 -100 200 200"></svg><div class="sp-pointer" id="spFl"></div><div class="sp-hub" id="spHub"></div></div>
       <div class="sp-bas"><div class="sp-dare" id="spDare"></div>
-      <div class="sp-btns" id="spBtns" style="display:none"><button id="spPass">Je passe</button><button class="hot" id="spDone">C'est fait</button></div></div>
-    </div></div>`;
+      <div id="spBtns" style="display:none"></div></div>
+    </div></div>
+    <div class="sp-ov" id="spListe"><div class="sp-box sp-liste" id="spListeBox"></div></div>`;
   while (host.firstChild) document.body.appendChild(host.firstChild);
   const $e = id => document.getElementById(id);
 
@@ -65,7 +67,7 @@
     $e('spcYes').onclick = () => { $e('spConsent').classList.remove('on'); yes && yes(); };
     $e('spcNo').onclick = () => { $e('spConsent').classList.remove('on'); no && no(); };
   }
-  const RULES = 'Réservé aux <b>adultes</b>, entre personnes <b>toutes d\'accord</b>. On peut <b>passer</b> un défi à tout moment, sans se justifier. On s\'arrête dès que quelqu\'un n\'est plus à l\'aise.';
+  const RULES = 'Réservé aux <b>adultes</b>, entre personnes <b>toutes d\'accord</b>. On peut <b>barrer</b> un défi à tout moment, sans se justifier : il ne retombera plus. On s\'arrête dès que quelqu\'un n\'est plus à l\'aise.';
   // création : createRoom() (app.js) appelle spicyCreate() si un niveau est choisi
   window.spicyCreate = function (go) {
     if (!level) return go(0);
@@ -108,8 +110,10 @@
   $e('spRim').innerHTML = '<defs><linearGradient id="spG" x2="1" y2="1"><stop stop-color="#ffe3d3"/><stop offset=".45" stop-color="#c47a68"/><stop offset=".6" stop-color="#ffd8c4"/><stop offset="1" stop-color="#8a3f3a"/></linearGradient></defs><circle r="92" fill="none" stroke="url(#spG)" stroke-width="13"/><circle r="85.6" fill="none" stroke="#3a0614" stroke-width="1.4"/>' +
     Array.from({ length: 24 }, (_, i) => { const [x, y] = pol(92, i * 15); return `<circle class="spb" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="2.3" style="animation-delay:${i % 2 ? -.45 : 0}s"/>`; }).join('');
 
-  let last = null, partie = 0;
-  function showDare(text, small) { const el = $e('spDare'); el.innerHTML = `<small>${small}</small><b>${esc(text)}</b>`; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); }
+  let last = null, partie = 0, passe = 0;
+  const envoie = (ev, o) => socket.emit(ev, Object.assign({ roomCode: S.code }, o));
+  const moi = n => String(n).toLowerCase() === String(S.myName || '').toLowerCase();
+  function showDare(text, small) { const el = $e('spDare'); el.innerHTML = `<small>${small}</small><b>${esc(text)}</b>`; el.classList.remove('on', 'barre'); void el.offsetWidth; el.classList.add('on'); }
   // fait tourner jusqu'à la case gagnante ; un « tic » à chaque case qui passe sous la flèche, la flèche rebondit
   function tourner(cases, win, ms, vite, fini) {
     const n = ++partie, w = $e('spWheel'), fl = $e('spFl'), box = $e('spBox'); drawWheel(cases); w.style.transform = 'none'; box.classList.remove('gagne');
@@ -127,27 +131,69 @@
     spinRaf = requestAnimationFrame(pas);
     setTimeout(() => { if (n === partie && !box.classList.contains('gagne')) { cancelAnimationFrame(spinRaf); arrive(); } }, ms + 600); // onglet en arrière-plan
   }
+  // d.etape : 'roue' (nouveau tirage), 'vet' (seule la 2e roue repart), 'fini' (défi fait), 'vide' (tout est barré)
   function playWheel(d, replay) {
-    last = d; const s = d.segments[d.win];
+    last = d; const tk = ++passe, vaut = f => () => { if (tk === passe) f(); };
     $e('spWho').innerHTML = `<b>${nm(d.loser)}</b> doit un défi à <b>${nm(d.target)}</b>`;
-    $e('spDare').classList.remove('on'); $e('spBtns').style.display = 'none'; $e('spPass').disabled = false;
-    $e('spWheelOv').classList.add('on');
-    $e('spTitre').textContent = `Niveau ${LV[d.level].n}`; $e('spHub').textContent = LV[d.level].e; const C = COLS[d.level - 1], cases = (l, f) => l.map((x, i) => ({ r: f(x), c: C[i % 2], x: C[2] }));
-    const fin = texte => { $e('spTitre').textContent = 'La roue a parlé';  showDare(`${d.loser} doit ${texte}`, `${LV[s.lv].e} Niveau ${s.lv}, ${LV[s.lv].n.toLowerCase()}`); sound('win'); $e('spBtns').style.display = 'flex'; };
-    tourner(cases(d.segments, x => x.r || x.text), d.win, 5600, replay, () => {
-      if (!d.vet) return fin(s.text);
-      const suite = () => tourner(cases(d.vet.segments, x => x.r || x.t), d.vet.win, 4200, replay, () => fin(d.vet.text));
-      if (replay) return suite();
-      showDare('Un vêtement en moins… lequel ?', 'Deuxième roue'); sound('milestone'); setTimeout(suite, 1500);
-    });
+    $e('spDare').classList.remove('on'); $e('spBtns').style.display = 'none';
+    $e('spWheelOv').classList.add('on'); $e('spHub').textContent = LV[d.level].e;
+    const vide = d.etape === 'vide'; $e('spBox').classList.toggle('vide', vide);
+    if (vide) { partie++; $e('spTitre').textContent = 'Tout est barré'; showDare('Il ne reste plus aucun défi à ce niveau.', 'Remets-en depuis la liste pour relancer la roue'); return boutons(d); }
+    $e('spTitre').textContent = `Niveau ${LV[d.level].n}`; const C = COLS[d.level - 1], cases = (l, f) => l.map((x, i) => ({ r: f(x), c: C[i % 2], x: C[2] }));
+    const fin = vaut(() => { $e('spTitre').textContent = d.etape === 'fini' ? 'Défi relevé' : 'La roue a parlé'; showDare(`${d.loser} doit ${d.texte}`, `${LV[d.level].e} Niveau ${d.level}, ${LV[d.level].n.toLowerCase()}`); sound('win'); boutons(d); });
+    const roueVet = vaut(() => tourner(cases(d.vet.segments, x => x.r), d.vet.win, 4200, replay, fin));
+    if (d.etape === 'vet' && !replay) return roueVet();
+    tourner(cases(d.segments, x => x.r), d.win, 5600, replay, vaut(() => {
+      if (!d.vet) return fin();
+      if (replay) return roueVet();
+      showDare('Un vêtement en moins… lequel ?', 'Deuxième roue'); sound('milestone'); setTimeout(roueVet, 1500);
+    }));
   }
-  $e('spDone').onclick = () => { $e('spWheelOv').classList.remove('on'); addRedo(); };
-  $e('spPass').onclick = () => { if (!last) return; showDare(`${last.loser} doit ${last.fallback}`, 'Défi passé, voici un gage tendre'); $e('spPass').disabled = true; };
+  // seul le perdant répond ; les autres voient sa réponse en direct
+  function boutons(d) {
+    const el = $e('spBtns'), bt = (a, t, c) => `<button data-a="${a}" class="${c || ''}">${t}</button>`; let h = '';
+    if (d.etape === 'fini') h = bt('fermer', 'Fermer', 'hot');
+    else if (d.etape !== 'vide' && moi(d.loser)) h = d.vet ? bt('fait', 'C\'est fait', 'hot large') + bt('non', 'Vêtement déjà enlevé ou pas possible') + bt('autre', 'Changer de défi') : bt('fait', 'C\'est fait', 'hot large') + bt('non', 'Déjà fait ou pas possible', 'large');
+    else if (d.etape !== 'vide') h = `<p class="sp-attend">C'est à ${nm(d.loser)} de répondre.</p>`;
+    el.innerHTML = `<div class="sp-btns">${h}</div><div class="sp-liens"><button data-a="liste">Voir la liste</button>${d.etape === 'fini' ? '' : '<button data-a="fermer">Arrêter là</button>'}</div>`; el.style.display = 'block';
+  }
+  $e('spBtns').addEventListener('click', e => {
+    const b = e.target.closest('[data-a]'); if (!b || !last) return; const a = b.dataset.a;
+    if (a === 'liste') return envoie('spicy-liste');
+    if (a === 'fermer') { passe++; $e('spWheelOv').classList.remove('on'); return addRedo(); }
+    $e('spBtns').querySelectorAll('.sp-btns button').forEach(x => { x.disabled = true; }); envoie('spicy-act', { act: a, n: last.n });
+  });
+  socket.on('error-message', () => $e('spBtns').querySelectorAll('button:disabled').forEach(x => { x.disabled = false; }));
+  socket.on('spicy-maj', d => {
+    const avant = last, ouvert = $e('spWheelOv').classList.contains('on'); last = d; addRedo(); if (!ouvert) return;
+    if (d.etape === 'fini') return playWheel(d, true);
+    if (avant && avant.etape === 'vide') { $e('spListe').classList.remove('on'); return playWheel(d, false); }
+    // on barre le défi à l'écran, puis la roue repart
+    const tk = ++passe; $e('spDare').classList.add('barre'); $e('spTitre').textContent = 'Barré, on relance'; $e('spBtns').style.display = 'none'; sound('tick');
+    setTimeout(() => { if (tk === passe) playWheel(d, false); }, 1100);
+  });
+
+  // ---------- liste : ce qui est barré, ce qui a été fait ----------
+  const jour = t => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  function liste(d) {
+    $e('spListeBox').innerHTML = `<h2>${LV[d.level].e} ${LV[d.level].n}</h2><p>Un défi barré ne peut plus tomber. Touche un de <b>tes</b> défis pour le barrer ou le remettre.</p>` + d.fiches.map(f => {
+      const m = moi(f.nom), puce = (x, v, t) => `<button class="sp-puce${x.b ? ' b' : ''}" ${m ? '' : 'disabled'} data-k="${esc(x.k)}" data-v="${v}" data-b="${x.b ? 0 : 1}" aria-pressed="${!!x.b}">${esc(t)}</button>`;
+      return `<section><h3>${m ? 'Mes défis' : 'Défis de ' + nm(f.nom)}, pour ${nm(f.face)}</h3><div class="sp-puces">${f.defis.map(x => puce(x, '', x.t)).join('')}</div>` +
+        (d.level > 2 && d.level < 5 ? `<h4>Vêtements (reviennent demain)</h4><div class="sp-puces">${f.vets.map(x => puce(x, 1, x.k)).join('')}</div>` : '') +
+        (f.hist.length ? `<h4>Historique</h4><ul>${f.hist.map(h => `<li class="${h[3]}"><span>${jour(h[0])}</span><i>${h[3] === 'f' ? 'Fait' : 'Barré'}</i>${esc(h[2])}</li>`).join('')}</ul>` : '') + '</section>';
+    }).join('') + '<div class="sp-btns"><button class="hot" data-ferme="1">Retour</button></div>';
+  }
+  socket.on('spicy-liste', d => { liste(d); $e('spListe').classList.add('on'); $e('spListe').scrollTop = 0; });
+  socket.on('spicy-liste-maj', d => { if ($e('spListe').classList.contains('on')) liste(d); });
+  $e('spListe').addEventListener('click', e => {
+    if (e.target.closest('[data-ferme]')) return $e('spListe').classList.remove('on');
+    const b = e.target.closest('.sp-puce'); if (b && !b.disabled) envoie('spicy-raye', { k: b.dataset.k, vet: !!b.dataset.v, b: b.dataset.b === '1' });
+  });
 
   // bouton « revoir le défi » dans la fenêtre de fin de session
   function addRedo() {
     let b = $e('spEndBtn');
-    if (!b) { const pot = $e('finalPot'); if (!pot) return; b = document.createElement('button'); b.id = 'spEndBtn'; b.className = 'sp-redo'; b.style.display = 'block'; b.textContent = 'Revoir le défi épicé'; pot.parentElement.appendChild(b); b.onclick = () => { $e('spPass').disabled = false; playWheel(last, true); }; }
+    if (!b) { const pot = $e('finalPot'); if (!pot) return; b = document.createElement('button'); b.id = 'spEndBtn'; b.className = 'sp-redo'; b.style.display = 'block'; b.textContent = 'Revoir le défi épicé'; pot.parentElement.appendChild(b); b.onclick = () => playWheel(last, true); }
   }
 
   socket.on('game-session-ended', d => {
@@ -155,6 +201,7 @@
     const key = 'spicyDone:' + S.code;
     let seen = false; try { seen = sessionStorage.getItem(key) === '1'; sessionStorage.setItem(key, '1'); } catch (e) {}
     last = d.spicy; addRedo();
-    setTimeout(() => playWheel(d.spicy, seen), seen ? 300 : 1400);
+    if (d.spicy.etape === 'fini') return;
+    setTimeout(() => playWheel(last, seen), seen ? 300 : 1400);
   });
 })();
