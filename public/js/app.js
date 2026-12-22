@@ -450,8 +450,10 @@ socket.on('resumed', d => {
 });
 socket.on('no-room', () => { if (S.code && S.phase !== 'ended') { czToast('Cette room n\'existe plus (le serveur a redémarré ou la session est terminée).'); setTimeout(() => location.reload(), 2600); } });
 socket.on('disconnect', () => { $('gameStatusText').textContent = '⚠️ Connexion perdue... reconnexion automatique'; });
-socket.on('connect', () => {
+const reprendre = () => {
   const go = () => { const t = getTok(); if (t) socket.emit('auth-token', { token: t }); S.wasConnected = true; };
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', go, { once: true }) : go(); // on attend que tous les scripts soient prêts à recevoir la réponse
-});
+};
+socket.on('connect', reprendre);
+if (socket.connected) reprendre(); // réseau lent : la liaison s'est ouverte avant le chargement de ce fichier
 
