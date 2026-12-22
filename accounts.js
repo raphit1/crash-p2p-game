@@ -220,6 +220,7 @@ async function deleteAccount(name, pw) {
     if (!(await checkPassword(String(pw || ''), u.pass))) { fail(id); return { error: 'Mot de passe incorrect.' }; }
     await avatarDel(k).catch(() => {});
     Object.values(db.users).forEach(x => { if (x.sp) { if (x.sp.b) delete x.sp.b[k]; if (x.sp.h) x.sp.h = x.sp.h.filter(l => key(l[1]) !== k); } }); // défis épicés liés à ce pseudo
+    Object.values(db.users).forEach(x => { if (x.am) ['a', 'q', 'o', 'r'].forEach(l => { if (x.am[l]) x.am[l] = x.am[l].filter(v => (Array.isArray(v) ? v[0] : v) !== k); }); }); // listes d'amis (jeux/amis.js)
     delete db.users[k]; Object.keys(db.sessions).forEach(h => { if (db.sessions[h].user === k) delete db.sessions[h]; });
     save(); return { ok: true };
 }
