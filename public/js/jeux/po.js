@@ -175,7 +175,7 @@
   }
   function maMain(e) { const b = id('poForce'), s = e.moi >= 0 ? e.sieges[e.moi] : null, t = s && e.maMain && !s.couche && e.phase === 'jeu' ? e.maMain : ''; if (b.textContent !== t && t) b.textContent = t; b.classList.toggle('on', !!t); if (e.moi >= 0 && P.pos[e.moi]) b.style.setProperty('--y', P.pos[e.moi].y.toFixed(1) + 'px'); }
   function annonce(t, s = '') { const a = id('poAnnonce'); if (!t) return a.classList.remove('on'); a.innerHTML = `<b>${t}</b>${s ? `<span>${s}</span>` : ''}`; a.classList.remove('on'); void a.offsetWidth; a.classList.add('on'); }
-  function battement(on) { if (on === !!P.coeur) return; if (on) { try { P.coeur = Sons.boucle('poker_tension', { v: .5 }) || { stop() {} }; } catch (e) { P.coeur = { stop() {} }; } } else { P.coeur.stop(500); P.coeur = null; } }
+  function battement(on) { if (on === !!P.coeur) return; if (on) { try { P.coeur = Sons.boucle('coeur', { v: .5 }) || { stop() {} }; } catch (e) { P.coeur = { stop() {} }; } } else { P.coeur.stop(500); P.coeur = null; } }
 
   /* ---------- 5. Les événements, un par un ---------- */
   const glisse = 'cubic-bezier(.22,.8,.24,1)';
@@ -236,7 +236,7 @@
         peint(e, { sansTableau: true }); if (v.tapis) secousse(); if (v.s === e.moi && !v.parti) vibre(12); break; }
       case 'rue': {
         peintSieges(e); await ramasse(av); peintMises(e); peintPot(e); await pose(e, e.spectacle); peint(e); break; }
-      case 'cartes': await ramasse(av); peint(e); son('tapis_tension', { v: .6 }); await dors(500); break;
+      case 'cartes': await ramasse(av); peint(e); await dors(500); break;
       case 'fin': await ramasse(av); { const cp = Object.assign({}, e, { fin: null }); peintSieges(cp); peintMises(e); const pot = id('poPot'); if (av && !pot.children.length) peintPot(Object.assign({}, av, { pots: e.fin.pots.map(x => x.montant) })); else if (av) { pot._c = null; peintPot(Object.assign({}, av, { phase: 'jeu', pots: e.fin.pots.map(x => x.montant) })); pot.classList.add('on'); } } cta(e); maMain(e); battement(false); scene.classList.remove('tension'); await victoire(e); peint(e); break;
       default: sons(v, e); peint(e, { anime: v.arrive != null });
     }
@@ -244,7 +244,7 @@
   }
   function sons(v, e) {
     const o = { pan: v.s != null && P.pos && P.pos[v.s] ? pan(P.pos[v.s].x) : 0 };
-    if (v.t === 'action') { if (v.tapis) { son('jetons_pile', Object.assign({ v: 1 }, o)); son('tapis_tension', { v: .5 }); } else if (v.a === 'check') son('toc_toc', Object.assign({ v: .8 }, o)); else if (v.a === 'couche') son('carte_glisse', Object.assign({ v: .5 }, o)); else son(v.montant > 6 * e.gb ? 'jetons_pile' : 'jeton_pose', Object.assign({ v: .8 }, o)); }
+    if (v.t === 'action') { if (v.tapis) { son('tapis', Object.assign({ v: .9 }, o)); } else if (v.a === 'check') son('check', Object.assign({ v: .8 }, o)); else if (v.a === 'couche') son('coucher', Object.assign({ v: .7 }, o)); else son(v.montant > 6 * e.gb ? 'jetons_pile' : 'jeton_pose', Object.assign({ v: .8 }, o)); }
     else if (v.t === 'rue') son('carte_retourne', { v: .6 }); else if (v.arrive != null) son('jetons_pile', { v: .5 });
   }
   const vibre = n => { try { if (navigator.vibrate && !calme()) navigator.vibrate(n); } catch (e) {} };
@@ -397,7 +397,7 @@
       new ResizeObserver(() => { if (P.vivant && P.e) { const d = P.dim; if (mesure() && P.dim !== d) peint(P.e); } }).observe(scene);
       document.addEventListener('visibilitychange', () => { if (!document.hidden && P.vivant && P.e) env('ouvre'); });
     },
-    ouvre() { P.vivant = ++P.session; P.file = []; P.occupe = false; P.sid = socket.id; P.touche = false; P.cave = null; Kit.precharge('cartes'); env('ouvre'); env('hist'); },
+    ouvre() { P.vivant = ++P.session; P.file = []; P.occupe = false; P.sid = socket.id; P.touche = false; P.cave = null; Kit.precharge('cartes'); try { Sons.charge('sprint'); } catch (x) {} env('ouvre'); env('hist'); },
     ferme() { P.vivant = false; P.file = []; env('ferme'); battement(false); clearTimeout(P.tTic); clearTimeout(P.tPresse); aide(false); id('poVols').innerHTML = ''; P.e = null; P.pos = null; id('poSieges').innerHTML = id('poMises').innerHTML = id('poTableau').innerHTML = ''; id('poPot')._c = null; },
     sync() { if (P.sid !== socket.id) { P.sid = socket.id; env('ouvre'); } if (P.e && P.e.moi < 0) { carton(P.e); cta(P.e); } }
   });
