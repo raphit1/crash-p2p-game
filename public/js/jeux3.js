@@ -354,206 +354,86 @@ socket.on('update-room', () => {
 });
 
 /* ============================================================
-   ROULETTE EUROPÉENNE 🎡 — tapis classique 0-36, un seul zéro.
-   Payouts classiques (plein x36, simple chance x2, douzaine/colonne x3) :
-   avantage maison naturel de 2,70 % dû au zéro, aucun facteur artificiel.
+   ROULETTE (solo) — tu lances la bille quand tu veux.
+   La roue et le tapis sont communs avec la roulette en direct : js/roulette-roue.js et js/roulette-tapis.js.
+   Le serveur tire le numéro (rl-spin), l'annonce avec la durée du lancer, puis règle les mises une seconde après la chute.
    ============================================================ */
-// attache un écouteur une seule fois à un conteneur persistant (les clics sont délégués,
-// donc ça continue de marcher quand on régénère le HTML interne)
-// ⚠️ bindOnce est volontairement supprimé : c'était LA cause du « gel » de la Roulette et du Blackjack.
-// rlBuildTable() régénère #rlTable en innerHTML à chaque retour sur l'écran ; l'écouteur « une seule fois »
-// restait accroché aux anciens boutons détruits → plus aucun clic ne passait (et S.rlBusy bloquait le reste).
-// Les écouteurs sont désormais attachés directement après chaque création du HTML : toujours vivants, jamais dupliqués.
-const RL_RED = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
-const RL_ORDER = [0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26]; // ordre réel de la roue
-const rlColor = n => n === 0 ? 'green' : RL_RED.has(n) ? 'red' : 'black';
-const rlLabel = b => b.kind === 'straight' ? 'Plein ' + b.sel : b.kind === 'dozen' ? `Douzaine ${b.sel}` : b.kind === 'column' ? `Colonne ${b.sel}`
-  : ({ red: 'Rouge', black: 'Noir', odd: 'Impair', even: 'Pair', low: '1-18', high: '19-36' })[b.kind];
-function rlBuildTable() {
-  // Un seul tapis, deux dispositions choisies en CSS (css/jeux-c.css) : horizontal sur grand écran, vertical sur téléphone
-  // (0 en haut, 3 colonnes de numéros, douzaines et chances simples sur le côté). Chaque case porte sa place dans les
-  // deux grilles : --hr/--hc (horizontal) et --vr/--vc (vertical). Les données (data-k / data-s) ne changent pas.
-  const cell = (cls, k, s, label, h, v) => `<button class="rl-cell ${cls}" data-k="${k}" data-s="${s}" style="--hr:${h[0]};--hc:${h[1]};--vr:${v[0]};--vc:${v[1]}">${label}</button>`;
-  let html = '<div class="rl-table">';
-  html += cell('green rl-zero', 'straight', 0, '0', ['1 / span 3', '1'], ['1', '3 / span 3']);
-  for (let n = 1; n <= 36; n++) {
-    const c = (n - 1) % 3, r = Math.floor((n - 1) / 3); // c : colonne (0 = 1, 4, 7…) · r : rangée (0 = 1-2-3)
-    html += cell(rlColor(n) + ' rl-num', 'straight', n, n, [3 - c, r + 2], [r + 2, c + 3]);
-  }
-  for (let k = 1; k <= 3; k++) html += cell('rl-col', 'column', k, `2 : 1<small>x3</small>`, [4 - k, 14], [14, k + 2]);
-  ['1<sup>re</sup> 12', '2<sup>e</sup> 12', '3<sup>e</sup> 12'].forEach((t, i) =>
-    html += cell('rl-dozen', 'dozen', i + 1, `<span>${t}</span><small>x3</small>`, [4, `${2 + i * 4} / span 4`], [`${2 + i * 4} / span 4`, 2]));
-  [['low', '', '1-18'], ['even', '', 'Pair'], ['red', 'red', 'Rouge'], ['black', 'black', 'Noir'], ['odd', '', 'Impair'], ['high', '', '19-36']].forEach(([k, col, t], i) =>
-    html += cell(`rl-even ${col}`, k, 0, `<span>${t}</span><small>x2</small>`, [5, `${2 + i * 2} / span 2`], [`${2 + i * 2} / span 2`, 1]));
-  html += '</div>';
-  $('rlTable').innerHTML = html; // tapis numéroté + paris extérieurs, régénéré à chaque retour sur l'écran
-  // Écouteurs attachés APRÈS création du HTML (et donc ré-attachés si on quitte puis revient sur la Roulette) :
-  // c'est ce qui remplace bindOnce, dont l'écouteur « une seule fois » mourait avec l'ancien innerHTML → jeu gelé.
-  $('rlTable').addEventListener('click', e => {
-    const c = e.target.closest('.rl-cell'); if (!c || S.rlBusy || S.rlSpinning) return;
-    const amount = parseInt($('rlBetAmount').value);
-    if (!amount || amount <= 0) return (typeof czToast === 'function' ? czToast : alert)('Choisis un montant de jeton valide !');
-    S.rlBusy = true; // verrou temporaire : libéré dès que le serveur renvoie la table synchronisée (sync → rlRenderChips)
-    socket.emit('rl-bet', { roomCode: S.code, kind: c.dataset.k, sel: c.dataset.s, amount });
+const Rl = { roue: null, tapis: null, mise: null, bruit: null, avant: { num: 0, v: 7, t0: Date.now() - 60000, D: 6000 }, minuteries: [] };
+const rlPlus = (f, ms) => Rl.minuteries.push(setTimeout(f, ms));
+const rlDit = (a, b) => { $('rlStatus').innerHTML = `<b>${a}</b><span>${b || ''}</span>`; };
+const rlPlan = (p, grand) => { $('rlScene').dataset.plan = p; $('rlScene').classList.toggle('grand', !!grand); if (Rl.roue) Rl.roue.cadre(p === 'mises' ? 'bande' : 'plein'); };
+function rlBuildTable() { // une seule fois : le tapis, la mise et les boutons
+  Rl.tapis = RlTapis.cree($('rlTable'), {
+    valeur: true, mise: rlPose, ouvert: () => !S.rlSpinning, refus: () => Sons.joue('refus', { v: .4 }),
+    paie: () => { Sons.joue('jetons_pile', { v: .8 }); Kit.pieces($('rlTable').querySelector('.rt-dolly'), null, 9); }
   });
-  $('rlQuick').addEventListener('click', e => {
-    const b = e.target.closest('button'), amt = $('rlBetAmount'); if (!b) return;
-    if (b.dataset.a) amt.value = b.dataset.a;
-    else if (b.dataset.f === 'max') amt.value = S.balance;
-    else if (b.dataset.f) amt.value = Math.max(1, Math.floor((parseFloat(amt.value) || 0) * b.dataset.f));
-  });
+  Rl.mise = Kit.mise($('rlQuick'), { id: 'rlBetAmount', defaut: 10, etiquette: 'Valeur du jeton' }); Rl.bruit = RlOutils.sons(() => Rl.roue);
+  const act = (id, ic, t, f) => `<button type="button" class="rr-act" id="${id}" data-son="" onclick="${f}()">${Kit.icone(ic)}${t}</button>`;
+  $('rlActions').innerHTML = act('rlUndoBtn', 'annuler', 'Annuler', 'rlUndo') + act('rlClearBtn', 'effacer', 'Effacer', 'rlClear') + act('rlRepeatBtn', 'relancer', 'Rejouer', 'rlRepeat') + act('rlDoubleBtn', 'deux', 'Doubler', 'rlDouble') + '<button type="button" id="rlSpinBtn" class="cz-btn cz-btn--gold cz-btn--xl rr-go" onclick="rlSpin()"></button>';
+  $('rlEquite').insertAdjacentHTML('afterbegin', Kit.icone('cadenas', 20));
+  $('rlPaie').innerHTML = [['Plein', 36], ['Cheval', 18], ['Transversale', 12], ['Carré', 9], ['Sixain', 6], ['Douzaine, colonne', 3], ['Chance simple', 2]].map(([n, x]) => `<span>${n}</span><b>×${x}</b>`).join('') + '<p>Pose un jeton entre deux cases pour jouer un cheval ou un carré. Garde le doigt appuyé pour voir la loupe.</p>';
 }
-function rlRenderChips() { // jetons dorés sur chaque case jouée + total de la table
-  document.querySelectorAll('.rl-chip').forEach(c => c.remove());
-  const agg = {};
-  S.rlBets.forEach(b => { const key = b.kind + ':' + b.sel; agg[key] = (agg[key] || 0) + b.amount; });
-  Object.entries(agg).forEach(([key, tot]) => {
-    const [k, s] = key.split(':');
-    const cell = document.querySelector(`.rl-cell[data-k="${k}"][data-s="${s}"]`);
-    if (!cell) return;
-    cell.style.position = 'relative';
-    const chip = document.createElement('span'); chip.className = 'rl-chip'; chip.textContent = tot; cell.appendChild(chip);
-  });
-  const total = S.rlBets.reduce((a, b) => a + b.amount, 0);
-  $('rlTotalVal').textContent = total;
-  $('rlBetsCount').textContent = S.rlBets.length + (S.rlBets.length > 1 ? ' paris' : ' pari');
-  $('rlSpinBtn').disabled = !total || !!S.rlSpinning;
-  S.rlBusy = false; // la table reçue du serveur est la preuve que le dernier jeton est passé → on déverrouille les clics
+function rlPose(kind, sel) {
+  if (S.rlSpinning) return; const amount = Rl.mise.valeur();
+  if (!amount) return czToast('Choisis la valeur de ton jeton.'); if (amount > S.balance) { Sons.joue('refus', { v: .6 }); return czToast('Pas assez de jetons.'); }
+  Sons.joue('jeton_pose', { v: .8 }); socket.emit('rl-bet', { roomCode: S.code, kind, sel, amount });
+  S.rlBets = S.rlBets.concat({ kind, sel, amount }); rlRenderChips(true); // réponse immédiate, confirmée par le serveur
 }
-function rlHistPush(num, color, win) {
-  S.rlHist.unshift({ num, color, win }); S.rlHist.length = Math.min(S.rlHist.length, 14);
-  setH($('rlHist'), S.rlHist.map(h => `<div class="history-pill rl-${h.color}${h.win ? ' cr-win' : ''}" style="background:${h.color === 'red' ? '#b32633' : h.color === 'green' ? '#0f7a44' : '#1c2230'}">${h.num}</div>`).join(''));
+function rlRenderChips(local) { // jetons du tapis + boutons, d'après les mises connues du serveur
+  if (!Rl.tapis) return; if (local === 'refus') { const m = Jeux.moi(); S.rlBets = m && m.rl ? m.rl.bets : []; } // mise refusée : on revient aux jetons connus du serveur
+  const agg = new Map(); S.rlBets.forEach(b => { const k = b.kind + ':' + b.sel; agg.set(k, [b.kind, b.sel, (agg.has(k) ? agg.get(k)[2] : 0) + b.amount]); });
+  if (!S.rlRegle) Rl.tapis.jetons([{ id: 'moi', nom: S.myName || 'Toi', c: 0, moi: true, valeur: true, base: 100, mises: [...agg.values()] }]);
+  const total = S.rlBets.reduce((a, b) => a + b.amount, 0), t = !!S.rlSpinning, go = $('rlSpinBtn');
+  $('rlUndoBtn').disabled = $('rlClearBtn').disabled = $('rlDoubleBtn').disabled = t || !total; $('rlRepeatBtn').disabled = t || !S.rlLast; go.disabled = t || !total;
+  go.innerHTML = `<span>${t ? 'La bille tourne' : 'Lancer la bille'}</span><small>${total ? RlOutils.nf(total) + (t ? ' en jeu' : ' misés') : 'Pose un jeton'}</small>`;
+  document.querySelector('#rl-screen .rr-cta').classList.toggle('repli', t); $('rlScene').classList.toggle('su', S.rlHist.length > 2 || total > 0); if (!local) S.rlBusy = false;
 }
-/* ---- Roue : dessin SVG (ordre réel européen) + animation image par image ---- */
-const RL_SEG = 360 / 37;
-const rlPolar = (r, deg) => [50 + r * Math.sin(deg * Math.PI / 180), 50 - r * Math.cos(deg * Math.PI / 180)]; // deg : 0 = haut, sens horaire
-function rlSector(i, r0, r1) {
-  const a0 = i * RL_SEG, a1 = (i + 1) * RL_SEG, [x0, y0] = rlPolar(r1, a0), [x1, y1] = rlPolar(r1, a1), [x2, y2] = rlPolar(r0, a1), [x3, y3] = rlPolar(r0, a0);
-  return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r1} ${r1} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}L${x2.toFixed(2)} ${y2.toFixed(2)}A${r0} ${r0} 0 0 0 ${x3.toFixed(2)} ${y3.toFixed(2)}Z`;
+function rlHistPush(num) {
+  S.rlHist.unshift(num); S.rlHist.length = Math.min(S.rlHist.length, 60); if (!Rl.tapis) return;
+  RlOutils.historique($('rlHist'), S.rlHist, true); $('rlStats').innerHTML = RlOutils.stats(S.rlHist);
 }
-function rlBuildWheel() {
-  let pockets = '', frets = '', nums = '';
-  RL_ORDER.forEach((n, i) => {
-    const fill = n === 0 ? '#0f8a4c' : RL_RED.has(n) ? '#c1283a' : '#161a26';
-    pockets += `<path d="${rlSector(i, 25, 40.5)}" fill="${fill}"/>`;
-    const [fx0, fy0] = rlPolar(25, i * RL_SEG), [fx1, fy1] = rlPolar(40.5, i * RL_SEG);
-    frets += `<path d="M${fx0.toFixed(2)} ${fy0.toFixed(2)}L${fx1.toFixed(2)} ${fy1.toFixed(2)}" />`;
-    nums += `<text transform="rotate(${((i + .5) * RL_SEG).toFixed(2)} 50 50)" x="50" y="14.4">${n}</text>`;
-  });
-  $('rlWheelSvg').innerHTML = `
-  <defs>
-    <radialGradient id="rlWood" cx="50%" cy="40%" r="65%"><stop offset="0" stop-color="#b9772f"/><stop offset=".6" stop-color="#7a4515"/><stop offset="1" stop-color="#3d210a"/></radialGradient>
-    <radialGradient id="rlCone" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#3a2a52"/><stop offset=".7" stop-color="#1c1230"/><stop offset="1" stop-color="#0d0818"/></radialGradient>
-    <radialGradient id="rlBallG" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#d7dde6"/><stop offset="1" stop-color="#7d8896"/></radialGradient>
-    <radialGradient id="rlHub" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".6" stop-color="#d4a24c"/><stop offset="1" stop-color="#7a5316"/></radialGradient>
-  </defs>
-  <circle cx="50" cy="50" r="49.6" fill="url(#rlWood)"/>
-  <circle cx="50" cy="50" r="46.6" fill="#0d0814" stroke="rgba(255,225,150,.55)" stroke-width=".5"/>
-  <circle cx="50" cy="50" r="43.8" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="4.4"/>
-  <g id="rlWheelRot">
-    <circle cx="50" cy="50" r="41.2" fill="#d4a24c"/>
-    ${pockets}
-    <g stroke="#e8c26a" stroke-width=".35">${frets}</g>
-    <circle cx="50" cy="50" r="25" fill="url(#rlCone)" stroke="#d4a24c" stroke-width=".9"/>
-    <g fill="#fff" font-size="3.7" font-weight="800" text-anchor="middle" dominant-baseline="central" font-family="Inter,Arial,sans-serif">${nums}</g>
-    <path id="rlHi" d="" fill="none" stroke="#ffd45c" stroke-width="1.1" stroke-linejoin="round" opacity="0"/>
-    <g stroke="#d4a24c" stroke-width="1.3" stroke-linecap="round" opacity=".9"><path d="M50 36V64M36 50H64"/></g>
-    <circle cx="50" cy="50" r="6.3" fill="url(#rlHub)"/><circle cx="50" cy="50" r="2.3" fill="#2b1a05"/>
-  </g>
-  <circle id="rlBallShadow" r="1.9" fill="rgba(0,0,0,.45)" opacity="0"/>
-  <circle id="rlBall" r="1.85" fill="url(#rlBallG)" opacity="0"/>`;
-  rlSetWheel(S.rlWheelAngle = 0);
+function rlInit() { // à chaque ouverture de l'écran
+  if (!Rl.tapis) rlBuildTable();
+  if (!Rl.roue) { Rl.roue = RlRoue.cree($('rlScene'), { son: (t, o) => Rl.bruit.evt(t, o), gros: 1.5, teinte: [.31, 1.05, 1.46], expo: .96 }); Rl.roue.marche(true); if (S.rlSpinning && Rl.tour) Rl.roue.lance(Rl.tour); else Rl.roue.repos(Rl.avant); }
+  RlOutils.historique($('rlHist'), S.rlHist); $('rlStats').innerHTML = RlOutils.stats(S.rlHist); rlRenderChips();
 }
-function rlSetWheel(a) { $('rlWheelRot').setAttribute('transform', `rotate(${a.toFixed(2)} 50 50)`); }
-function rlSetBall(worldDeg, r) {
-  const [x, y] = rlPolar(r, worldDeg), b = $('rlBall'), sh = $('rlBallShadow');
-  b.setAttribute('cx', x.toFixed(2)); b.setAttribute('cy', y.toFixed(2)); b.setAttribute('opacity', 1);
-  sh.setAttribute('cx', (x + .5).toFixed(2)); sh.setAttribute('cy', (y + .9).toFixed(2)); sh.setAttribute('opacity', 1);
-}
-// La roue ralentit sur D ms (3-6 s, tirée par le serveur) ; la bille tourne en sens inverse sur la piste, puis tombe, rebondit
-// et se pose pile dans la case du numéro tiré (position calculée dans le repère de la roue : elle ne peut pas se tromper).
-function rlAnimate(num, D, done) {
-  const wTotal = (2.4 + Math.random() * 1.2) * 360, w0 = S.rlWheelAngle || 0;
-  const pocket = RL_ORDER.indexOf(num) * RL_SEG + RL_SEG / 2;
-  const dropAt = Math.max(D - 1700, D * 0.5), dropT = D - dropAt;
-  const b0 = Math.random() * 360, bTotal = (5 + Math.random() * 2) * 360;
-  const easeW = x => 1 - Math.pow(1 - x, 2.4);
-  const wAt = t => w0 + wTotal * easeW(Math.min(t / D, 1));
-  const bAt = t => b0 - bTotal * (1 - Math.pow(1 - Math.min(t / dropAt, 1), 1.9)); // sens inverse de la roue
-  const phiDrop = bAt(dropAt) - wAt(dropAt);
-  const delta = -(((phiDrop - pocket) % 360 + 360) % 360 + 360); // encore ~1 tour (relatif à la roue) avant de se poser
-  const t0 = performance.now(); S.rlHi && S.rlHi(false);
-  $('rlHi').setAttribute('opacity', 0);
-  let ticked = 0;
-  const frame = now => {
-    const t = Math.min(now - t0, D), w = wAt(t);
-    rlSetWheel(w);
-    if (t < dropAt) rlSetBall(bAt(t), 43.6);
-    else {
-      const y = (t - dropAt) / dropT, e = 1 - Math.pow(1 - y, 3);
-      const hop = y > .5 ? Math.abs(Math.sin((y - .5) * Math.PI * 4.5)) * Math.pow(1 - y, 1.6) : 0;
-      const r = 33 + 10.6 * Math.pow(1 - e, 1.4) + 4.2 * hop;
-      rlSetBall(w + phiDrop + delta * e + Math.sin(y * 40) * 2.2 * (1 - y) * (y > .45 ? 1 : 0), r);
-    }
-    const tk = Math.floor(t / 230); if (t < dropAt && tk > ticked) { ticked = tk; if (tk % 2 === 0) sound('rltick'); } // cliquetis de la bille
-    if (t < D) return requestAnimationFrame(frame);
-    S.rlWheelAngle = w % 360; rlSetWheel(S.rlWheelAngle);
-    rlSetBall(S.rlWheelAngle + pocket, 33); // posée dans sa case, tourne avec la roue
-    const hi = $('rlHi'); hi.setAttribute('d', rlSector(RL_ORDER.indexOf(num), 25, 40.5)); hi.setAttribute('opacity', 1);
-    done();
-  };
-  requestAnimationFrame(frame);
-}
-function rlInit() {
-  if (!$('rlTable').children.length) rlBuildTable();
-  if (!$('rlWheelRot')) rlBuildWheel();
-  rlRenderChips();
-  $('rlSpinBtn').disabled = !S.rlBets.length || !!S.rlSpinning;
-}
+Bus.sur('vue', id => { if (id === 'rl' || !Rl.roue) return; Rl.bruit.arrete(200); Rl.roue.detruit(); Rl.roue = null; $('rlScene').classList.remove('rr-pret'); }); // on libère la carte graphique en sortant
+socket.on('error-message', () => { if (S.view === 'rl') rlRenderChips('refus'); });
+socket.on('game-session-ended', () => { Rl.minuteries.forEach(clearTimeout); Rl.minuteries = []; if (Rl.bruit) Rl.bruit.arrete(300); if (Rl.roue) Rl.roue.marche(false); });
 function rlSpin() {
-  if (S.rlBusy || S.rlSpinning) return;
-  if (!S.rlBets.length) return (typeof czToast === 'function' ? czToast : alert)('Pose d\'abord un jeton sur le tapis 🎰');
-  S.rlBusy = true; sound('bet');
-  $('rlStatus').textContent = 'Les jeux sont faits…';
-  socket.emit('rl-spin', { roomCode: S.code });
+  if (S.rlSpinning) return; if (!S.rlBets.length) return czToast('Pose d\'abord un jeton sur le tapis.');
+  $('rlSpinBtn').disabled = true; socket.emit('rl-spin', { roomCode: S.code });
 }
-const rlClear = () => { if (!S.rlBusy && !S.rlSpinning && S.rlBets.length) socket.emit('rl-clear', { roomCode: S.code }); };
-const rlUndo = () => { if (!S.rlBusy && !S.rlSpinning && S.rlBets.length) socket.emit('rl-undo', { roomCode: S.code }); };
-function rlRepeat() { // rejoue la même combinaison de paris (nouvelle mise débitée par le serveur)
-  if (S.rlBusy || S.rlSpinning || !S.rlLast) return;
-  S.rlBusy = true;
-  S.rlLast.forEach(b => socket.emit('rl-bet', { roomCode: S.code, kind: b.kind, sel: b.sel, amount: b.amount }));
+const rlRien = () => S.rlSpinning || !S.rlBets.length;
+const rlClear = () => { if (rlRien()) return; Sons.joue('jetons_ramasse', { v: .5 }); socket.emit('rl-clear', { roomCode: S.code }); };
+const rlUndo = () => { if (rlRien()) return; Sons.joue('jetons_ramasse', { v: .45, vitesse: 1.25 }); socket.emit('rl-undo', { roomCode: S.code }); };
+function rlEnvoie(l) { // pose toute une combinaison (nouvelle mise débitée par le serveur)
+  if (l.reduce((a, b) => a + b.amount, 0) > S.balance) { Sons.joue('refus', { v: .6 }); return czToast('Pas assez de jetons.'); }
+  Sons.joue('jetons_pile', { v: .6 }); l.forEach(b => socket.emit('rl-bet', { roomCode: S.code, kind: b.kind, sel: b.sel, amount: b.amount }));
 }
-// 1) le serveur lance le tour : numéro (caché dans l'animation), durée 3-6 s tirée au hasard, empreinte publique
+const rlRepeat = () => { if (!S.rlSpinning && S.rlLast) rlEnvoie(S.rlLast); };
+const rlDouble = () => { if (!rlRien()) rlEnvoie(S.rlBets.slice()); };
+// 1) le serveur lance le tour : numéro (la bille ne le montre qu'à la fin), durée 3-6 s, empreinte publique
 socket.on('rl-spin-start', d => {
-  if (!$('rlWheelRot')) rlBuildWheel();
-  S.rlBusy = false; S.rlSpinning = true; $('rlSpinBtn').disabled = true;
-  czcReveal('#rl-screen .czc-rl-stage'); // la roue revient à l'écran si on était descendu sur le tapis
-  document.getElementById('rlTable').classList.add('rl-spinning');
-  const res = $('rlRes'); res.textContent = '?'; res.style.background = '#2b2036'; res.className = 'rl-res rl-wait';
-  $('rlHash').textContent = d.publicHash; $('rlProof').textContent = 'Empreinte publiée AVANT le tirage : le résultat est déjà fixé.';
-  $('rlStatus').textContent = 'Rien ne va plus… la roue tourne !';
-  S.rlAnim = new Promise(resolve => rlAnimate(d.number, d.duration, () => {
-    // la bille est posée : le numéro « tombe » (révélation)
-    res.textContent = d.number; res.style.background = d.number === 0 ? '#0f7a44' : RL_RED.has(d.number) ? '#b32633' : '#1c2230';
-    res.className = 'rl-res rl-pop'; sound('pop');
-    $('rlStatus').textContent = `Le ${d.number} ${({ red: 'rouge', black: 'noir', green: 'vert' })[rlColor(d.number)]} !`;
-    resolve();
-  }));
-  clearTimeout(S.rlSafeT); S.rlSafeT = setTimeout(() => { S.rlSpinning = false; document.getElementById('rlTable').classList.remove('rl-spinning'); }, d.duration + 5000);
+  Rl.minuteries.forEach(clearTimeout); Rl.minuteries = []; S.rlSpinning = true; S.rlRegle = false; if (!Rl.tapis) return;
+  Rl.tour = { num: d.number, v: Math.floor(Math.random() * 1e6), t0: Date.now(), D: d.duration, libre: true };
+  if (Rl.roue) Rl.roue.lance(Rl.tour); rlPlan('lance', true); Rl.tapis.ferme(true); Rl.tapis.gagnant(null); $('rlRes').classList.remove('vu'); rlDit('La bille est lancée', 'Rien ne va plus'); rlRenderChips();
+  RlOutils.annonce($('rlAnnonce'), 'Rien ne va plus', ''); Sons.joue('whoosh_leger', { v: .45 });
+  $('rlHash').textContent = d.publicHash; $('rlProof').textContent = 'Le numéro est déjà fixé. La graine sera révélée après le tirage.';
+  rlPlus(() => { Rl.avant = Rl.tour; rlPlan('gagne', true); RlOutils.numero($('rlRes'), d.number, ''); rlDit('', ''); Rl.tapis.gagnant(d.number); }, d.duration + 120);
+  rlPlus(() => rlFin(), d.duration + 6000); // filet de sécurité si la réponse du serveur n'arrive pas
 });
-// 2) le serveur règle le tour (solde, gains) juste après : on attend la fin de l'animation avant de l'afficher
+function rlFin() { S.rlSpinning = false; S.rlRegle = false; if (!Rl.tapis) return; Rl.tapis.ferme(false); rlRenderChips(); }
+// 2) le serveur règle le tour une seconde après : jetons ratissés, gains poussés vers toi
 socket.on('rl-result', d => {
-  S.rlLast = d.betsSnapshot || null;
-  (S.rlAnim || Promise.resolve()).then(() => {
-    clearTimeout(S.rlSafeT); S.rlAnim = null; S.rlSpinning = false; S.rlBusy = false;
-    document.getElementById('rlTable').classList.remove('rl-spinning');
-    $('rlProof').textContent = `Numéro ${d.number} tiré depuis HMAC-SHA256(graine,"roulette") — graine révélée : ${d.seed} (SHA-256(graine) = hash ci-dessus)`;
-    rlHistPush(d.number, d.color, d.winnings > 0);
-    $('rlStatus').textContent = d.message;
-    $('rlSpinBtn').disabled = !S.rlBets.length;
-    sound(d.winnings > 0 ? 'win' : 'miss');
-  });
+  Rl.minuteries.forEach(clearTimeout); Rl.minuteries = []; S.rlLast = (d.betsSnapshot || []).map(b => ({ kind: b.kind, sel: b.sel, amount: b.amount })); if (!S.rlLast.length) S.rlLast = null;
+  S.rlBets = []; const net = d.winnings - d.stake; if (!Rl.tapis) { S.rlHist.unshift(d.number); S.rlSpinning = false; return; }
+  rlHistPush(d.number); rlPlan('gagne', true); RlOutils.numero($('rlRes'), d.number, net > 0 ? '+' + RlOutils.nf(net) + Kit.icone('jeton') : net === 0 ? 'Mise récupérée' : 'Perdu ' + RlOutils.nf(-net), net > 0 ? 'plus' : net < 0 ? 'moins' : '');
+  $('rlProof').innerHTML = `Le <b>${d.number}</b> vient de HMAC-SHA256(graine, « roulette »).<br>Graine révélée : <code>${esc(d.seed)}</code>`;
+  if (S.view === 'rl') { Rl.bruit.gain(d.stake, d.winnings); Sons.joue('jetons_ramasse', { v: .5, delai: .45 }); }
+  Rl.tapis.regle(d.number); rlFin();
+  rlPlus(() => $('rlScene').classList.remove('grand'), 700);
+  rlPlus(() => { rlPlan('mises', false); $('rlRes').classList.remove('vu'); rlDit('À toi de jouer', 'Pose tes jetons ou rejoue les mêmes'); Rl.tapis.gagnant(null); }, 3300);
 });
 
 /* ============================================================
@@ -737,7 +617,7 @@ function czcMark(rowId, inputId, attr) {
   const v = String(parseInt(inp.value) || 0);
   row.querySelectorAll(`[data-${attr}]`).forEach(b => b.classList.toggle('on', b.dataset[attr] === v));
 }
-[['arQuick', 'arBetAmount', 'a'], ['arDartQuick', 'arDarts', 'n'], ['rlQuick', 'rlBetAmount', 'a'], ['bjQuick', 'bjBetAmount', 'a']].forEach(([row, inp, attr]) => {
+[['arQuick', 'arBetAmount', 'a'], ['arDartQuick', 'arDarts', 'n'], ['bjQuick', 'bjBetAmount', 'a']].forEach(([row, inp, attr]) => {
   const f = () => czcMark(row, inp, attr);
   $(row).addEventListener('click', () => setTimeout(f)); $(inp).addEventListener('input', f); f();
 });

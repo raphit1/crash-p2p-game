@@ -1420,12 +1420,7 @@ io.on('connection', (socket) => {
         const { room, player } = findPlayer(socket, roomCode);
         if (!room || !player || !player.inGame || room.status === 'ended') return;
         if (player.rl && player.rl.active) return socket.emit('error-message', 'Tirage en cours, attends la fin du tour !');
-        if (!RL_BETS[kind]) return;
-        sel = parseInt(sel);
-        if (kind === 'straight' && !(sel >= 0 && sel <= 36)) return;
-        if (kind === 'dozen' && !(sel >= 1 && sel <= 3)) return;
-        if (kind === 'column' && !(sel >= 1 && sel <= 3)) return;
-        if (!['straight', 'dozen', 'column'].includes(kind)) sel = 0;
+        sel = G.rlPlace(kind, sel); if (sel === null) return; // emplacement valide du tapis (plein, cheval, carré, douzaine…)
 
         amount = Math.floor(Number(amount)); // entier > 0
         { const a2 = stakeOf(socket, player, amount); if (a2 === null) return; }
@@ -1845,7 +1840,7 @@ function endSession(room) {
         if (p.ar && p.ar.active) { p.balance += p.ar.bet; p.ar.active = false; }
         if (p.mn && p.mn.active) { p.balance += p.mn.bet; p.mn.active = false; }
         if (p.hl && p.hl.active) { p.balance += p.hl.bet; p.hl.active = false; }
-        if (p.rl && p.rl.active) { p.balance += p.rl.total; p.rl.active = false; p.rl.bets = []; p.rl.total = 0; }
+        if (p.rl && p.rl.total) { p.balance += p.rl.total; p.rl.active = false; p.rl.bets = []; p.rl.total = 0; } // jetons posés, lancés ou non : rendus
         if (bjPending(p.bj)) { p.balance += p.bj.round.bet; p.bj.round.phase = 'done'; }
     });
 
