@@ -1550,8 +1550,8 @@ io.on('connection', (socket) => {
         bjSend(room, player, { message: message || BJ_HINT[r.phase] || '' });
     }
 
-    function bjSend(room, player, extra = {}) { // la graine est envoyée avec chaque état : le client l'affiche dès la donne
-        socket.emit('bj-state', Object.assign({ state: bjPublic(player.bj, player.balance), seed: player.bj ? player.bj.seed : null }, extra));
+    function bjSend(room, player, extra = {}) { // pendant la main : seulement l'empreinte de la graine (la graine permettrait de deviner la carte cachée) ; elle est révélée dans bj-result
+        socket.emit('bj-state', Object.assign({ state: bjPublic(player.bj, player.balance), hash: player.bj ? sha256(player.bj.seed) : null }, extra));
     }
 
     socket.on('bj-insurance', ({ roomCode, take } = {}) => {

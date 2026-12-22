@@ -845,57 +845,20 @@
                 <span class="cz-tb-bal"><span class="playerBalance">1000</span> 🪙</span>
                 <button class="musicBtn cz-btn cz-btn--ghost cz-btn--icon" onclick="toggleMusic()" title="Musique on/off">🎵</button>
             </div>
-            <div class="cz-stage bj-felt cz-felt czc-bj-table">
-                <div class="bj-shoe" id="bjShoe" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
-                <div class="bj-zone czc-bj-dealer">
-                    <div class="czc-bj-zonehead"><span class="bj-label">Croupier</span><div class="bj-scorebox" id="bjDealerScore"></div></div>
-                    <div class="bj-cards" id="bjDealer"></div>
-                </div>
-                <div class="bj-banner"><b>Blackjack paye 3 contre 2</b><span>Le croupier tire à 16 et reste sur 17 · Égalité = mise rendue</span></div>
-                <div class="bj-zone czc-bj-player">
-                    <div class="bj-hands" id="bjPlayer"></div>
-                    <div class="bj-label czc-bj-you">Toi</div>
-                </div>
-                <div id="bjMsg" class="czc-bj-msg"></div>
-            </div>
-            <p id="bjStatus" class="czc-status">Blackjack classique : 52 cartes, mélangées à chaque main. Approche 21 sans le dépasser et bats le croupier.</p>
-            <div class="history-bar czc-hist" id="bjHist"></div>
-            <div class="cz-controls">
-                <div class="cz-panel czc-bet" id="bjBetBox">
-                    <div class="czc-bet-head"><label class="cz-label" for="bjBetAmount">Mise</label></div>
-                    <div class="czc-quick" id="bjQuick">
-                        <div class="czc-amt">
-                            <input type="number" id="bjBetAmount" value="50" min="1" inputmode="numeric">
-                            <button class="cz-btn cz-btn--ghost" data-f=".5">÷2</button><button class="cz-btn cz-btn--ghost" data-f="2">×2</button><button class="cz-btn cz-btn--ghost" data-f="max">Max</button>
-                        </div>
-                        <div class="czc-chips">
-                            <button class="cz-chip cz-chip--10" data-a="10">10</button><button class="cz-chip cz-chip--50" data-a="50">50</button><button class="cz-chip cz-chip--100" data-a="100">100</button><button class="cz-chip cz-chip--500" data-a="500">500</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="cz-cta bj-actions czc-bj-actions">
-                <button id="bjDealBtn" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block" onclick="bjDeal()">Distribuer 🂠</button>
-                <button id="bjHitBtn" class="hidden cz-btn cz-btn--green czc-act" onclick="bjHit()"><span class="czc-ico">➕</span>Tirer</button>
-                <button id="bjStandBtn" class="hidden cz-btn cz-btn--ruby czc-act" onclick="bjStand()"><span class="czc-ico">✋</span>Rester</button>
-                <button id="bjDoubleBtn" class="hidden cz-btn cz-btn--gold czc-act" onclick="bjDouble()"><span class="czc-ico">×2</span>Doubler</button>
-                <button id="bjSplitBtn" class="hidden cz-btn czc-act czc-act--blue" onclick="bjSplit()"><span class="czc-ico">✂️</span>Séparer</button>
-                <button id="bjInsBtn" class="hidden cz-btn cz-btn--green czc-act czc-act--wide" onclick="bjInsurance(true)">Assurance 🛡️</button>
-                <button id="bjNoInsBtn" class="hidden cz-btn cz-btn--ghost czc-act czc-act--wide" onclick="bjInsurance(false)">Non merci</button>
-            </div>
-            <details class="bj-rules czc-fold"><summary>📖 Règles du blackjack</summary><ul>
-                <li><b>But :</b> avoir un total plus proche de 21 que le croupier, sans dépasser 21 (sinon tu « sautes » et tu perds).</li>
-                <li><b>Cartes :</b> 2 à 10 = leur valeur, Valet/Dame/Roi = 10, <b>As = 11 ou 1</b> (le meilleur choix pour toi). « 7/17 » = main souple (l'As vaut 1 ou 11).</li>
-                <li><b>Blackjack :</b> As + carte de 10 sur les 2 premières cartes → payé <b>3 pour 2</b> (mise 100 → +150).</li>
-                <li><b>Croupier :</b> tire jusqu'à 16, <b>reste sur tous les 17</b> (même souple). Il regarde sa carte cachée s'il montre un As ou un 10 : en cas de blackjack, la main s'arrête.</li>
-                <li><b>Doubler :</b> sur tes 2 premières cartes, tu doubles ta mise et tu reçois <b>une seule</b> carte.</li>
-                <li><b>Séparer :</b> 2 cartes de même valeur (ex. 8+8, ou Roi+10) → 2 mains, 1 mise chacune. Tu peux re-séparer jusqu'à 4 mains et doubler après un split. Un As séparé ne reçoit qu'une carte et ne se re-sépare pas ; 21 après split = paiement 1:1 (pas un blackjack).</li>
-                <li><b>Assurance :</b> si le croupier montre un As, tu peux miser la moitié de ta mise : payée 2:1 s'il a blackjack.</li>
-                <li><b>Égalité :</b> mise rendue. Paiements : victoire 1:1, blackjack 3:2.</li></ul></details>
-            <details class="czc-fold">
-                <summary>🔒 Équité de la main (graine de mélange)</summary>
-                <div class="provably-fair-box"><b>Graine de mélange (révélée en fin de main) :</b> <span id="bjSeed" class="czc-hash">—</span></div>
-            </details>
+            <div class="cz-stage bj-scene"><div class="bj-table"></div><div class="tc-resultat" role="status"></div></div>
+            <div class="cz-controls"><div class="cz-panel bj-mise"></div></div>
+            <div class="cz-cta tc-barre"><div class="tc-info"><span class="bj-phrase" role="status">Choisis ta mise et lance la donne</span></div><div class="tc-rapide"></div><div class="tc-cmd"></div></div>
+            <div class="cz-panel tc-carte"><h4>Tes dernières mains</h4><div class="tc-histo" id="bjHist"><em>Aucune main jouée pour le moment</em></div></div>
+            <details class="tc-pli"><summary>Règles du blackjack</summary><ul>
+                <li><b>But :</b> t'approcher de 21 plus que le croupier, sans dépasser. Au-dessus de 21, c'est perdu tout de suite.</li>
+                <li><b>Cartes :</b> Valet, Dame et Roi valent 10. L'As vaut 1 ou 11, au mieux pour toi : « 7 / 17 » veut dire les deux.</li>
+                <li><b>Blackjack :</b> un As et une carte de 10 dès le départ, payé 3 pour 2 (100 misés rapportent 150).</li>
+                <li><b>Croupier :</b> il tire jusqu'à 16 et reste dès 17. S'il montre un As ou un 10, il regarde sa carte cachée : en cas de blackjack, la main s'arrête.</li>
+                <li><b>Doubler :</b> sur tes deux premières cartes, tu doubles ta mise et tu reçois une seule carte.</li>
+                <li><b>Séparer :</b> deux cartes de même valeur font deux mains, une mise chacune, quatre mains au plus. Un As séparé ne reçoit qu'une carte ; 21 après séparation est payé 1 pour 1.</li>
+                <li><b>Assurance :</b> si le croupier montre un As, la moitié de ta mise te protège, payée 2 pour 1 s'il a blackjack.</li>
+                <li><b>Égalité :</b> ta mise est rendue.</li></ul></details>
+            <details class="tc-pli"><summary>Équité de la main</summary><div class="tc-preuve"><p>Le paquet est mélangé avant la donne à partir d'une graine secrète. Son empreinte SHA-256 :</p><code id="bjHash">—</code><p>La graine, révélée à la fin de la main :</p><code id="bjSeed">—</code></div></details>
             <div class="card rank-card czc-rank"><h4>🏆 Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
         </div>
     </div>

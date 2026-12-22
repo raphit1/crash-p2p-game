@@ -1,0 +1,32 @@
+/* =====================================================================
+   BT.CSS — Blackjack entre amis : salle bleu nuit, laiton, cuir noir. Commandes et cartes : css/table-cartes.css
+   ===================================================================== */
+html[data-monde="bt"] { --ac: 232 194 124; --ac1: 250 228 184; --m1: 15 23 52; --m2: 6 8 18; --on-ac: #1c1306; --f1: #1c2f66; --f2: #070d22; background: #05060d; }
+html[data-monde="bt"] #ciel > svg { display: none; }
+#bt-screen { max-width: 1180px; }
+.bt-scene { margin: -2px -12px 0; border-radius: 0; background: #05060c; -webkit-mask: linear-gradient(180deg, transparent, #000 14px, #000 calc(100% - 26px), transparent); mask: linear-gradient(180deg, transparent, #000 14px, #000 calc(100% - 26px), transparent); }
+.bt-table { width: 100%; height: clamp(384px, calc(100svh - 394px), 132vw); }
+.bt-lampe { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .6s; --x: 50%; --y: 50%; --a: 84px; --b: 230px; --cx: 50%; --cy: 25%; background: rgb(2 3 8 / .52); -webkit-mask: radial-gradient(circle at var(--x) var(--y), transparent 0 var(--a), #000 var(--b)), radial-gradient(circle at var(--cx) var(--cy), transparent 0 calc(var(--a) * .6), #000 calc(var(--b) * .62)); -webkit-mask-composite: source-in; mask: radial-gradient(circle at var(--x) var(--y), transparent 0 var(--a), #000 var(--b)) intersect, radial-gradient(circle at var(--cx) var(--cy), transparent 0 calc(var(--a) * .6), #000 calc(var(--b) * .62)); }
+.bt-lampe.on { opacity: 1; }
+.bt-temps { height: 3px; margin: 0 8px 9px; border-radius: 3px; background: rgb(255 255 255 / .1); overflow: hidden; transition: opacity .3s; } .bt-temps i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, rgb(var(--ac)), rgb(var(--ac1))); transform-origin: 0 50%; }
+
+/* plaques : une petite plaque de laiton sombre devant chaque siège */
+.bt-plaque { z-index: 2; display: flex; align-items: center; gap: 5px; max-width: 104px; min-height: 34px; margin: 0; padding: 3px 9px 3px 4px; border: 0; border-radius: 17px; cursor: pointer; text-align: left; color: #f3ead9; background: linear-gradient(180deg, rgb(35 36 48 / .94), rgb(14 15 23 / .94)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 0 1px rgb(255 255 255 / .06), 0 6px 14px -3px rgb(0 0 0 / .8); transition: box-shadow .35s, opacity .35s, transform .45s var(--ressort, ease); -webkit-tap-highlight-color: transparent; }
+.bt-plaque::after { content: ""; position: absolute; inset: -6px -2px; } /* zone tactile de 44 px */
+.bt-plaque .bt-av { flex: none; width: 26px; height: 26px; display: grid; place-items: center; } .bt-plaque .bt-n { min-width: 0; display: flex; flex-direction: column; gap: 1px; } .bt-plaque b { max-width: 62px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 650 12px/1.15 var(--cz-font); }
+.bt-plaque i { font: 500 12px/1.1 var(--cz-font); font-style: normal; white-space: nowrap; color: rgb(243 234 217 / .62); } .bt-plaque i.mise { display: inline-flex; align-items: center; gap: 3px; color: #f0dcb4; font-variant-numeric: tabular-nums; } .bt-plaque i.plus { color: #ffd98c; font-weight: 750; } .bt-plaque i.joue { color: rgb(var(--ac1)); } .bt-plaque i.moins { color: #c3b6ae; }
+.bt-plaque.moi { box-shadow: inset 0 1px 0 rgb(255 255 255 / .2), inset 0 0 0 1.5px rgb(var(--ac) / .75), 0 6px 14px -3px rgb(0 0 0 / .8); } .bt-plaque.tour { box-shadow: inset 0 1px 0 rgb(255 255 255 / .2), inset 0 0 0 1.5px rgb(var(--ac1)), 0 0 22px rgb(var(--ac) / .55), 0 6px 14px -3px rgb(0 0 0 / .8); } .bt-plaque.loin { opacity: .55; }
+.bt-plaque.libre { z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%; color: rgb(var(--ac1)); background: radial-gradient(closest-side, rgb(5 8 20 / .86) 60%, rgb(5 8 20 / .3)); box-shadow: none; } .bt-plaque.libre::after { inset: 0; } .bt-plaque.cache { opacity: 0; pointer-events: none; }
+.bt-plaque:active { transform: translate(-50%, -50%) scale(.93); } .bt-plaque:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.bt-bulle { z-index: 5; padding: 6px 12px 7px; border-radius: 13px; font: 650 14px/1 var(--cz-font); color: #1c1306; background: linear-gradient(180deg, #fff1d2, #e5bf7f); box-shadow: 0 8px 18px -4px rgb(0 0 0 / .8); pointer-events: none !important; animation: btBulle 1.5s both; }
+@keyframes btBulle { 0% { opacity: 0; transform: translate(-50%, -10%) scale(.8); } 12%, 78% { opacity: 1; transform: translate(-50%, -50%); } 100% { opacity: 0; transform: translate(-50%, -80%); } }
+.bt-mot { position: absolute; left: 50%; top: 40%; z-index: 6; transform: translate(-50%, -30%); padding: 10px 18px; border-radius: 16px; font: 600 15px/1.2 var(--cz-font); color: #f8efdc; white-space: nowrap; background: rgb(6 7 13 / .82); opacity: 0; transition: opacity .3s, transform .5s var(--glisse, ease); pointer-events: none; } .bt-mot.on { opacity: 1; transform: translate(-50%, -50%); }
+#bt-screen .tc-total { font-size: 14px; min-width: 28px; padding: 4px 8px 5px; border-radius: 11px; }
+@media (max-width: 380px) { .bt-plaque b { max-width: 52px; } }
+@media (min-width: 1000px) {
+  .bt-scene { margin: 0; border-radius: 26px; -webkit-mask: none; mask: none; box-shadow: 0 30px 60px -24px rgb(0 0 0 / .9), inset 0 0 0 1px rgb(255 255 255 / .05); } .bt-table { height: auto; aspect-ratio: 1 / .66; }
+  html[data-monde="bt"] { --sh-w: min(1240px, calc(100vw - 84px)) !important; } #bt-screen .cz-controls { order: 0; } #bt-screen .tc-carte { order: 2; }
+  .bt-lampe { --a: 120px; --b: 330px; }
+  .bt-plaque { max-width: 150px; min-height: 40px; padding: 4px 13px 4px 6px; border-radius: 20px; gap: 8px; } .bt-plaque b { max-width: 96px; font-size: 14px; } .bt-plaque i { font-size: 13px; } #bt-screen .tc-total { font-size: 17px; padding: 6px 11px 7px; }
+}
+html.leger .bt-lampe { transition: none; } @media (prefers-reduced-motion: reduce) { .bt-bulle { animation: none; } }
