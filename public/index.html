@@ -21,6 +21,7 @@
     <link rel="stylesheet" href="/css/machine.css?v=1">
     <link rel="stylesheet" href="/css/epice.css?v=1">
     <link rel="stylesheet" href="/css/phenix.css?v=1">
+    <link rel="stylesheet" href="/css/amis.css?v=1">
     <link rel="stylesheet" href="/css/mondes.css?v=1">
     <link rel="stylesheet" href="/css/kit.css?v=1">
     <link rel="stylesheet" href="/css/roulette.css?v=1">
@@ -51,6 +52,7 @@
                 <button class="cz-btn cz-btn--ghost" onclick="openMe()">👤 Profil</button>
                 <button class="cz-btn cz-btn--ghost sh-user-out" onclick="logout()">Déconnexion</button>
             </div>
+            <div id="amisAccueil"></div>
             <section class="cz-panel sh-card sh-stake">
                 <h3 class="sh-h">Ta mise d'entrée</h3>
                 <p class="sh-note">Tu entres dans la room avec cette somme, que les autres joueurs voient. Elle est convertie en jetons, et à la fin le pot est redistribué selon la performance de chacun.</p>
@@ -94,6 +96,7 @@
             <div id="playerWaitingGame" class="hidden">
                 <p><span class="sh-dots" aria-hidden="true"><i></i><i></i><i></i></span>L'hôte va bientôt lancer la session…</p>
             </div>
+            <section id="salonInviter" class="cz-panel sh-card"></section>
             <button class="cz-btn cz-btn--ghost cz-btn--block sh-leave" onclick="leaveRoom()">Quitter la room</button>
         </div>
 
@@ -909,7 +912,7 @@
     <button id="admGear" onclick="admToggle()" aria-label="zone secrète">⚙️</button>
 <div id="admPanel"><div id="admLock"><div style="margin-bottom:6px">🔒 Zone secrète</div><input type="password" id="admCode" placeholder="Code" autocomplete="off" onkeydown="if(event.key==='Enter')admUnlock()"><div id="admErr" style="color:#f87171;margin-top:4px"></div></div><div id="admBody" style="display:none"></div></div>
 <div id="roomChip" role="button" tabindex="0" onclick="copyRoomCode()" onkeydown="if(event.key==='Enter')copyRoomCode()" title="Touche pour copier le code" aria-label="Code de la room, touche pour copier">🔑 <span class="rc-l">Code</span> <b id="roomChipCode">----</b></div>
-<div id="sideTabs" class="hidden"><button class="sb" data-t="charts" title="Graphiques des joueurs">📈</button><button class="sb" data-t="chat" title="Chat de la room">💬<b id="chatBadge" class="hidden">0</b></button><button class="sb" data-t="gen" title="Profils et classement général">🌍</button><button class="sb" data-t="set" title="Réglages">🎚️</button><button class="sb" id="meBtn" data-me="1" title="Mon profil, quêtes, niveau">👤<b id="meLv">1</b></button></div>
+<div id="sideTabs" class="hidden"><button class="sb" data-t="charts" title="Graphiques des joueurs">📈</button><button class="sb" data-t="chat" title="Chat de la room">💬<b id="chatBadge" class="hidden">0</b></button><button class="sb" id="amisBtn" title="Amis" aria-label="Amis"></button><button class="sb" data-t="gen" title="Profils et classement général">🌍</button><button class="sb" data-t="set" title="Réglages">🎚️</button><button class="sb" id="meBtn" data-me="1" title="Mon profil, quêtes, niveau">👤<b id="meLv">1</b></button></div>
 <div id="bdToast"></div>
 <div id="chartPanel" aria-hidden="true">
   <div class="ch-tabs"><button data-t="charts">📈 Graphiques</button><button data-t="chat">💬 Chat</button><button data-t="gen">🌍 Général</button><button data-t="set" title="Réglages">🎚️</button><button class="ch-x" aria-label="Fermer" title="Fermer">✕</button></div>
@@ -964,6 +967,9 @@
     <script src="/js/phenix.js?v=1"></script>
     <script src="/js/mondes.js?v=1"></script>
     <script src="/js/epice.js?v=1"></script>
+    <script src="/js/qr.js?v=1"></script>
+    <script src="/js/amis.js?v=1"></script>
+    <script src="/js/reactions.js?v=1"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 let _ip = null; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); _ip = e; const b = document.getElementById('installApp'); if (b) b.classList.remove('hidden'); });
