@@ -236,7 +236,8 @@
         if (v.montant > 0 && p) { vole(pileHTML(v.montant, 2, 6), p, p.jet, 300).then(() => {}); setTimeout(() => sons(v, e), 200); await dors(230); } else sons(v, e);
         peint(e, { sansTableau: true }); if (v.tapis) secousse(); if (v.s === e.moi && !v.parti) vibre(12); break; }
       case 'rue': {
-        peintSieges(e); await ramasse(av); peintMises(e); peintPot(e); await pose(e, e.spectacle); peint(e); break; }
+        // les nouvelles chances ne s'affichent qu'une fois la carte retournée : pas de suspense gâché
+        peintSieges(Object.assign({}, e, { sieges: e.sieges.map((x, i) => x && Object.assign({}, x, { eq: (av.sieges[i] || {}).eq })) })); await ramasse(av); peintMises(e); peintPot(e); await pose(e, e.spectacle); peint(e); break; }
       case 'cartes': await ramasse(av); peint(e); await dors(500); break;
       case 'fin': await ramasse(av); { const cp = Object.assign({}, e, { fin: null }); peintSieges(cp); peintMises(e); const pot = id('poPot'); if (av && !pot.children.length) peintPot(Object.assign({}, av, { pots: e.fin.pots.map(x => x.montant) })); else if (av) { pot._c = null; peintPot(Object.assign({}, av, { phase: 'jeu', pots: e.fin.pots.map(x => x.montant) })); pot.classList.add('on'); } } cta(e); maMain(e); battement(false); scene.classList.remove('tension'); await victoire(e); peint(e); break;
       default: sons(v, e); peint(e, { anime: v.arrive != null });
@@ -280,7 +281,7 @@
       h = `<button type="button" class="po-pre" data-pre="passe" aria-pressed="${P.pre === 'passe'}"><i></i>Checker ou se coucher</button><button type="button" class="po-pre" data-pre="suit" aria-pressed="${P.pre === 'suit'}"><i></i>${du ? 'Suivre ' + court(du) : 'Checker'}</button>`;
     } else {
       const seuls = e.sieges.filter(s => s && !s.leve && !s.absent && !s.pause && !s.ruine).length < 2;
-      h = `<p class="po-note">${seuls ? (e.hote ? 'Invite un ami, ou ajoute un robot pour commencer.' : 'En attente d\'un autre joueur.') : moi.couche ? 'Tu t\'es couché. Prochaine main dans un instant.' : moi.atapis ? 'Tu es à tapis.' : moi.attend ? 'Tu entres à la prochaine main.' : e.phase === 'fin' ? 'Prochaine main dans un instant' : 'Les cartes arrivent.'}</p>` + (seuls && e.hote ? bt('robot', 'Ajouter un robot', 'cz-btn--gold') : '');
+      h = `<p class="po-note">${seuls ? (e.hote ? 'Invite un ami, ou ajoute un robot pour commencer.' : 'En attente d\'un autre joueur.') : moi.couche ? 'Tu t\'es couché. Prochaine main dans un instant.' : e.spectacle ? 'Plus personne ne peut miser : place aux cartes.' : moi.atapis ? 'Tu es à tapis.' : moi.attend ? 'Tu entres à la prochaine main.' : e.phase === 'fin' ? 'Prochaine main dans un instant' : 'Les cartes arrivent.'}</p>` + (seuls && e.hote ? bt('robot', 'Ajouter un robot', 'cz-btn--gold') : '');
     }
     if (b._h !== h) { b._h = h; b.innerHTML = h; } b.dataset.n = b.children.length;
     const cle = rel ? `${e.num}:${e.haut}:${o.min}:${o.max}` : ''; if (r._c !== cle) { r._c = cle; r.innerHTML = rel; r.classList.toggle('on', !!rel); el.classList.toggle('po-ouvert', !!rel); } else if (rel) r.querySelectorAll('.po-racc button').forEach(x => x.classList.toggle('on', +x.dataset.v === P.rel.total));
