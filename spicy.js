@@ -12,79 +12,80 @@
 
 const LEVELS = [
   null,
-  { n: 'Tendre',   e: '😘', d: 'Bisous, câlins, mots doux. Pour se mettre à l\'aise.' },
-  { n: 'Taquin',   e: '😏', d: 'Ça flirte : bisous dans le cou, murmures, regards appuyés.' },
-  { n: 'Coquin',   e: '😈', d: 'Ça monte : vrais baisers, massages, premiers vêtements en moins.' },
-  { n: 'Brûlant',  e: '🔥', d: 'Effeuillage, massages à l\'huile, fantasmes à voix basse.' },
+  { n: 'Tendre',   e: '😘', d: 'Bisous, câlins, petits massages. Pour se mettre à l\'aise.' },
+  { n: 'Taquin',   e: '😏', d: 'Ça flirte : bisous dans le cou, sur les genoux, un premier bisou sur les lèvres.' },
+  { n: 'Coquin',   e: '😈', d: 'Ça monte : galoches, vêtements en moins, premiers shots.' },
+  { n: 'Brûlant',  e: '🔥', d: 'Effeuillage, massages sensuels, fantasmes, jeux avec l\'alcool.' },
   { n: 'Hardcore', e: '🌋', d: 'Sans retenue : réservé aux couples et aux très proches, tous d\'accord.' }
 ];
 
+/* Pour l'alcool : « boire un shot » peut toujours être remplacé par une gorgée d'eau ou de jus. */
 const DARES = [
   null,
   /* ---- Niveau 1 · Tendre ---- */
   [
     'faire un bisou sur la joue de {cible}',
-    'faire un câlin de 20 secondes à {cible}',
+    'faire un gros câlin à {cible}',
     'dire trois choses qu\'on adore chez {cible}',
-    'masser les épaules de {cible} pendant 1 minute',
+    'masser les épaules de {cible}',
     'faire un compliment sincère à {cible}, les yeux dans les yeux',
-    'chuchoter un secret à l\'oreille de {cible}',
     'faire un baisemain à {cible}, comme un gentleman',
-    'danser un slow avec {cible} pendant 30 secondes',
-    'tenir la main de {cible} pendant les 5 prochaines minutes',
-    'raconter à {cible} son meilleur souvenir en commun'
+    'tenir la main de {cible} jusqu\'à la prochaine partie',
+    'raconter à {cible} son meilleur souvenir en commun',
+    'faire un bisou sur le front de {cible}',
+    'se blottir contre {cible} un moment'
   ],
   /* ---- Niveau 2 · Taquin ---- */
   [
     'faire un bisou dans le cou de {cible}',
-    'faire un bisou sur le front, le nez puis la joue de {cible}',
-    'chuchoter quelque chose de coquin à l\'oreille de {cible}',
-    'masser la nuque de {cible} pendant 2 minutes',
-    'rester assis sur les genoux de {cible} pendant 3 minutes',
-    'regarder {cible} dans les yeux pendant 30 secondes sans rire',
-    'faire un petit bisou sur les lèvres de {cible}',
+    'faire un bisou sur les lèvres de {cible}',
+    's\'asseoir sur les genoux de {cible} un bon moment',
+    'masser la nuque et le dos de {cible}',
+    'faire un câlin bien collé à {cible}, sans parler',
+    'regarder {cible} dans les yeux sans rire',
     'dire ce qu\'on trouve le plus attirant chez {cible}',
-    'embrasser le poignet puis le creux du cou de {cible}',
-    'faire un câlin collé-serré de 1 minute à {cible}, sans parler'
+    'embrasser le poignet, puis le cou de {cible}',
+    'enlever ses chaussettes ou ses chaussures',
+    'laisser {cible} choisir où poser trois bisous (sur le visage ou les mains)'
   ],
   /* ---- Niveau 3 · Coquin ---- */
   [
-    'embrasser {cible} langoureusement pendant 20 secondes',
-    'enlever un vêtement choisi par {cible}',
-    'masser le dos de {cible} pendant 3 minutes',
-    'murmurer à {cible} son fantasme le plus soft',
-    'faire un lap dance de 30 secondes à {cible} (habillé)',
-    'mordiller doucement l\'oreille de {cible}',
-    'faire 3 bisous dans le cou de {cible}, de plus en plus lents',
+    'embrasser {cible} avec la langue : une vraie galoche',
+    'enlever son t-shirt',
+    'enlever son pull ou sa veste',
+    'enlever son pantalon',
+    'boire un shot (ou une gorgée) puis embrasser {cible}',
+    'masser le dos de {cible} à même la peau',
+    'raconter à {cible} son fantasme le plus soft',
+    'faire 3 bisous dans le cou de {cible}, de plus en plus appuyés',
     'répondre sans mentir à 3 questions coquines posées par {cible}',
-    'se faire guider par {cible} yeux bandés pendant 2 minutes',
-    'passer un glaçon sur le cou de {cible}'
+    'mordiller doucement l\'oreille de {cible}'
   ],
   /* ---- Niveau 4 · Brûlant ---- */
   [
-    'faire un strip-tease de 1 minute pour {cible}',
-    'embrasser {cible} aux endroits désignés par {cible} pendant 1 minute (hors zones intimes)',
-    'masser {cible} à l\'huile, dos nu, pendant 5 minutes',
+    'faire une galoche passionnée à {cible}, sans s\'arrêter avant que {cible} le décide',
     'enlever deux vêtements au choix de {cible}',
-    'raconter à voix basse son fantasme préféré à {cible}, avec les détails',
-    'faire un « body shot » sans alcool (chocolat, glace…) sur le ventre de {cible}',
-    'rester torse nu contre {cible}, peau contre peau, pendant 2 minutes',
+    'boire un shot, puis embrasser {cible} partout où {cible} le demande (hors zones intimes)',
+    'masser {cible} torse nu / dos nu, de façon bien sensuelle',
+    'raconter son fantasme préféré à {cible}, avec les détails',
+    'faire un body shot sur {cible} (shot pris sur le ventre ou le cou)',
+    'rester torse nu contre {cible}, peau contre peau, un moment',
     'laisser {cible} choisir où poser 3 baisers sur soi, yeux fermés',
-    'faire une danse très lente et très rapprochée avec {cible}',
-    'dire à {cible} tout ce qu\'on aimerait lui faire ce soir'
+    'se laisser enlever un vêtement par {cible}, avec les dents si possible',
+    'dire à {cible} ce qu\'on aimerait lui faire ce soir'
   ],
   /* ---- Niveau 5 · Hardcore (réservé aux adultes consentants — modifie à ta guise) ---- */
   [
-    'se déshabiller entièrement devant {cible}, lentement, au rythme de la musique',
-    'faire un massage sensuel à {cible}, sans vêtements, pendant 10 minutes',
-    'couvrir {cible} de baisers pendant 3 minutes, dans les zones qu\'indique {cible}',
-    'donner 30 minutes de carte blanche à {cible}, dans le respect de vos limites',
+    'se mettre en sous-vêtements devant {cible}, et y rester jusqu\'à la fin de la soirée',
+    'faire un massage sensuel à {cible}, sans vêtements',
+    'couvrir {cible} de baisers dans toutes les zones que {cible} indique',
+    'faire plaisir à {cible} avec la bouche, comme {cible} le souhaite',
+    'donner carte blanche à {cible} pour la prochaine demi-heure, dans le respect de vos limites',
     'faire à {cible} la chose qu\'on n\'ose pas demander d\'habitude',
-    'suivre {cible} dans la chambre pour 20 minutes à deux, sans interruption',
+    'suivre {cible} dans la chambre pour finir la soirée à deux',
+    'boire un shot sur le corps de {cible}, puis le terminer en l\'embrassant',
     'laisser {cible} choisir une tenue (ou son absence) pour le reste de la soirée',
-    'jouer 10 minutes au jeu de rôle choisi par {cible}',
-    'faire jouer la glace et la bougie (sans brûler !) sur le corps de {cible}',
-    'finir la soirée comme {cible} en a envie, sans retenue'
+    'jouer le jeu de rôle choisi par {cible}'
   ]
 ];
 

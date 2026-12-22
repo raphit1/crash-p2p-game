@@ -8,10 +8,10 @@
    ===================================================================== */
 (() => {
   const LV = [null,
-    { n: 'Tendre', e: '😘', d: 'Bisous, câlins, mots doux.' },
-    { n: 'Taquin', e: '😏', d: 'Ça flirte : bisous dans le cou, murmures, regards appuyés.' },
-    { n: 'Coquin', e: '😈', d: 'Ça monte : vrais baisers, massages, premiers vêtements en moins.' },
-    { n: 'Brûlant', e: '🔥', d: 'Effeuillage, massages à l\'huile, fantasmes à voix basse.' },
+    { n: 'Tendre', e: '😘', d: 'Bisous, câlins, petits massages.' },
+    { n: 'Taquin', e: '😏', d: 'Ça flirte : bisous dans le cou, sur les genoux, bisou sur les lèvres.' },
+    { n: 'Coquin', e: '😈', d: 'Ça monte : galoches, vêtements en moins, premiers shots.' },
+    { n: 'Brûlant', e: '🔥', d: 'Effeuillage, massages sensuels, fantasmes, jeux avec l\'alcool.' },
     { n: 'Hardcore', e: '🌋', d: 'Sans retenue. Réservé aux couples / très proches, tous d\'accord.' }];
   const COLS = ['#ff8da1', '#ff5470', '#e8203f', '#c4122f', '#8c0c29'];
   let level = 0, curLv = 0, consentFor = null, spinRaf = 0;
