@@ -28,7 +28,7 @@ function setMeBadge(info) { myXp = info; const b = $('meLv'); if (b && info) b.t
 let qBulle = null;
 socket.on('q-done', list => {
   if (!list.length) return; sound('tick'); const suite = qBulle && qBulle.el.isConnected && !qBulle.el.classList.contains('out'), n = (suite ? qBulle.n : 0) + list.length, xp = (suite ? qBulle.xp : 0) + list.reduce((a, q) => a + (q.xp || 0), 0); if (suite) qBulle.el.remove();
-  qBulle = { n, xp, el: xpToast(n === 1 ? `<b>Quête terminée</b><span>${esc(list[0].text)}</span><em>+${xp} XP</em>` : `<b>${n} quêtes terminées</b><span>À récupérer dans ton profil</span><em>+${xp} XP</em>`, 'quest') };
+  qBulle = { n, xp, el: xpToast(n === 1 ? `<b>Quête terminée</b><span>${esc(list[0].text)}</span><em>+${xp} XP</em>` : `<b>${n} quêtes terminées</b><span>dans ton profil</span><em>+${xp} XP</em>`, 'quest') };
   if (meOpen && meTab === 'q') socket.emit('q-get');
 });
 socket.on('xp-gain', d => {

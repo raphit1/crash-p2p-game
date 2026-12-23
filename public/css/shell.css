@@ -260,3 +260,5 @@ html.leger :is(.cz-topbar, .modal-overlay.sh-modal) { -webkit-backdrop-filter: n
 .cz-game :is(.ja-fair, .rr-equite, .pl-equite, .tc-pli, .ch-details, .po-det)[open] summary::after { rotate: none; transform: translateY(2px) rotate(225deg); }
 .cz-game .ja-fair :is(.rt-preuve, .gr-equite, .ke-equite) { padding: 2px 16px 14px; }
 .cz-game .ja-proof { padding: 0 16px 14px; font: 450 13px/1.5 var(--cz-font); color: rgb(var(--ac1) / .8); overflow-wrap: anywhere; word-break: normal; } .cz-game .ja-proof:empty::before { content: "L'empreinte de la prochaine partie s'affiche ici."; font: inherit; }
+/* sous la barre d'action collée en bas : un dégradé, pour que la page qui défile ne dépasse pas en morceaux de texte */
+@media (max-width: 999px) { .cz-game .cz-cta::after { content: ""; position: absolute; left: -8px; right: -8px; top: 100%; height: calc(9px + var(--cz-safe-b)); background: linear-gradient(180deg, rgb(var(--m2) / .7), rgb(var(--m2)) 60%); pointer-events: none; } }
