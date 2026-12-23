@@ -15,7 +15,7 @@ const Glace = (() => {
   const son = (n, o) => { if (typeof Sons !== 'undefined') try { Sons.joue(n, o); } catch (e) {} };
 
   /* ---------- Images ---------- */
-  /*ATLAS*/const ATLAS = {L0:{x:0,y:0,w:347,h:135,uw:0.357,uh:0.1389,yh:0.3966},L0f:{x:349,y:0,w:347,h:135,uw:0.357,uh:0.1389,yh:0.3966},L1:{x:698,y:0,w:347,h:135,uw:0.357,uh:0.1389,yh:0.3966},L1f:{x:1047,y:0,w:347,h:135,uw:0.357,uh:0.1389,yh:0.3966},L2:{x:0,y:137,w:347,h:135,uw:0.357,uh:0.1389,yh:0.3966},L2f:{x:349,y:137,w:347,h:135,uw:0.357,uh:0.1389,yh:0.3966},M0:{x:698,y:137,w:347,h:135,uw:0.357,uh:0.1389,yh:0.3966},M0f:{x:1047,y:137,w:347,h:135,uw:0.357,uh:0.1389,yh:0.3966},M1:{x:0,y:274,w:347,h:135,uw:0.357,uh:0.1389,yh:0.3966},M1f:{x:349,y:274,w:347,h:135,uw:0.357,uh:0.1389,yh:0.3966},M2:{x:698,y:274,w:347,h:135,uw:0.357,uh:0.1389,yh:0.3966},M2f:{x:1047,y:274,w:347,h:135,uw:0.357,uh:0.1389,yh:0.3966},S0:{x:0,y:411,w:347,h:135,uw:0.357,uh:0.1389,yh:0.3966},S0f:{x:349,y:411,w:347,h:135,uw:0.357,uh:0.1389,yh:0.3966},S1:{x:698,y:411,w:347,h:135,uw:0.357,uh:0.1389,yh:0.3966},S1f:{x:1047,y:411,w:347,h:135,uw:0.357,uh:0.1389,yh:0.3966},S2:{x:0,y:548,w:347,h:135,uw:0.357,uh:0.1389,yh:0.3966},S2f:{x:349,y:548,w:347,h:135,uw:0.357,uh:0.1389,yh:0.3966},L0t:{x:698,y:548,w:347,h:135,uw:0.357,uh:0.1389,yh:0.3966},L1t:{x:1047,y:548,w:347,h:135,uw:0.357,uh:0.1389,yh:0.3966},M0t:{x:0,y:685,w:347,h:135,uw:0.357,uh:0.1389,yh:0.3966},M1t:{x:349,y:685,w:347,h:135,uw:0.357,uh:0.1389,yh:0.3966},S0t:{x:698,y:685,w:347,h:135,uw:0.357,uh:0.1389,yh:0.3966},S1t:{x:1047,y:685,w:347,h:135,uw:0.357,uh:0.1389,yh:0.3966},rive:{f:276.0,hz:45.78},depart:{f:193.2,hz:64.4}};/*FIN*/
+  /*ATLAS*/const ATLAS = {L1:{x:0,y:0,w:293,h:116,uw:0.357,uh:0.1413,yh:0.3955},L1f:{x:295,y:0,w:293,h:116,uw:0.357,uh:0.1413,yh:0.3955},S1:{x:590,y:0,w:121,h:116,uw:0.1474,uh:0.1413,yh:0.3967},S1f:{x:713,y:0,w:121,h:116,uw:0.1474,uh:0.1413,yh:0.3967},L0:{x:836,y:0,w:293,h:114,uw:0.357,uh:0.1389,yh:0.3967},L0f:{x:0,y:118,w:293,h:114,uw:0.357,uh:0.1389,yh:0.3967},S0:{x:295,y:118,w:121,h:114,uw:0.1474,uh:0.1389,yh:0.3967},S0f:{x:418,y:118,w:121,h:114,uw:0.1474,uh:0.1389,yh:0.3967},L0t:{x:541,y:118,w:293,h:114,uw:0.357,uh:0.1389,yh:0.3967},M0t:{x:836,y:118,w:293,h:114,uw:0.357,uh:0.1389,yh:0.3967},S0t:{x:0,y:234,w:293,h:114,uw:0.357,uh:0.1389,yh:0.3967},M0:{x:295,y:234,w:188,h:112,uw:0.229,uh:0.1365,yh:0.3979},M0f:{x:485,y:234,w:188,h:112,uw:0.229,uh:0.1365,yh:0.3979},M1:{x:675,y:234,w:188,h:112,uw:0.229,uh:0.1365,yh:0.3967},M1f:{x:865,y:234,w:188,h:112,uw:0.229,uh:0.1365,yh:0.3967},rive:{f:276.0,hz:45.78},depart:{f:193.2,hz:64.4}};/*FIN*/
   const REF = { H: 2.3, Z: 4.9, D: .61 }, YETI = { cols: 6, l: 300, h: 375, px: .5, py: .836, unites: 3 };
   const im = {}; let charge = null;
   const image = (cle, f) => new Promise(ok => { const i = new Image(); i.onload = () => { im[cle] = i; ok(); }; i.onerror = () => ok(); i.src = IMG + f; });
@@ -23,23 +23,21 @@ const Glace = (() => {
 
   /* ---------- État de la scène ---------- */
   let cv, cx, W = 0, H = 0, R = 1, sale = true, raf = 0, t0 = 0, T = 0, visible = true, N = 0, ouvert = false;
-  const G = { f: 400, yh: 130, TW: 4 };                                     // projection
-  const cam = { r: 0, but: 0, x: 0, h: 2.3, s: 0, sBut: 0, secousse: 0 };       // s = survol (0 = derrière le yéti, 1 = vue d'ensemble)
+  const G = { f: 400, yh: 130, TW: 5 }, HC = 2.55, Z0 = 3.2, DZ = 1.5;         // projection : hauteur de caméra, distance du yéti, écart entre deux rangées
+  const cam = { r: 0, but: 0, x: 0, s: 0, sBut: 0, secousse: 0 };       // s = survol (0 = derrière le yéti, 1 = vue d'ensemble)
   const yeti = { r: 0, x: 0, z: 0, img: 0, voile: 1, eau: null, souffle: 0 };
   let rangs = [], glacons = [], eclats = [], gouttes = [], ondes = [], neige = [], etoiles = [], choix = -1;
-  const Z0 = 3.4, DZ = 1.5;
   const zDe = r => { const a = Z0 + (r - cam.r) * DZ, b = 7.2 + (r - .8) * DZ; return a + (b - a) * cam.s; };
-  const hCam = () => 2.3 + 3.9 * cam.s, yHor = () => G.yh - H * .115 * cam.s;
+  const hCam = () => HC + 3.65 * cam.s, yHor = () => G.yh - H * .115 * cam.s;
   const P = (X, r, z = 0) => { const d = Math.max(.35, zDe(r)), k = G.f / d; return { x: W / 2 + (X - cam.x * (1 - cam.s)) * k, y: yHor() + (hCam() - z) * k, k, d }; };
 
   function geometrie() {
-    G.yh = Math.round(H * (H < 380 ? .33 : .315)); const z1 = Z0 + DZ; G.f = Math.min(W * .95 * z1 / 4, (H * .925 - G.yh) * Z0 / 2.3);
-    G.TW = Math.min(N <= 6 ? 4 : 4 + (N - 6) * .2, W * .965 * z1 / G.f);
+    G.yh = Math.round(H * (H < 380 ? .33 : .315)); const z1 = Z0 + DZ; G.f = Math.min(W * .95 * z1 / 3.9, (H * .925 - G.yh) * Z0 / HC); G.TW = Math.min(5.2, W * .95 * z1 / G.f);
   }
-  const largeurDalle = () => N === 2 ? 1.55 : (G.TW - jeuEntre() * (N - 1)) / N, jeuEntre = () => N === 2 ? .3 : N <= 4 ? .12 : N <= 6 ? .07 : .045;
+  const largeurDalle = () => N === 2 ? (G.TW - .4) / 2 * .92 : (G.TW - jeuEntre() * (N - 1)) / N, jeuEntre = () => N === 2 ? .4 : N <= 4 ? .12 : N <= 6 ? .07 : .045;
   const xDalle = i => (i - (N - 1) / 2) * (largeurDalle() + jeuEntre());
-  const echYeti = () => .52 * (N <= 4 ? 1 : N <= 6 ? .88 : N <= 8 ? .74 : .66);
-  const typeDalle = () => { const w = largeurDalle(); return w > 1.02 ? 'L' : w > .55 ? 'M' : 'S'; };
+  const echYeti = () => .425 * (N <= 4 ? 1 : N <= 6 ? .88 : N <= 8 ? .74 : .66);
+  const typeDalle = () => { const w = largeurDalle(); return w > 1.08 ? 'L' : w > .57 ? 'M' : 'S'; };
   const BASE = { L: 1.30, M: .76, S: .42 };
 
   function plateau(n) {
@@ -60,21 +58,21 @@ const Glace = (() => {
   const flocon = p => { const d = Math.pow(Math.random(), 1.7); return { x: Math.random() * (W + 80) - 40, y: p ? Math.random() * H : -10, d, l: .5 + d * 1.9, v: 16 + d * 74, ph: Math.random() * 6.3 }; };
 
   /* ---------- Ciel : aurore en rideaux, colonne par colonne, sur une petite toile qu'on agrandit (douce et légère) ---------- */
-  const ciel = document.createElement('canvas'); let cc = null, bandes = null; const CL = 240, CH = 120;
+  const CL = 240, CH = 120, ciel = document.createElement('canvas'), eau = document.createElement('canvas'), eau2 = document.createElement('canvas'); eau.width = eau2.width = CL; eau.height = eau2.height = CH; let cc = null, bandes = null;
   function rubans() {
     return [['rgba(120,255,246,0)', 'rgba(96,238,236,.95)', 'rgba(44,170,214,.55)', 'rgba(96,74,214,.30)', 'rgba(120,50,190,0)'], ['rgba(110,226,255,0)', 'rgba(74,196,244,.85)', 'rgba(66,110,232,.5)', 'rgba(140,64,214,.30)', 'rgba(170,50,190,0)'], ['rgba(190,150,255,0)', 'rgba(140,110,250,.7)', 'rgba(150,70,226,.42)', 'rgba(190,60,190,.2)', 'rgba(190,60,170,0)']].map(c => {
       const b = document.createElement('canvas'); b.width = 1; b.height = 96; const x = b.getContext('2d'), g = x.createLinearGradient(0, 96, 0, 0); [0, .10, .36, .68, 1].forEach((p, i) => g.addColorStop(p, c[i])); x.fillStyle = g; x.fillRect(0, 0, 1, 96); return b;
     });
   }
-  const RID = [[.30, .13, 2.3, .11, .62, 1, 0], [.52, .12, 1.6, -.075, .56, .85, 1], [.74, .10, 3.1, .055, .44, .55, 2]]; // [hauteur, ampleur, fréquence, vitesse, taille, force, couleur]
+  const RID = [[.42, .13, 2.3, .11, .74, 1.15, 0], [.62, .12, 1.6, -.075, .66, .95, 1], [.80, .10, 3.1, .055, .50, .62, 2]]; // [hauteur, ampleur, fréquence, vitesse, taille, force, couleur]
   function peintCiel() {
     if (!ciel.width) { ciel.width = CL; ciel.height = CH; cc = ciel.getContext('2d'); }
     bandes = bandes || rubans(); const c = cc; c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; const g = c.createLinearGradient(0, 0, 0, CH); g.addColorStop(0, '#04060f'); g.addColorStop(.55, '#081327'); g.addColorStop(1, '#10304a'); c.fillStyle = g; c.fillRect(0, 0, CL, CH);
-    c.globalCompositeOperation = 'lighter'; const n = 120, l = CL / n, t = T;
+    c.globalCompositeOperation = 'lighter'; const n = CL, l = 1, t = T;
     for (const [b, am, fq, vi, ta, fo, co] of RID) for (let i = 0; i < n; i++) {
       const u = i / n, a = u * 6.28 * fq * .5 + t * vi * 2 + co * 2.1, y = b + am * Math.sin(a) + am * .45 * Math.sin(a * 2.3 + t * vi * 3.1 + co);
-      const ray = .5 + .5 * Math.sin(u * 61 + 4 * Math.sin(u * 13 + t * .22 + co) + t * .7) * Math.sin(u * 23 - t * .31 + co * 3), env = Math.pow(Math.max(0, Math.sin(u * 3.0 + .15 + .5 * Math.sin(t * .05 + co * 2))), .7) * (.62 + .38 * Math.sin(u * 5.3 + t * .16 + co * 4)), I = fo * env * (.30 + .70 * ray);
-      if (I < .02) continue; const h = CH * ta * (.62 + .5 * ray); c.globalAlpha = Math.min(1, I); c.drawImage(bandes[co], 0, 0, 1, 96, i * l - .5, CH * (1 - b * .62) - (y - b) * CH * .8 - h + 20, l + 1.2, h);
+      const ray = .5 + .30 * Math.sin(u * 27 + 5 * Math.sin(u * 7 + t * .22 + co) + t * .5) + .20 * Math.sin(u * 74 + 9 * Math.sin(u * 11 - t * .17 + co * 2) - t * .4), env = Math.pow(Math.max(0, Math.sin(u * 3.0 + .15 + .5 * Math.sin(t * .05 + co * 2))), .7) * (.62 + .38 * Math.sin(u * 5.3 + t * .16 + co * 4)), I = fo * env * (.42 + .58 * ray);
+      if (I < .02) continue; const h = CH * ta * (.62 + .5 * ray); c.globalAlpha = Math.min(1, I * .66); c.drawImage(bandes[co], 0, 0, 1, 96, i * l - .8, CH * (1 - b * .62) - (y - b) * CH * .8 - h + 20, 2.6, h);
     }
     c.globalAlpha = 1;
   }
@@ -85,14 +83,11 @@ const Glace = (() => {
     const c = cx, y0 = yHor(), hc = H * .47; if (ciel.width === 0 || !calme() && (T * 30 | 0) !== fond.n) { fond.n = T * 30 | 0; peintCiel(); }
     c.fillStyle = '#04060f'; c.fillRect(0, 0, W, H); c.imageSmoothingEnabled = true; c.drawImage(ciel, 0, y0 - hc, W, hc);
     c.fillStyle = '#e8f4ff'; for (const [x, y, r, p] of etoiles) { c.globalAlpha = (.25 + .45 * Math.abs(Math.sin(T * .6 + p))) * (1 - y) * .9; c.fillRect(x, y0 - hc + y * hc * .8, r, r); } c.globalAlpha = 1;
-    // l'eau : le ciel et les montagnes à l'envers, par tranches qui ondulent
-    const M = im.monts, ml = Math.max(W * 1.12, 640), mh = M ? ml * M.height / M.width : 0, mx = (W - ml) / 2 - PAR(), he = H - y0, n = 34, br = !calme();
-    for (let i = 0; i < n; i++) {
-      const a = Math.pow(i / n, 1.25), b = Math.pow((i + 1) / n, 1.25), y = y0 + a * he, h = (b - a) * he + 1, dx = br ? Math.sin(T * 1.1 + i * 1.7) * (1 + a * 9) + Math.sin(T * .6 + i * .63) * a * 6 : Math.sin(i * 1.7) * (1 + a * 7);
-      const sy = CH * (1 - Math.min(.98, a * 1.12)), sh = Math.max(1, CH * (b - a) * 1.12); c.globalAlpha = .82 - a * .30; c.drawImage(ciel, 0, Math.max(0, sy - sh), CL, sh, dx - 14, y, W + 28, h);
-      if (M && a * he < mh * .9) { const s0 = M.height * (1 - Math.min(1, a * he / (mh * .86))), sh2 = Math.min(s0, M.height * h / (mh * .86)); if (sh2 > .5) { c.globalAlpha = .75; c.save(); c.translate(0, y + h); c.scale(1, -1); c.drawImage(M, 0, s0 - sh2, M.width, sh2, mx + dx * .5, 0, ml, h); c.restore(); } }
-    }
-    c.globalAlpha = 1; let g = c.createLinearGradient(0, y0, 0, H); g.addColorStop(0, 'rgba(6,16,30,.10)'); g.addColorStop(.35, 'rgba(3,9,18,.52)'); g.addColorStop(1, 'rgba(1,4,9,.86)'); c.fillStyle = g; c.fillRect(0, y0, W, he);
+    // l'eau : le ciel et les montagnes à l'envers, ligne par ligne sur une petite toile, avec une ondulation
+    const M = im.monts, ml = Math.max(W * 1.14, 470), mh = M ? Math.min(ml * M.height / M.width, H * .205) : 0, mx = (W - ml) / 2 - PAR(), he = H - y0, br = !calme(), q = eau.getContext('2d', { alpha: false });
+    if (br || !fond.eau) { fond.eau = !!M; const s = eau2.getContext('2d', { alpha: false }), kx = CL / W, ky = CH / hc; s.drawImage(ciel, 0, 0); if (M) s.drawImage(M, mx * kx, CH - mh * .965 * ky, ml * kx, mh * ky);
+      for (let j = 0; j < CH; j++) { const a = j / CH, on = Math.sin(T * 1.3 + j * .62) * (.5 + a * 3.4) + Math.sin(T * .7 + j * .21) * a * 3, sy = CH - 1 - Math.min(CH - 1, a * CH * 1.06 + (br ? Math.sin(T * 1.7 + j * .9) * a * 2.4 : 0)); q.drawImage(eau2, 0, Math.max(0, sy), CL, 1, on - 5, j, CL + 10, 1); } }
+    c.globalAlpha = .78; c.drawImage(eau, 0, y0, W, he); c.globalAlpha = 1; let g = c.createLinearGradient(0, y0, 0, H); g.addColorStop(0, 'rgba(6,16,30,.12)'); g.addColorStop(.35, 'rgba(3,9,18,.46)'); g.addColorStop(1, 'rgba(1,4,9,.84)'); c.fillStyle = g; c.fillRect(0, y0, W, he);
     if (M) c.drawImage(M, mx, y0 - mh * .965, ml, mh);
     g = c.createLinearGradient(0, y0 - H * .08, 0, y0 + H * .10); g.addColorStop(0, 'rgba(120,190,220,0)'); g.addColorStop(.5, 'rgba(120,196,224,.17)'); g.addColorStop(1, 'rgba(120,190,220,0)'); c.fillStyle = g; c.fillRect(0, y0 - H * .08, W, H * .18); // brume
   }
@@ -153,7 +148,7 @@ const Glace = (() => {
     for (let r = PAS; r >= 1; r--) { floes(r + .5); rangee(r); if (ry === r && yeti.r <= 8.55 && yeti.eau === null) dessineYeti(); if (yeti.eau !== null && Math.round(yeti.r) === r) dessineYeti(); }
     floes(-9); if (cam.s < .98 || true) rive('depart', 0, 1); if (yeti.r < .88) dessineYeti();
     effets(dt);
-    const v = c.createLinearGradient(0, 0, 0, H * .3); v.addColorStop(0, 'rgba(2,6,14,.62)'); v.addColorStop(1, 'rgba(2,6,14,0)'); c.fillStyle = v; c.fillRect(0, 0, W, H * .3);
+    const v = c.createLinearGradient(0, 0, 0, H * .3); v.addColorStop(0, 'rgba(2,6,14,.44)'); v.addColorStop(1, 'rgba(2,6,14,0)'); c.fillStyle = v; c.fillRect(0, 0, W, H * .3);
   }
 
   /* ---------- Boucle ---------- */
