@@ -141,7 +141,7 @@
 /* Salle privée : drap anthracite, cuir sang-de-bœuf, cuivre. Table, cartes, jetons et boutons : table-cartes.css */
 html[data-monde="bj"] { background: #0a0708; } html[data-monde="bj"] #ciel > svg { display: none; }
 #bj-screen .bj-scene { margin: -2px -12px 0; border-radius: 0; background: #090708; -webkit-mask: linear-gradient(180deg, transparent, #000 14px, #000 calc(100% - 26px), transparent); mask: linear-gradient(180deg, transparent, #000 14px, #000 calc(100% - 26px), transparent); }
-#bj-screen .bj-table { width: 100%; height: clamp(372px, calc(100svh - 396px), 125vw); }
+#bj-screen .bj-table { width: 100%; height: clamp(372px, calc(100svh - 402px), 125vw); }
 #bj-screen { --tc-res: 37%; }
 #bj-screen .tc-histo span.g { background: linear-gradient(180deg, #ffe0c4, #dd9f72); }
 @media (min-width: 1000px) {

@@ -10,7 +10,7 @@
                       bt-assurance {oui} · bt-agir {action, d}        envoyé : bt-etat (état complet + « geste » à animer)
    ===================================================================================== */
 const BJ = require('../blackjack');
-const SIEGES = 7, PAQUETS = 6, COUPE = 78, AU_CENTRE = [3, 2, 4, 1, 5, 0, 6]; // sièges proposés du centre vers les bords
+const SIEGES = 7, PAQUETS = 6, COUPE = 78, PROPOSES = [3, 1, 5, 2, 4, 0, 6]; // sièges proposés : le centre d'abord, puis en laissant de la place entre les joueurs
 const RYTHME = Number(process.env.BT_RYTHME) || 1; // tests seulement : 0.02 = cinquante fois plus vite
 const T = { mises: 12000, tousPrets: 1600, seul: 350, assurance: 8000, decision: 15000, absent: 900, coupe: 4000, regarde: 1250, pose: 950, paie: 4300 };
 const LEURRE = [{ r: 9, s: 0 }, { r: 9, s: 0 }]; // faux croupier à 20 : la main d'un joueur se termine sans que le vrai croupier ne joue
@@ -134,7 +134,7 @@ module.exports = ctx => {
     }
 
     /* ---------- s'asseoir, partir ---------- */
-    function assied(t, p, i) { if (i === undefined) i = AU_CENTRE.find(k => !t.sieges[k]); if (i === undefined || t.sieges[i]) return false; t.sieges[i] = { p, mise: 0, r: null, res: null, ligne: null, absent: 0 }; chez.set(p, t); return true; }
+    function assied(t, p, i) { if (i === undefined) i = PROPOSES.find(k => !t.sieges[k]); if (i === undefined || t.sieges[i]) return false; t.sieges[i] = { p, mise: 0, r: null, res: null, ligne: null, absent: 0 }; chez.set(p, t); return true; }
     const rend = s => { if (s.mise > 0 && !s.r) { s.p.balance += s.mise; s.mise = 0; } };
     function sort(t, p) { // il ferme l'écran : sans main en cours il rend ses sièges, sinon ses mains restent toutes seules
         t.presents.delete(p); places(t, p).forEach(([s, i]) => { if (s.r) s.parti = true; else { rend(s); t.sieges[i] = null; } });

@@ -18,7 +18,7 @@
               fond: '/img/ba/table-v.webp',          // sans fond : feutre du kit teinté par --f1 / --f2
               devant: [{ img: '/img/ba/sabot-v.webp', x: 62, y: 3, l: 30 }],   // images posées DEVANT les cartes (sabot…) en % de l'image
               carte: .5, jeton: .26,                 // largeur d'une carte, diamètre d'un jeton (unités)
-              sabot: [1.1, 1.2, 210],                // sortie du sabot : x, y, direction de sortie (0 = vers le fond, 90 = droite, 180 = vers nous)
+              sabot: [1.1, 1.2, 210],                // départ des cartes, bien caché sous l'image du sabot : x, y, direction de sortie (0 = vers le fond, 90 = droite, 180 = vers nous)
               defausse: [-1.2, 1.2], banque: [0, 1.4],
               zones: { joueur: { x: 0, y: -.8 }, banque: { x: 0, y: .6, pas: [.5, 0] } },   // ou zones: nom => ({…}) si ça bouge
               mises: { joueur: { x: .7, y: -.8 } } } }   // emplacements de jetons ; ou une fonction
@@ -117,8 +117,8 @@ const TableCartes = (() => {
     function joue(k, f, duree, delai = 0, N = 26) {
       const A = [], B = [], C = [], D = [], w = V.carte * u;
       for (let i = 0; i <= N; i++) {
-        const q = f(i / N), h = q.z / w, off = i / N, op = q.op === undefined ? 1 : q.op, c = Math.abs(Math.cos((q.ry || 0) * RAD));
-        A.push({ offset: off, transform: tr(q.x, q.y, q.z, q.a, q.t), opacity: op });
+        const q = f(i / N), h = q.z / w, off = i / N, c = Math.abs(Math.cos((q.ry || 0) * RAD));
+        A.push(Object.assign({ offset: off, transform: tr(q.x, q.y, q.z, q.a, q.t) }, q.op === undefined ? null : { opacity: q.op })); // opacité seulement si besoin : elle aplatit la 3D
         B.push({ offset: off, transform: `rotateX(${(q.rx || 0).toFixed(2)}deg) rotateY(${(q.ry || 0).toFixed(2)}deg)` });
         C.push({ offset: off, transform: `translate3d(${(h * w * .10).toFixed(1)}px,${(h * w * .34).toFixed(1)}px,${(-q.z + .4).toFixed(1)}px) scale(${(mele(.16, 1, c) + h * .22).toFixed(3)},${(1 + h * .16).toFixed(3)})`, opacity: (.85 / (1 + h * 2.6)).toFixed(3) });
         D.push({ offset: off, opacity: q.ry === undefined ? 0 : (Math.exp(-Math.pow(((q.ry > 90 ? 180 - q.ry : q.ry) - 34) / 20, 2)) * .75).toFixed(3) });
@@ -144,17 +144,17 @@ const TableCartes = (() => {
         k.p = but; pose(k, but);
         if (vite) { if (presse || document.hidden) return; k.el.animate([{ transform: tr(mele(but.x, S0.x, .35), mele(but.y, S0.y, .35), but.z, but.a, but.t), opacity: 0 }, { transform: tr(but.x, but.y, but.z, but.a, but.t), opacity: 1 }], { duration: duree, delay: delai, fill: 'backwards', easing: 'ease-out' }); son('carte_glisse', { delai: delai / 1000, v: .7 }); return; }
         if (tourne) k.v.classList.add('tc-dessous'); glace(k); k.el.classList.add('tc-vole');
-        const cx = S0.x + S0.dx * w * 1.9, cy = S0.y + S0.dy * w * 1.9, wp = w * u * but.t; let a0 = S0.a - 180; while (a0 - but.a > 90) a0 -= 180; while (a0 - but.a < -90) a0 += 180;
+        const cx = S0.x + S0.dx * w * 2.5, cy = S0.y + S0.dy * w * 2.5, wp = w * u * but.t; let a0 = S0.a - 180; while (a0 - but.a > 90) a0 -= 180; while (a0 - but.a < -90) a0 += 180;
         const spin = (n % 2 ? 1 : -1) * (5 + Math.random() * 7);
         joue(k, q => {
           const e = 1 - Math.pow(1 - q, 2.35), e1 = 1 - e, x = e1 * e1 * S0.x + 2 * e1 * e * cx + e * e * but.x, y = e1 * e1 * S0.y + 2 * e1 * e * cy + e * e * but.y;
           const r = tourne ? doux((q - .36) / .50) : 1, ry = tourne ? 180 * (1 - r) : 180, leve = tourne ? Math.sin(ry * RAD) * wp * .56 : 0;
-          return { x, y, z: mele(2.5, but.z, doux((q - .8) / .2)) + leve, a: mele(a0, but.a, e) + spin * Math.sin(e * Math.PI), t: but.t, ry, rx: tourne ? -7 * Math.sin(ry * RAD) : 0, op: q < .001 ? 0 : 1 };
-        }, duree, delai);
+          return { x, y, z: mele(2.5, but.z, doux((q - .8) / .2)) + leve, a: mele(a0, but.a, e) + spin * Math.sin(e * Math.PI), t: but.t, ry, rx: tourne ? -7 * Math.sin(ry * RAD) : 0};
+        }, duree, delai); if (delai) { k.el.style.visibility = 'hidden'; setTimeout(() => { k.el.style.visibility = ''; }, delai + 8); }
         const d = delai / 1000, px = pan(but.x); son('carte_glisse', { delai: d + .01, pan: pan(S0.x), v: .8 }); if (tourne) son('carte_retourne', { delai: d + duree * .00052, pan: px, v: .55 }); son('carte_pose', { delai: d + duree * .00082, pan: px, v: tourne ? .55 : .4 });
-        setTimeout(() => { k.ouverte = tourne; if (tourne) k.v.classList.remove('tc-dessous'); allege(k); if (c.quand) c.quand(); }, delai + duree);
+        setTimeout(() => { k.ouverte = tourne; if (tourne) k.v.classList.remove('tc-dessous'); allege(k); if (c.quand) c.quand(); }, delai + duree + 24);
       });
-      await attends(t + (vite ? 0 : 30));
+      await attends(t + (vite ? 0 : 40));
     }
     async function revele(nom, i, r, c, opt = {}) {
       const k = main(nom)[i]; if (!k || k.ouverte) return; const vite = calme();

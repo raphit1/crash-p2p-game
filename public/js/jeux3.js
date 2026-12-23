@@ -457,8 +457,8 @@ function bjInit() {
   if (!S.bjInited) {
     S.bjInited = true;
     bjT = TableCartes.cree(bjQ('.bj-table'), { dos: 'bordeaux', zones: bjZone, mises: bjLieu, vues: {
-      v: { cadrageY: .5, ratio: 1.25, elevation: 62, focale: 60, cadre: 3, fond: '/img/bj/table-v.webp', devant: [{ img: '/img/bj/sabot-v.webp', x: /*SV*/0, y: 0, l: 0/*SV*/ }], carte: .56, jeton: .29, sabot: [1.02, 1.66, 208], defausse: [-1.24, 1.86, -14], banque: [0, 2.08] },
-      h: { ratio: .70, elevation: 55, focale: 60, cadre: 4.6, fond: '/img/bj/table-h.webp', devant: [{ img: '/img/bj/sabot-h.webp', x: /*SH*/0, y: 0, l: 0/*SH*/ }], carte: .62, jeton: .31, sabot: [1.42, 1.50, 220], defausse: [-1.70, 1.68, -18], banque: [0, 1.75] } } });
+      v: { cadrageY: .5, ratio: 1.25, elevation: 62, focale: 60, cadre: 3, fond: '/img/bj/table-v.webp', devant: [{ img: '/img/bj/sabot-v.webp', x: /*SV*/0, y: 0, l: 0/*SV*/ }], carte: .56, jeton: .29, sabot: [1.22, 2.04, 208], defausse: [-1.24, 1.86, -14], banque: [0, 2.08] },
+      h: { ratio: .70, elevation: 55, focale: 60, cadre: 4.6, fond: '/img/bj/table-h.webp', devant: [{ img: '/img/bj/sabot-h.webp', x: /*SH*/0, y: 0, l: 0/*SH*/ }], carte: .62, jeton: .31, sabot: [1.71, 1.85, 220], defausse: [-1.70, 1.68, -18], banque: [0, 1.75] } } });
     bjM = Kit.mise(bjQ('.bj-mise'), { id: 'bjBetAmount', defaut: 50, etiquette: 'Ta mise', onChange: () => bjCommandes(bjVu) });
     TableCartes.rapide(bjQ('.tc-rapide'), bjM);
     bjQ('.tc-cmd').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) ({ donne: bjDeal, tirer: bjHit, rester: bjStand, doubler: bjDouble, separer: bjSplit, assure: () => bjInsurance(true), non: () => bjInsurance(false) })[b.dataset.act](); });

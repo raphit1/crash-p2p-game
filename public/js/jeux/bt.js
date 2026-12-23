@@ -8,10 +8,10 @@
   const ellipse = (cx, cy, rx, ry, l) => l.map(a => [cx + rx * Math.sin(a * D2R), cy - ry * Math.cos(a * D2R)]);
   /* Mêmes nombres que studio/cartes/plans.py (btv, bth). main = place des cartes, pas = où va le total (en largeurs de carte). */
   const PLAN = {
-    v: { cercles: ellipse(0, .92, 1.27, 2.07, [-84, -57.5, -29, 0, 29, 57.5, 84]), r: .165, mains: [[-.77, .88], [-.68, .16], [-.55, -.38], [0, -.60], [.55, -.38], [.68, .16], [.77, .88]],
-      totaux: [[-1.02, .28], [-1.0, .30], [-.98, -.42], [0, .96], [.98, -.42], [1.0, .30], [1.02, .28]], angles: [10, 8, 4, 0, -4, -8, -10], croupier: { x: 0, y: 1.44, taille: 1.16, pas: [.52, 0], serre: 4, total: [-1.42, 0] }, plaque: 40 },
+    v: { cercles: ellipse(0, .92, 1.27, 2.07, [-84, -57.5, -29, 0, 29, 57.5, 84]), r: .165, mains: [[-.77, .90], [-.68, .20], [-.60, -.34], [0, -.60], [.60, -.34], [.68, .20], [.77, .90]],
+      totaux: [[-1.02, .28], [1.0, .1], [0, -.84], [0, .96], [0, -.84], [-1.0, .1], [1.02, .28]], angles: [10, 8, 4, 0, -4, -8, -10], croupier: { x: 0, y: 1.44, taille: 1.16, pas: [.52, 0], serre: 4, total: [-1.42, 0] }, plaque: 40 },
     h: { cercles: ellipse(0, 1.10, 2.22, 2.38, [-80, -54, -27, 0, 27, 54, 80]), r: .185, mains: [[-1.50, .96], [-1.40, .22], [-.86, -.36], [0, -.62], [.86, -.36], [1.40, .22], [1.50, .96]],
-      totaux: [[-1.02, .1], [-1.02, .2], [-1.0, -.3], [0, .92], [1.0, -.3], [1.02, .2], [1.02, .1]], angles: [12, 9, 5, 0, -5, -9, -12], croupier: { x: 0, y: 1.42, taille: 1.14, pas: [.52, 0], serre: 4, total: [-1.42, 0] }, plaque: 50 }
+      totaux: [[-1.02, .1], [1.02, .1], [-1.0, -.3], [0, .92], [1.0, -.3], [-1.02, .1], [1.02, .1]], angles: [12, 9, 5, 0, -5, -9, -12], croupier: { x: 0, y: 1.42, taille: 1.14, pas: [.52, 0], serre: 4, total: [-1.42, 0] }, plaque: 50 }
   };
   const NOM = { blackjack: 'Blackjack', win: 'Gagné', push: 'Égalité', lose: 'Perdu', bust: 'Sauté' }, GESTE = { tire: 'Tire', reste: 'Reste', double: 'Double', separe: 'Sépare' };
   let T = null, vu = null, el = null, mise = null, auto = false, derniere = {}, plaques = [], enFile = 0, ouvertFois = 0, tic = 0, envoye = 0, solde = 0;
@@ -26,7 +26,7 @@
     const P = PLAN[vue]; if (nom === 'c') return P.croupier; const [i, m] = nom.slice(1).split('.').map(Number), n = nbMains(i), g = large(i), [x, y] = P.mains[i], c = P.cercles[i], k = (g - 1) * .30;
     const X = x + (x - c[0]) * k, Y = y + (y - c[1]) * k; if (n === 1) return { x: X, y: Y, angle: P.angles[i], taille: g, pas: [.34, .02], serre: 3, eventail: 2, total: P.totaux[i] };
     const t = n > 2 ? .74 : .84, pasY = n > 2 ? .235 : .34; // mains séparées : l'une au-dessus de l'autre, la première au plus près du joueur
-    return { x: X, y: Y - .06 + (n - 1 - m) * pasY, angle: P.angles[i], taille: t, pas: [.36, 0], serre: 3, eventail: 1, niveau: 1 + m * 1.6, total: i === 3 ? [.98, .12] : [P.totaux[i][0] * 1.08, .12] };
+    return { x: X, y: Y - .06 + (n - 1 - m) * pasY, angle: P.angles[i], taille: t, pas: [.36, 0], serre: 3, eventail: 1, niveau: 1 + m * 1.6, total: [(i === 3 || i < 3 ? 1 : -1) * 1.02, .12] };
   }
   function lieux(nom, vue) { const P = PLAN[vue], [i, m] = nom.slice(1).split('.').map(Number), n = nbMains(i), c = P.cercles[i], l = P.r * 1.5; return { x: c[0] + (n > 1 ? ((n - 1 - m) - (n - 1) / 2) * l * -1 : 0), y: c[1], rayon: P.r, depart: [c[0] * 1.12, c[1] - .55], cote: c[0] > .1 ? -1 : 1 }; }
 
@@ -183,8 +183,8 @@
     init(e) {
       el = e; const devant = (n, x, y, l) => [{ img: `${IMG}sabot-${n}.webp`, x, y, l }];
       T = TableCartes.cree(q('.bt-table'), { dos: 'bordeaux', montants: false, zones, mises: lieux, bascule: 1.05, vues: {
-        v: { cadrageY: .46, ratio: 1.32, elevation: 62, focale: 60, cadre: 3.4, fond: IMG + 'table-v.webp', devant: devant('v', /*SV*/0, 0, 0/*SV*/), carte: .40, jeton: .25, sabot: [1.12, 1.90, 208], defausse: [-1.34, 2.10, -14], banque: [0, 2.35] },
-        h: { ratio: .66, elevation: 55, focale: 60, cadre: 5.6, fond: IMG + 'table-h.webp', devant: devant('h', /*SH*/0, 0, 0/*SH*/), carte: .50, jeton: .29, sabot: [1.76, 1.76, 220], defausse: [-2.08, 1.92, -18], banque: [0, 2.05] } } });
+        v: { cadrageY: .46, ratio: 1.32, elevation: 62, focale: 60, cadre: 3.4, fond: IMG + 'table-v.webp', devant: devant('v', /*SV*/70.670, 0.000, 29.330/*SV*/), carte: .40, jeton: .25, sabot: [1.29, 2.22, 208], defausse: [-1.34, 2.10, -14], banque: [0, 2.35] },
+        h: { ratio: .66, elevation: 55, focale: 60, cadre: 5.6, fond: IMG + 'table-h.webp', devant: devant('h', /*SH*/0, 0, 0/*SH*/), carte: .50, jeton: .29, sabot: [2.02, 2.07, 220], defausse: [-2.08, 1.92, -18], banque: [0, 2.05] } } });
       mise = Kit.mise(q('.bt-mise'), { id: 'btMise', defaut: 50, etiquette: 'Ta mise', onChange: () => { if (vu) { derniere = {}; commandes(vu); } } });
       TableCartes.rapide(q('.tc-rapide'), mise);
       plaquesInit(); q('.tc-cmd').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b && !b.disabled && b.dataset.act) agit(b.dataset.act); });
