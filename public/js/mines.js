@@ -11,13 +11,13 @@ const mnMult = (m, k) => { let x = .985; for (let i = 0; i < k; i++) x *= (25 - 
 const mnFmt = x => '×' + (x >= 1000 ? Math.round(x).toLocaleString('fr-FR') : x.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 
 const MnScene = (() => {
-  const V = (document.currentScript.src.split('?')[1] || '').replace(/^/, '?'), IMG = '/img/mn/', EL = 66 * Math.PI / 180, SY = Math.sin(EL), CZ = Math.cos(EL);
+  const IMG = '/img/mn/', EL = 66 * Math.PI / 180, SY = Math.sin(EL), CZ = Math.cos(EL);
   const BORD = .18, LC = 5 + 2 * BORD, HC = 5 * SY + 2 * BORD + .06; // plateau en « cases » (1 case = 1 de large, SY de haut à l'écran)
   const IMAGES = 13, FW = 1.06, FH = 1.42, FB = .57; // image d'une dalle : largeur, hauteur, et place du centre de la case depuis le bas
   const TEINTES = [[.62, .34, 1], [.30, .66, 1], [.86, .96, 1], [.16, 1, .62]], CHAUD = [1, .62, .26], ROUGE = [1, .16, .05]; // améthyste, saphir, diamant, émeraude
   const NOMS = ['plateau', 'dalles', 'fosses', 'lumiere', 'lueur', 'boum', 'eclats'], R = {}, T = {};
   let promesse = null;
-  const charge = () => promesse || (promesse = Promise.all(NOMS.map(n => new Promise((ok, ko) => { const i = new Image(); i.onload = () => { R[n] = i; ok(); }; i.onerror = ko; i.src = IMG + n + '.webp' + V; }))).then(() => {
+  const charge = () => promesse || (promesse = Promise.all(NOMS.map(n => new Promise((ok, ko) => { const i = new Image(); i.onload = () => { R[n] = i; ok(); }; i.onerror = ko; i.src = IMG + n + '.webp'; }))).then(() => {
     const teinte = (im, c) => { const k = document.createElement('canvas'); k.width = im.width; k.height = im.height; const g = k.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${c.map(v => Math.round(v * 255)).join(',')})`; g.fillRect(0, 0, k.width, k.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0); return k; };
     T.gemmes = TEINTES.map(c => teinte(R.lumiere, c)); T.mine = teinte(R.lumiere, ROUGE); T.feu = teinte(R.lumiere, [1, .6, .25]); T.chaud = teinte(R.lueur, CHAUD); T.rouge = teinte(R.lueur, ROUGE); T.braise = teinte(R.eclats, [1, .45, .12]);
   }).catch(e => { promesse = null; throw e; }));
