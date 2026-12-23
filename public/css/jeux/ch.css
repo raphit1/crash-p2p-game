@@ -1,0 +1,97 @@
+/* =====================================================================
+   COURSE DE CHEVAUX — hippodrome au crépuscule : pelouse sombre, lisse blanche, lumière crème des projecteurs
+   ===================================================================== */
+html[data-monde="ch"] { --ac: 255 214 150; --ac1: 246 236 216; --m1: 30 44 58; --m2: 9 16 20; --on-ac: #2a1a05; --f1: #2c5a3a; --f2: #0d2417; }
+
+html[data-monde="ch"] #ciel { background: linear-gradient(180deg, #131b2e 0%, #232338 30%, #2c2630 52%, #13201f 78%, #0a1412 100%); } html[data-monde="ch"] #ciel > svg { opacity: 0; }
+
+/* ---------- La piste ---------- */
+.ch-scene { height: clamp(210px, 34vh, 300px); background: #141a26; touch-action: manipulation; user-select: none; -webkit-user-select: none; box-shadow: 0 30px 60px -28px rgb(0 0 0 / .85), 0 0 0 1px rgb(255 255 255 / .09); transition: height .7s var(--glisse); }
+.ch-scene[data-plan="course"], .ch-scene[data-plan="resultat"] { height: clamp(250px, 43vh, 390px); }
+.ch-piste { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .8s; } .ch-scene.prete .ch-piste { opacity: 1; }
+.ch-voile { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgb(6 9 16 / .62) 0, rgb(6 9 16 / 0) 34%, rgb(6 9 16 / 0) 74%, rgb(4 8 8 / .62) 100%), radial-gradient(120% 95% at 50% 46%, transparent 58%, rgb(4 6 10 / .55) 100%); }
+.ch-scene::after { content: ""; position: absolute; inset: 0; background: #070b10; opacity: 0; pointer-events: none; } .ch-scene.coupe::after { animation: chCoupe .8s ease-out; } @keyframes chCoupe { 0%, 25% { opacity: 1; } 100% { opacity: 0; } }
+.ch-haut { position: absolute; left: 14px; right: 14px; top: 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; pointer-events: none; }
+.ch-etat b { display: block; font: 650 19px/1.15 var(--cz-display); color: #fff; text-shadow: 0 1px 10px rgb(0 0 0 / .6); } .ch-etat span { display: block; margin-top: 3px; font: 500 13px/1.3 var(--cz-font); color: rgb(var(--ac1) / .82); text-shadow: 0 1px 6px rgb(0 0 0 / .7); }
+.ch-chrono { position: relative; flex: none; min-width: 58px; padding: 7px 11px 10px; border-radius: 14px; background: rgb(6 11 14 / .62); color: #fff; text-align: center; overflow: hidden; transition: opacity .3s, transform .4s var(--glisse); }
+.ch-chrono b { font: 400 25px/1 Anton, var(--cz-num); font-variant-numeric: tabular-nums; } .ch-chrono small { margin-left: 2px; font: 600 12px/1 var(--cz-font); opacity: .7; }
+.ch-chrono i { position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; background: rgb(var(--ac)); transform-origin: 0 50%; } .ch-scene.presse .ch-chrono b { color: #ffb08a; } .ch-scene.presse .ch-chrono i { background: #ff8a5c; }
+.ch-scene:not([data-plan="paris"]) .ch-chrono { opacity: 0; transform: translateY(-8px); }
+
+/* parcours et classement en direct, au pied de l'image */
+.ch-bas { position: absolute; left: 14px; right: 14px; bottom: 12px; pointer-events: none; transition: opacity .4s; } .ch-scene:not([data-plan="course"]) .ch-bas { opacity: 0; }
+.ch-parcours { position: relative; height: 3px; margin: 0 4px 9px; border-radius: 3px; background: rgb(255 255 255 / .22); } .ch-bout { position: absolute; right: -1px; top: -4px; width: 2px; height: 11px; border-radius: 2px; background: #fff; }
+.ch-pt { position: absolute; top: -3px; width: 9px; height: 9px; margin-left: -4.500px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1.500px rgb(255 255 255 / .85); }
+.ch-rang { position: relative; height: 28px; } .ch-rang > span { position: absolute; left: 0; top: 0; width: 16.660%; display: flex; justify-content: center; transition: transform .38s var(--glisse); }
+.ch-no { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 8px; background: var(--c); font: 400 14px/1 Anton, var(--cz-num); font-style: normal; box-shadow: 0 0 0 1.500px rgb(255 255 255 / .8), 0 3px 8px rgb(0 0 0 / .5); }
+.ch-rang .mien .ch-no { box-shadow: 0 0 0 2px #fff, 0 0 0 4.500px rgb(var(--ac)), 0 3px 10px rgb(0 0 0 / .6); }
+
+/* étiquettes au-dessus des chevaux */
+.ch-tetes { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } .ch-tete { position: absolute; left: 0; top: 0; width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 0; will-change: transform; }
+.ch-tete > span { display: flex; flex: none; margin-bottom: 2px; } .ch-tete > span > * + * { margin-left: -8px; } .ch-tete .ch-no { flex: none; width: 18px; height: 18px; border-radius: 6px; font-size: 11.500px; opacity: .92; }
+.ch-tete.mien .ch-no { width: 23px; height: 23px; font-size: 14px; opacity: 1; box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(var(--ac)), 0 4px 12px rgb(0 0 0 / .7); } .ch-scene[data-plan="paris"] .ch-tete.vide { visibility: hidden; }
+.ch-cris { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } .ch-cri { position: absolute; margin: -26px 0 0 -13px; animation: chCri 1.1s var(--glisse) forwards; } @keyframes chCri { 0% { transform: translateY(6px) scale(.5); opacity: 0; } 18% { opacity: 1; transform: translateY(-4px) scale(1); } 100% { transform: translateY(-46px) scale(.9); opacity: 0; } }
+.ch-onde { position: absolute; width: 74px; height: 74px; margin: -37px; border-radius: 50%; border: 2.500px solid var(--c); box-shadow: 0 0 0 1.500px rgb(255 255 255 / .65), inset 0 0 0 1px rgb(255 255 255 / .4); animation: chOnde .62s var(--glisse) forwards; } @keyframes chOnde { from { transform: scale(.25); opacity: 1; } to { transform: scale(1.15); opacity: 0; } }
+
+/* ---------- Arrivée ---------- */
+.ch-arrivee { position: absolute; inset: 0; padding: 50px 14px 12px; display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none; opacity: 0; background: linear-gradient(180deg, transparent 12%, rgb(5 9 12 / .82) 78%); transition: opacity .45s; } .ch-arrivee.vu { opacity: 1; }
+.ch-photo-finish { display: none; } .ch-arrivee.photo { background: rgb(5 8 12 / .72); justify-content: center; padding: 12px 14px; } .ch-arrivee.photo .ch-photo-finish { display: block; } .ch-arrivee.photo :is(.ch-tableau, .ch-net) { display: none; }
+.ch-photo-finish { position: relative; margin: 0 auto; width: min(100%, 620px); border-radius: 6px; overflow: hidden; background: #c9c9c5; box-shadow: 0 24px 60px rgb(0 0 0 / .7), 0 0 0 5px #f1efe8; animation: chPhoto .55s var(--ressort); } @keyframes chPhoto { from { transform: scale(1.18) rotate(-1.500deg); opacity: 0; } }
+.ch-ph { display: block; width: 100%; height: auto; max-height: 34vh; object-fit: cover; } .ch-photo-finish > i { position: absolute; left: 74%; top: 0; bottom: 0; width: 1.500px; background: #e0262b; }
+.ch-photo-finish figcaption { position: absolute; left: 10px; right: 10px; top: 8px; display: flex; justify-content: space-between; align-items: baseline; font: 600 13px/1 var(--cz-font); color: #1a1a1c; font-variant-numeric: tabular-nums; } .ch-photo-finish b { font: 700 16px/1 var(--cz-display); }
+.ch-tableau ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, auto); grid-auto-flow: column; gap: 5px 12px; }
+.ch-tableau li { display: flex; align-items: center; gap: 8px; min-height: 30px; font: 600 14px/1.1 var(--cz-font); color: rgb(255 255 255 / .8); animation: chLigne .5s var(--glisse) backwards; animation-delay: calc(var(--i) * 70ms + .1s); } @keyframes chLigne { from { opacity: 0; transform: translateY(10px); } }
+.ch-tableau li em { width: 13px; font: 400 17px/1 Anton, var(--cz-num); font-style: normal; color: rgb(var(--ac1) / .75); } .ch-tableau li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ch-tableau li b { font: 700 14px/1 var(--cz-num); color: rgb(var(--ac)); }
+.ch-tableau .r1 { color: #fff; font-size: 16px; } .ch-tableau .r1 em { color: rgb(var(--ac)); font-size: 21px; } .ch-tableau .mien span { text-decoration: underline; text-decoration-color: rgb(var(--ac)); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.ch-rapports { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 9px 0 0; font: 500 12.500px/1.3 var(--cz-font); color: rgb(var(--ac1) / .8); } .ch-rapports b { color: #fff; font-variant-numeric: tabular-nums; }
+.ch-net { position: absolute; right: 14px; top: 12px; text-align: right; } .ch-net small { display: block; font: 600 13px/1.2 var(--cz-font); color: rgb(var(--ac1) / .85); } .ch-net b { display: inline-flex; align-items: center; gap: 6px; font: 400 32px/1.1 Anton, var(--cz-num); color: #fff; text-shadow: 0 2px 14px rgb(0 0 0 / .6); } .ch-net.plus b { color: #9ff3c4; } .ch-net.moins b { color: #ffc3b2; font-size: 24px; }
+
+/* ---------- Partants ---------- */
+.ch-carte { padding: 8px; } .ch-modes { margin: 0 0 6px; }
+.ch-partants { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.ch-partants li { position: relative; display: flex; align-items: center; gap: 6px; min-height: 52px; padding: 3px 4px 3px 3px; border-radius: 14px; background: rgb(0 0 0 / .24); transition: background .25s, box-shadow .25s; } .ch-partants li.mien { background: rgb(var(--ac) / .13); box-shadow: inset 0 0 0 1px rgb(var(--ac) / .4); }
+.ch-qui { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; margin: 0; padding: 0; width: auto; min-height: 46px; border: 0; background: none; box-shadow: none; text-align: left; color: inherit; }
+.ch-photo { position: relative; flex: none; width: 58px; height: 46px; border-radius: 11px; overflow: hidden; background: #1a2426; } .ch-photo canvas { width: 100%; height: 100%; display: block; } .ch-photo .ch-no { position: absolute; left: 3px; bottom: 3px; width: 18px; height: 18px; border-radius: 6px; font-size: 11.500px; box-shadow: 0 0 0 1px rgb(255 255 255 / .75); }
+.ch-nom { flex: 1; min-width: 0; } .ch-nom > b { display: block; font: 650 14.500px/1.2 var(--cz-font); color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch-nom small { display: flex; align-items: center; gap: 8px; margin-top: 4px; font: 500 12px/1 var(--cz-font); color: rgb(var(--ac1) / .66); white-space: nowrap; overflow: hidden; } .ch-nom em { font-style: normal; overflow: hidden; text-overflow: ellipsis; }
+.ch-forme { display: inline-flex; gap: 5px; font: 600 12px/1 var(--cz-num); } .ch-forme i { font-style: normal; color: rgb(var(--ac1) / .6); } .ch-forme .f1 { color: rgb(var(--ac)); font-weight: 800; } .ch-forme .f2 { color: #fff; }
+.ch-amis { position: absolute; left: 40px; top: -5px; display: flex; } .ch-amis > * + * { margin-left: -9px; }
+.ch-cotes { display: flex; gap: 5px; } .ch-cote { position: relative; width: 66px; min-height: 46px; margin: 0; padding: 5px 2px 4px; border: 0; border-radius: 11px; background: rgb(var(--ac1) / .1); box-shadow: inset 0 1px 0 rgb(255 255 255 / .08); color: #fff; transition: transform .35s var(--ressort), background .2s; }
+.ch-cote small { display: block; font: 500 12px/1 var(--cz-font); color: rgb(var(--ac1) / .72); } .ch-cote b { display: block; margin-top: 4px; font: 700 16px/1 var(--cz-num); font-variant-numeric: tabular-nums; } .ch-cote:active { transform: scale(.94); } .ch-cote:disabled { opacity: .55; }
+.ch-cote.mis { background: rgb(var(--ac)); color: var(--on-ac); opacity: 1; } .ch-cote.mis small { color: inherit; opacity: .8; }
+.ch-cote u { position: absolute; right: -3px; top: -7px; min-width: 24px; padding: 4px 6px; border-radius: 10px; background: #fff; color: #1b140a; font: 700 12px/1 var(--cz-num); text-decoration: none; box-shadow: 0 3px 8px rgb(0 0 0 / .45); } .ch-cote u:empty { display: none; } .ch-cote u.pop { animation: chPop .42s var(--ressort); } @keyframes chPop { from { transform: scale(.2); opacity: 0; } }
+.ch-choix { display: none; flex: none; width: 32px; height: 32px; margin-right: 6px; border-radius: 50%; align-items: center; justify-content: center; box-shadow: inset 0 0 0 2px rgb(var(--ac1) / .35); color: transparent; transition: background .2s, transform .35s var(--ressort); }
+.ch-carte[data-mode="couple"] .ch-cotes { display: none; } .ch-carte[data-mode="couple"] .ch-choix { display: flex; } .ch-partants .choisi { background: rgb(var(--ac) / .18); } .ch-partants .choisi .ch-choix { background: rgb(var(--ac)); color: var(--on-ac); box-shadow: none; transform: scale(1.06); }
+.ch-partants .choisi:not([data-pl=""]) .ch-choix svg { display: none; } .ch-partants .choisi:not([data-pl=""]) .ch-choix::after { content: attr(data-pl); } .ch-partants .choisi:not([data-pl=""])::after { content: attr(data-pl); position: absolute; right: 11px; font: 700 13px/32px var(--cz-num); color: var(--on-ac); width: 32px; text-align: center; right: 10px; }
+.ch-couple { display: none; align-items: center; gap: 10px; margin-top: 6px; padding: 8px; border-radius: 14px; background: rgb(0 0 0 / .3); } .ch-carte[data-mode="couple"] .ch-couple { display: flex; flex-wrap: wrap; } .ch-couple p { flex: 1 1 150px; margin: 0; min-width: 0; } .ch-couple p b { display: block; font: 650 14.500px/1.25 var(--cz-font); color: #fff; } .ch-couple p small { font: 500 12px/1.3 var(--cz-font); color: rgb(var(--ac1) / .72); }
+.ch-ordre { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; margin: 0; font: 600 13.500px/1 var(--cz-font); color: rgb(var(--ac1)); cursor: pointer; } .ch-ordre input { width: 22px; height: 22px; margin: 0; accent-color: rgb(var(--ac)); }
+.ch-cp-go { flex: none; flex-direction: column; gap: 3px; min-width: 104px; min-height: 48px; border-radius: 14px; } .ch-cp-go small { font: 600 12px/1 var(--cz-font); opacity: .8; } .ch-cp-go b { font: 800 17px/1 var(--cz-num); }
+
+/* ---------- Mise et départ ---------- */
+@media (min-width: 1000px) { #ch-screen .mo-cote > .cz-controls { order: 2; } }
+.ch-cta { display: flex; flex-direction: column; gap: 8px; padding: 9px; border-radius: 24px; }
+.ch-actions { display: flex; gap: 7px; } .ch-act { flex: none; width: 48px; min-height: 50px; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 16px; background: rgb(var(--ac1) / .1); box-shadow: none; color: rgb(var(--ac1)); } .ch-act:disabled { opacity: .35; }
+.ch-go { flex: 1; min-width: 0; margin: 0; min-height: 50px; padding: 6px 12px; flex-direction: column; gap: 3px; border-radius: 16px; } .ch-go span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 16.500px/1.1 var(--cz-font); } .ch-go small { font: 600 12px/1 var(--cz-font); opacity: .75; } .ch-go.pret { background: linear-gradient(180deg, #8ff0bd, #37b87a); border-color: #b8f7d5; color: #04251a; } .ch-go:disabled { opacity: .6; }
+.ch-cta:not([data-phase="paris"]) :is(.ch-mise, .ch-act) { display: none; }
+@media (max-width: 999px) { .ch-mise.k-mise { display: flex; align-items: center; gap: 6px; } .ch-mise .k-mise-l { flex: 1; min-width: 0; display: flex; margin: 0; gap: 5px; } .ch-mise .k-mise-c { flex: 1; min-width: 0; } .ch-mise .k-mb[data-f="max"], .ch-mise .k-mb[data-f=".5"] { display: none; } .ch-mise .k-mise-j { flex: none; display: flex; gap: 2px; margin: 0; } }
+
+/* ---------- Le reste ---------- */
+.ch-room h4, .ch-ctrl h4 { margin: 0 0 8px; } .ch-nb { font: 500 13px/1 var(--cz-font); color: rgb(var(--ac1) / .65); margin-left: 6px; }
+.ch-joueurs, .ch-hist, .ch-chances { list-style: none; margin: 0; padding: 0; } .ch-joueurs li { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 6px 4px; } .ch-joueurs li + li { border-top: 1px solid rgb(var(--ac1) / .08); } .ch-joueurs li > div { flex: 1; min-width: 0; } .ch-joueurs li > div > b { font: 600 15px/1.2 var(--cz-font); color: #fff; }
+.ch-joueurs p { display: flex; flex-wrap: wrap; gap: 4px; margin: 5px 0 0; } .ch-joueurs p span { padding: 4px 8px; border-radius: 9px; background: rgb(var(--ac1) / .1); font: 500 12.500px/1.1 var(--cz-font); color: rgb(var(--ac1) / .92); } .ch-joueurs p .ok { background: #1f6b49; color: #dcffec; } .ch-joueurs p .ko { opacity: .55; } .ch-joueurs em { font: 500 13px/1.2 var(--cz-font); font-style: normal; color: rgb(var(--ac1) / .65); }
+.ch-joueurs strong { font: 700 16px/1 var(--cz-num); color: #8df0bd; font-variant-numeric: tabular-nums; } .ch-joueurs strong.moins { color: #ffb9a8; }
+.ch-hist li { display: flex; align-items: center; gap: 10px; min-height: 34px; font: 500 14px/1.2 var(--cz-font); color: rgb(var(--ac1) / .92); } .ch-hist li i { flex: none; width: 14px; height: 14px; border-radius: 5px; background: linear-gradient(135deg, var(--c1) 50%, var(--c2) 50%); box-shadow: 0 0 0 1px rgb(255 255 255 / .5); } .ch-hist li span { flex: 1; } .ch-hist li b { font: 700 14px/1 var(--cz-num); color: rgb(var(--ac)); } .ch-hist .vide { color: rgb(var(--ac1) / .6); }
+.ch-details { padding: 0 14px; } .ch-details summary { min-height: 48px; display: flex; align-items: center; font: 600 15px/1.2 var(--cz-font); color: rgb(var(--ac1)); cursor: pointer; list-style: none; } .ch-details summary::-webkit-details-marker { display: none; } .ch-details summary::after { content: ""; margin-left: auto; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); opacity: .7; transition: transform .25s; } .ch-details[open] summary::after { transform: rotate(-135deg); }
+.ch-details p { margin: 0 0 12px; font: 400 14px/1.5 var(--cz-font); color: rgb(var(--ac1) / .85); } .ch-details code { font: 500 12px/1.5 ui-monospace, monospace; word-break: break-all; color: rgb(var(--ac)); } .ch-hash { display: block; margin: 0 0 12px; }
+.ch-chances li { display: flex; align-items: center; gap: 10px; min-height: 34px; font: 500 14px/1 var(--cz-font); } .ch-chances span { flex: 1; } .ch-chances b { font: 700 14px/1 var(--cz-num); } .ch-chances { padding-bottom: 12px; }
+
+/* ---------- Petits écrans et ordinateur ---------- */
+@media (max-width: 380px) { .ch-cote { width: 60px; } .ch-photo { width: 50px; } .ch-qui { gap: 7px; } .ch-nom > b { font-size: 14px; } }
+@media (max-height: 700px) and (max-width: 999px) { .ch-scene { height: 196px; } }
+@media (min-width: 1000px) {
+  .ch-scene, .ch-scene:is([data-plan="course"], [data-plan="resultat"]) { height: 400px; } .ch-etat b { font-size: 25px; } .ch-etat span { font-size: 14.500px; } .ch-haut { left: 20px; right: 20px; top: 18px; } .ch-bas { left: 20px; right: 20px; bottom: 16px; } .ch-rang { max-width: 420px; }
+  .ch-partants { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; } .ch-partants li { min-height: 60px; } .ch-photo { width: 66px; height: 52px; } .ch-carte { padding: 12px; } .ch-modes { max-width: 360px; margin-bottom: 10px; } .ch-cta { gap: 12px; } .ch-arrivee { padding: 60px 22px 18px; } .ch-net { right: 22px; top: 18px; } .ch-net b { font-size: 44px; } .ch-tableau { max-width: 620px; } .ch-tete .ch-no { width: 21px; height: 21px; font-size: 13px; }
+}
+@media (hover: hover) { .ch-cote:not(:disabled):hover { background: rgb(var(--ac1) / .2); } .ch-cote.mis:not(:disabled):hover { background: rgb(var(--ac)); } }
+@media (prefers-reduced-motion: reduce) { .ch-tableau li, .ch-photo-finish, .ch-cote u.pop { animation: none !important; } }
+html.leger :is(.ch-tableau li, .ch-photo-finish, .ch-cote u.pop) { animation: none !important; }
