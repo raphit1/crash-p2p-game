@@ -5,7 +5,7 @@
    Lit room.players[i].x.du (voir jeux/du.js côté serveur) : { d: son défi ouvert, q: son duel en cours }.
    ===================================================================== */
 const DuelAppel = (() => {
-  const vus = new Set(), cartes = new Map(); let moiDuel = null;
+  const vus = new Set(), cartes = new Map(); let moiDuel = null, repris = '';
   const st = document.createElement('style'); st.textContent = `
 #duAppels{position:fixed;top:calc(10px + var(--cz-safe-t, 0px));left:50%;z-index:10061;width:min(calc(100vw - 20px),400px);transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;pointer-events:none}
 .dua{position:relative;overflow:hidden;pointer-events:auto;padding:12px;border-radius:24px;color:#fff;text-align:left;background:linear-gradient(180deg,rgb(38 42 50/.97),rgb(14 15 19/.98));box-shadow:0 24px 50px -12px rgb(0 0 0/.8),inset 0 0 0 1px rgb(255 255 255/.13);animation:duaEntre .6s var(--ressort)}
@@ -33,13 +33,19 @@ const DuelAppel = (() => {
   Bus.sur('room', r => {
     const moi = r.players.find(p => p.id === socket.id); moiDuel = moi && moi.x.du && moi.x.du.q; const la = new Set();
     r.players.forEach(p => { const d = p.x.du && p.x.du.d; if (!d || p === moi || d.vers && d.vers !== S.myName) return; la.add(d.id); if (!vus.has(d.id) && !moiDuel && S.view !== 'du') appel(d, p); });
+    if (moiDuel && repris !== moiDuel.id && !cartes.has('moi') && S.view !== 'du') { const q = moiDuel.id; setTimeout(() => { if (moiDuel && moiDuel.id === q && repris !== q) rappel(); }, 2600); }
     for (const k of cartes.keys()) if (k !== 'moi' && (!la.has(k) || moiDuel)) enleve(k);
   });
+  // page actualisée ou écran quitté en plein duel : on y revient (tout seul la première fois, sinon par la carte)
+  function rappel() { if (!moiDuel || S.phase === 'ended' || moiDuel.fini || S.view === 'du' || cartes.has('moi')) return; if (repris !== moiDuel.id) { repris = moiDuel.id; if (S.view === 'hub' && document.visibilityState === 'visible' && !DuelAppel.parti) return va(); }
+    carte('moi', `<div class="dua-h">${Kit.icone('ciseaux', 30)}<p><b>Ton duel continue</b>Sans toi, le hasard choisit à ta place.</p></div><div class="dua-b" style="grid-template-columns:1fr"><button type="button" class="oui" data-a="va">Revenir au duel</button></div>`, 12000, () => { enleve('moi'); va(); }); }
+  let vue = 'hub'; Bus.sur('vue', v => { DuelAppel.parti = vue === 'du' && v !== 'du'; vue = v; if (DuelAppel.parti) setTimeout(rappel, 500); });
   Bus.sur('vue', v => { if (v === 'du') [...cartes.keys()].forEach(enleve); });
   socket.on('du-commence', d => { // mon duel démarre
     if (S.view === 'du') return; if (DuelAppel.accepte) { DuelAppel.accepte = null; return va(); }
     Sons.joue('gong_debut'); const ms = Math.min(1900, Math.max(600, d.reste - 1200)); carte('moi', `<div class="dua-h">${Kit.icone('ciseaux', 30)}<p><b>${nm(d.contre)} relève ton défi</b>Le duel commence, on t'y emmène.</p></div><div class="dua-b" style="grid-template-columns:1fr"><button type="button" class="oui" data-a="va">Y aller maintenant</button></div>`, ms, () => { enleve('moi'); va(); }); setTimeout(() => { if (S.view !== 'du' && moiDuel) va(); }, ms);
   });
   socket.on('du-info', d => { if (d.refus) DuelAppel.accepte = null; czToast(d.msg, d.refus ? 'err' : 'ok', 3500); });
+  const vide = () => { moiDuel = null; [...cartes.keys()].forEach(enleve); }; socket.on('game-session-ended', vide); socket.on('du-ferme', vide);
   return { va, FORMAT, accepte: null };
 })();

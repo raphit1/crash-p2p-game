@@ -44,9 +44,9 @@
   function lanceArene() {
     if (leger()) { if (arene) arene.stop(); return q('.du-scene').classList.remove('vif'); }
     if (arene && arene.R.perdu) { arene = null; arChg = null; } if (arene) { arene.go(); q('.du-scene').classList.toggle('vif', arene.pret); return; } if (arChg) return;
-    arChg = (window.DuAreneOk ? Promise.resolve() : script('/js/jeux/du-arene.js').then(() => { window.DuAreneOk = 1; })).then(() => { arene = DuArene.monte(q('.du-gl'), { moment }); if (!arene) return; scene(); return arene.charge.then(() => { if (ouvert && !leger()) { arene.go(); q('.du-scene').classList.add('vif'); } }); }).catch(() => { arene = null; });
+    arChg = (window.DuAreneOk ? Promise.resolve() : script('/js/jeux/du-arene.js').then(() => { window.DuAreneOk = 1; })).then(() => { arene = DuArene.monte(q('.du-gl'), { moment }); if (!arene) return; scene(); return arene.charge.then(() => { if (ouvert && !leger()) { arene.go(); setTimeout(() => { if (arene && !leger()) q('.du-scene').classList.add('vif'); }, 120); } }); }).catch(() => { arene = null; });
   }
-  const scene = () => { if (arene) arene.mets(D ? { mode: 'duel', id: D.id, jeu: D.jeu, phase: D.phase, manche: D.manche, t0, pret: D.j.map(x => x.pret), choix: D.choix, g: D.phase === 'fin' && D.resultat ? D.resultat.g : D.gagnant, avant: avantFace(), duree: D.gagnant < 0 ? 4.3 : 5.2 } : { mode: 'vitrine', jeu: O.jeu }); };
+  const scene = () => { if (arene) arene.mets(D ? { mode: 'duel', id: D.id, jeu: D.jeu, phase: D.phase, manche: D.manche, t0, pret: D.j.map((x, i) => x.robot ? D.j[1 - i].pret : x.pret), choix: D.choix, g: D.phase === 'fin' && D.resultat ? D.resultat.g : D.gagnant, avant: avantFace(), duree: D.gagnant < 0 ? 4.3 : 5.2 } : { mode: 'vitrine', jeu: O.jeu }); };
   const avantFace = () => { const h = D.hist; return h.length ? h[h.length - 1].c[0] : null; };
   function moment(n) { // sons calés sur l'image
     const j = (s, o) => Sons.joue(s, o);
@@ -56,7 +56,7 @@
 
   /* ---------- Accueil : proposer ou relever un défi ---------- */
   function accueil() {
-    if (D) return; const sc = q('.du-scene'), room = Jeux.room(), moi = Jeux.moi(), autres = room ? room.players.filter(p => p !== moi) : []; sc.dataset.etat = 'accueil'; el.dataset.etat = 'accueil';
+    if (D) return; const sc = q('.du-scene'), room = Jeux.room(), moi = Jeux.moi(), autres = room ? room.players.filter(p => p !== moi) : []; sc.dataset.etat = 'accueil'; el.dataset.etat = 'accueil'; el.dataset.duel = O.jeu; delete el.dataset.phase; delete el.dataset.role;
     if (O.vers && O.vers !== '#robot' && !autres.some(p => p.name === O.vers)) O.vers = ''; if (!autres.length) O.vers = '#robot';
     [['jeu', O.jeu], ['cote', O.cote], ['format', O.format]].forEach(([k, v]) => qa(`[data-${k}]`).forEach(b => { const on = b.dataset[k] === String(v); if (b.classList.contains('on') !== on) b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }));
     q('.du-cote').hidden = O.jeu !== 'pf'; q('.du-titre p').textContent = O.jeu === 'pf' ? 'Un côté chacun, la pièce décide' : 'Choisis en secret, le choc fait le reste';
@@ -67,7 +67,7 @@
     setH(q('.du-liste'), visibles.map(d => `<div class="du-defi">${avHTML(d.de, cos(d.de), 46)}<p><b>${nm(d.de)} propose ${nf(d.mise)} ${ico('jeton')}</b>${texte(d)}</p><button type="button" class="cz-btn cz-btn--gold" data-accepte="${d.id}"${S.balance < d.mise ? ' disabled' : ''}>${S.balance < d.mise ? 'Trop cher' : 'Accepter'}</button></div>`).join('') +
       L.duels.filter(d => !d.noms.includes(S.myName)).map(d => `<div class="du-defi vu">${ico(d.jeu === 'pf' ? 'pile' : 'ciseaux', 26)}<p><b>${nm(d.noms[0])} ${d.score[0]} – ${d.score[1]} ${nm(d.noms[1])}</b>Duel en cours, ${nf(d.mise)} jetons</p><button type="button" class="cz-btn cz-btn--ghost" data-regarde="${d.id}">Regarder</button></div>`).join(''));
     const go = q('.du-go'), non = q('.du-non'), v = mise.valeur(); non.hidden = !mien; go.disabled = false; mise.actif(!mien); q('.du-reg').classList.toggle('attend', !!mien); go.dataset.a = 'defie';
-    if (mien) { go.disabled = true; go.dataset.a = ''; go.innerHTML = `<span>${mien.vers ? `En attente de ${esc(mien.vers)}` : 'Défi lancé à toute la room'}</span><small>${nf(mien.mise)} jetons bloqués, encore <b class="du-reste"></b></small>`; non.textContent = 'Annuler'; non.dataset.a = 'annule'; el._fin = performance.now() + mien.reste - (performance.now() - (L.t || 0)); }
+    if (mien) { go.disabled = true; go.dataset.a = ''; go.innerHTML = `<span>${mien.vers ? `Défi envoyé à ${esc(mien.vers)}` : 'Défi lancé'}</span><small>${nf(mien.mise)} jetons bloqués, encore <b class="du-reste"></b></small>`; non.textContent = 'Annuler'; non.dataset.a = 'annule'; el._fin = performance.now() + mien.reste - (performance.now() - (L.t || 0)); }
     else { const m = O.vers === '#robot' ? Math.floor(v * 1.97) : v * 2; go.innerHTML = `<span>${O.vers === '#robot' ? 'Affronter le robot' : O.vers ? `Défier ${esc(O.vers)}` : 'Défier la room'}</span><small>Le gagnant prend ${nf(m)}</small>`; }
   }
   const garde = () => { try { localStorage.setItem('duOptions', JSON.stringify({ jeu: O.jeu, format: O.format, cote: O.cote })); } catch (e) {} };
@@ -75,8 +75,10 @@
   /* ---------- Duel ---------- */
   function recoit(v) {
     if (!ouvert) return; const k = v.id + v.phase + v.manche + '.' + v.essai, neuf = k !== cle; if (!D || D.id !== v.id) { monChoix = null; revanche = null; }
-    if (neuf || Math.abs(performance.now() - v.depuis - t0) > 400) t0 = performance.now() - v.depuis; D = v; v.finA = performance.now() + v.reste; if (neuf) { cle = k; rien(); if (v.phase === 'choix') { monChoix = null; derSon = -1; } } peint(neuf);
+    if (neuf || Math.abs(performance.now() - v.depuis - t0) > 400) t0 = performance.now() - v.depuis; D = v; v.finA = performance.now() + v.reste; if (neuf) { cle = k; rien(); if (v.phase === 'choix') { monChoix = null; derSon = -1; } degage(); plus(degage, 900); } peint(neuf);
   }
+  // en plein duel, le tutoriel ne doit jamais cacher les 8 secondes du choix (il reste accessible par « ? »)
+  function degage() { const on = ouvert && !!D && moiI() >= 0 && D.phase !== 'fin'; document.documentElement.classList.toggle('du-direct', on); if (on && typeof Tuto !== 'undefined') Tuto.ferme(); }
   const passe = () => (performance.now() - t0) / 1000;
   function joueur(i) {
     const j = D.j[i], sc = D.phase === 'revele' ? D.score[i] : D.score[i], etat = j.absent ? 'Connexion perdue' : D.jeu === 'pf' ? (j.cote ? 'Face' : 'Pile') : D.phase === 'choix' ? (j.pret ? 'A choisi' : 'Réfléchit') : '';
@@ -107,13 +109,13 @@
     const R = D.resultat, go = q('.du-go'), non = q('.du-non'), g = R.g, v = g >= 0 && D.j[g]; go.disabled = false; non.hidden = false; non.textContent = 'Retour'; non.dataset.a = 'quitte';
     if (g < 0) dit('Duel annulé', 'Les mises sont rendues'); else if (neuf) { const net = R.gain - D.mise, gagne = g === m; dit(gagne ? 'Tu gagnes' : `${esc(v.nom)} gagne`, R.forfait ? 'Par forfait' : m < 0 ? `${nf(R.gain)} ${ico('jeton')}` : gagne ? `+${nf(net)} ${ico('jeton')}` : `Tu perds ${nf(D.mise)}`, 'final ' + (m < 0 ? '' : gagne ? 'oui' : 'non')); if (gagne) { Sons.joue('gain_moyen'); Kit.pieces(q('.du-scene'), null, 16); } else if (m >= 0) Sons.joue('perte'); }
     if (m < 0) { go.dataset.a = 'quitte'; go.innerHTML = '<span>Retour aux duels</span>'; non.hidden = true; return; }
-    const lui = revanche && revanche.de !== S.myName, moiR = revanche && revanche.de === S.myName; go.dataset.a = 'revanche'; go.disabled = !!moiR; go.innerHTML = `<span>${lui ? 'Accepter la revanche' : moiR ? 'Revanche proposée' : 'Revanche'}</span><small>${moiR ? 'En attente de la réponse' : nf(D.mise) + ' jetons, mêmes règles'}</small>`;
+    const lui = revanche && revanche.de !== S.myName, moiR = revanche && revanche.de === S.myName; go.dataset.a = 'revanche'; go.disabled = !!moiR; go.innerHTML = `<span>${lui ? 'Accepter' : moiR ? 'Proposée' : 'Revanche'}</span><small>${moiR ? 'En attente de la réponse' : lui ? 'Revanche, ' + nf(D.mise) + ' jetons' : nf(D.mise) + ' jetons, mêmes règles'}</small>`;
   }
   function equite() {
     const p = D.preuves, C = ['pierre', 'feuille', 'ciseaux']; q('.du-equite .ja-proof').innerHTML = `${D.jeu === 'pf' || D.robot ? `Empreinte de la graine, publiée avant le duel : <code>${esc(D.hash)}</code><br>` : ''}${D.graine && (D.jeu === 'pf' || D.robot) ? `Graine révélée : <code>${esc(D.graine)}</code><br>` : ''}${D.jeu === 'pfc' && D.phase === 'choix' ? D.j.filter(x => x.sceau).map(x => `Choix scellé de ${esc(x.nom)} : <code>${esc(x.sceau)}</code><br>`).join('') : ''}` +
       (p && p.length ? p.map((m, i) => m.map((x, k) => `Manche jouée ${i + 1}, ${esc(D.j[k].nom)} : ${C[x.c]}. SHA-256 de « ${x.c}:${esc(x.sel)} » = <code>${esc(x.sceau)}</code>`).join('<br>')).join('<br>') : '') + (D.robot ? '<br>Contre le robot, chaque manche décidée se joue à 1 chance sur 2 et le duel paie ×1,97 : 98,5 % rendus.' : '<br>Entre joueurs, le gagnant prend les deux mises, sans commission.');
   }
-  function quitte() { D = null; cle = ''; monChoix = null; rien(); etiq(false); dit(''); q('.du-compte').classList.remove('vu'); q('.du-equite .ja-proof').textContent = ''; const b = q('.du-plat'); b.classList.remove('deux'); setH(b, ['pierre', 'ciseaux', 'feuille'].map(x => `<img src="/img/du/${x}.webp" alt="">`).join('')); envoie('du-regarde', { id: null }); scene(); accueil(); }
+  function quitte() { D = null; degage(); cle = ''; monChoix = null; rien(); etiq(false); dit(''); q('.du-compte').classList.remove('vu'); q('.du-equite .ja-proof').textContent = ''; const b = q('.du-plat'); b.classList.remove('deux'); setH(b, ['pierre', 'ciseaux', 'feuille'].map(x => `<img src="/img/du/${x}.webp" alt="">`).join('')); envoie('du-regarde', { id: null }); scene(); accueil(); }
   function choisit(c) { if (!D || D.phase !== 'choix' || monChoix !== null || moiI() < 0) return; monChoix = c; Sons.joue('jeton_pose', { v: .9, vitesse: .8 }); if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {} envoie('du-choisir', { id: D.id, c }); qa('.du-main button').forEach(b => { b.classList.toggle('pris', +b.dataset.c === c); b.disabled = true; }); }
   function seconde() { // compte à rebours, minuterie du défi
     if (!ouvert) return; const now = performance.now(); if (D && D.phase === 'choix') { const s = Math.max(0, D.finA - now), n = Math.ceil(s / 1000); q('.du-compte b').textContent = n; q('.du-compte .t').style.strokeDashoffset = 283 * (1 - Math.min(1, s / 8000)); q('.du-compte').classList.toggle('presse', n <= 3); if (n !== derSon && n <= 3 && n > 0 && monChoix === null && moiI() >= 0) { derSon = n; Sons.joue('tic', { v: .8 }); } }
@@ -144,7 +146,7 @@
       });
     },
     ouvre() { ouvert = true; D = null; cle = ''; quitteMuet(); envoie('du-entre'); lanceArene(); clearInterval(tic); tic = setInterval(seconde, 200); },
-    ferme() { ouvert = false; rien(); clearInterval(tic); if (arene) arene.stop(); envoie('du-sort'); D = null; },
+    ferme() { ouvert = false; degage(); rien(); clearInterval(tic); if (arene) arene.stop(); envoie('du-sort'); D = null; },
     sync() { if (!D) accueil(); }
   });
   function quitteMuet() { etiq(false); dit(''); q('.du-compte').classList.remove('vu'); scene(); accueil(); }
