@@ -213,7 +213,7 @@ const Amis = (() => {
   /* ---------- 5. accueil ---------- */
   function accueil() {
     const on = enLigne(), libres = V.amis.filter(a => a.r).slice(0, 2), att = V.recues.length + V.invits.length;
-    const etroit = innerHeight <= 720 && innerWidth < 400; // petit écran : Amis et Boutique côte à côte, une dizaine de lettres seulement
+    const etroit = innerWidth >= 1000 || innerHeight <= 720; // ordinateur ou petit téléphone : Amis et Boutique côte à côte, une dizaine de lettres seulement
     const quoi = V.recues.length ? `<b>${esc(V.recues[0].n)}</b> veut être ton ami` : on.length === 1 && !libres.length && !V.invits.length ? `<b>${esc(on[0].n)}</b> · ${etat(on[0]).replace(/^./, c => c.toLowerCase())}` : on.length ? `<b>${pl(on.length, 'ami')}</b> en ligne` : V.amis.length ? (etroit ? 'Hors ligne' : 'Personne en ligne pour le moment') : etroit ? 'Invite-les' : 'Ajoute-les pour jouer ensemble';
     const visages = (V.recues.length ? V.recues : on.length ? on : V.amis).slice(0, 3);
     setH($('amisAccueil'), `<button class="am-porte" data-a="ouvre" data-son="">${visages.length ? `<span class="am-tas">${visages.map(a => face(a, 38)).join('')}</span>` : `<span class="am-rond">${ic('amis')}</span>`}<span class="am-txt"><strong>Amis</strong><small>${quoi}</small></span>${att ? `<em class="am-badge">${att}</em>` : ''}${ic('suite')}</button>` +
