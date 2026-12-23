@@ -55,9 +55,10 @@ const Crash = (() => {
   }
 
   /* ================= 2. Joueurs, historique, équité ================= */
-  const pertes = new Map(), cotes = new Map(); let visages = {}, derniers = '';
+  // manche en cours : mises perdues, multiplicateur et jetons encaissés de chacun
+  const pertes = new Map(), cotes = new Map(), recus = new Map(); let visages = {}, derniers = '';
   function joueurs(room, moi) {
-    visages = {}; const L = room.players.map(p => { visages[p.name] = p.cos; const sl = p.slots, vol = sl.reduce((a, x) => a + (x.bet > 0 && !x.cashed ? x.bet : 0), 0), pris = sl.reduce((a, x) => a + (x.cashed ? x.win : 0), 0), prets = sl.reduce((a, x) => a + x.next, 0), n = sl.filter(x => x.bet > 0 || x.cashed).length; return { p, vol, pris, prets, n, enc: sl.some(x => x.cashed), auto: sl.filter(x => x.bet > 0 && !x.cashed && x.auto > 0).map(x => x.auto) }; });
+    visages = {}; const L = room.players.map(p => { visages[p.name] = p.cos; const sl = p.slots, vol = sl.reduce((a, x) => a + (x.bet > 0 && !x.cashed ? x.bet : 0), 0), pris = recus.get(p.name) || sl.reduce((a, x) => a + (x.cashed ? x.win + x.bet : 0), 0), prets = sl.reduce((a, x) => a + x.next, 0), n = sl.filter(x => x.bet > 0 || x.cashed).length; return { p, vol, pris, prets, n, enc: sl.some(x => x.cashed), auto: sl.filter(x => x.bet > 0 && !x.cashed && x.auto > 0).map(x => x.auto) }; });
     const ordre = q => q.vol > 0 ? 0 : q.enc ? 1 : pertes.has(q.p.name) ? 2 : q.prets > 0 ? 3 : 4; L.sort((a, b) => ordre(a) - ordre(b) || b.vol - a.vol || b.pris - a.pris);
     const h = L.map(q => { const { p } = q, perdu = pertes.get(p.name), m = cotes.get(p.name); let et = '', cl = '';
       if (q.vol > 0) { cl = 'vol'; et = `<b>${nf(q.vol)} ${jeton()}</b><small>${S.phase === 'betting' ? 'Prêt au départ' : 'En vol'}${q.auto.length ? `, auto ${fois(Math.min(...q.auto))}` : ''}</small>`; if (q.enc) et = `<b class="p">+${nf(q.pris)} ${jeton()}</b><small>encore ${nf(q.vol)} en vol</small>`; }
@@ -93,7 +94,7 @@ const Crash = (() => {
   chiffre.innerHTML = '<b>×</b>';
 
   /* ================= 4. Mise en scène du vol ================= */
-  let W = 366, H = 380, peintre = null, attente = null, tourne = false, raf = 0, avant = 0, ralenti = 0, nbLent = 0, saute = false;
+  let W = 366, H = 380, peintre = null, attente = null, tourne = false, raf = 0, avant = 0, saute = false, visible = true;
   const V = { t: 0, camX: 900, vit: 0, gaz: .12, ang: 0, roulis: 0, lacet: -22, vue: .10, sombre: 0, fuite: null, entree: 1, helice: 0, p: 0, secousse: 0, compte: 0, compteA: 0, x: 0, y: 0, L: 200, qx: 0, qy: 0 };
   const PTS = new Float32Array(2 * 60), TEINTE = [[1, .78, .50], [1, .74, .38], [1, .66, .26], [1, .52, .22], [.62, .80, 1]];
   // la courbe va du coin bas gauche à la queue de l'avion ; q = part du trajet (0 départ, 1 maintenant)
@@ -114,7 +115,7 @@ const Crash = (() => {
     const res = reduit() ? 0 : 1, fr_ = res * (vole ? (1 - u) * .9 + .25 + .9 * densite(alt) : V.gaz > .3 ? (V.gaz - .3) * 1.4 : 0) + V.secousse * 7 * res; V.secousse *= Math.exp(-dt * 4.5); V.sx = (Math.sin(V.t * 71) + Math.sin(V.t * 47.3 + 1)) * .5 * fr_; V.sy = (Math.sin(V.t * 63 + 2) + Math.sin(V.t * 39.7)) * .5 * fr_;
     V.x = xr + (xv - xr) * leve - (1 - e) * W * .95; V.y = y0 + (yv - y0) * leve + (vole ? Math.sin(V.t * .9) * 4 * u : 0); V.alpha = 1; let taille = L;
     if (V.fuite) { // l'avion met les gaz et file dans la profondeur
-      const F = V.fuite, k = Math.min(1, (now - F.t0) / 1500), a = k * k * (1.6 - .6 * k); V.x = F.x + W * .62 * a + Math.sin(k * 3.1) * W * .02; V.y = F.y - H * .50 * a - H * .05 * Math.sin(k * 3.14); taille = F.L * (1 - .90 * Math.pow(k, .8)) * (1 + .10 * Math.sin(Math.min(1, k * 4) * 3.14)); V.ang = F.ang + 12 * a; V.lacet = F.lacet + 62 * a; V.roulis = F.roulis - 34 * Math.sin(Math.min(1, k * 1.2) * 1.57); V.alpha = 1 - lisse(.80, 1, k); if (k >= 1) V.parti = true;
+      const F = V.fuite, k = borne((now - F.t0) / 1500, 0, 1), a = k * k * (1.6 - .6 * k); V.x = F.x + W * .62 * a + Math.sin(k * 3.1) * W * .02; V.y = F.y - H * .50 * a - H * .05 * Math.sin(k * 3.14); taille = F.L * (1 - .90 * Math.pow(k, .8)) * (1 + .10 * Math.sin(Math.min(1, k * 4) * 3.14)); V.ang = F.ang + 12 * a; V.lacet = F.lacet + 62 * a; V.roulis = F.roulis - 34 * Math.sin(Math.min(1, k * 1.2) * 1.57); V.alpha = 1 - lisse(.80, 1, k); if (k >= 1) V.parti = true;
       V.sombre = res ? lisse(0, .7, (now - F.t0) / 1000) : .6 * lisse(0, .7, (now - F.t0) / 1000);
     } else V.sombre += (0 - V.sombre) * (1 - Math.exp(-dt * 3));
     V.taille = taille; const an = V.ang * Math.PI / 180, qx = V.x - Math.cos(an) * taille * .40 * Math.cos((V.lacet + 27) * Math.PI / 180), qy = V.y + Math.sin(an) * taille * .40 - taille * .010;
@@ -136,12 +137,16 @@ const Crash = (() => {
     let c = null; if (V.trait > .01) { for (let i = 0; i < 60; i++) { const q = pt(i / 59); PTS[i * 2] = q[0]; PTS[i * 2 + 1] = q[1]; } c = { pts: PTS, n: 60, a: V.trait, c: TEINTE[palier(S.shown)] }; }
     const e = { t: V.t, dt, p: V.p, alt, camX: V.camX, vit: V.vit, dens, sombre: V.sombre, secX: V.sx, secY: V.sy * .5, fige: false, sol: true, courbe: c, onde: null,
       avion: { x: V.x + V.sx * .6, y: V.y + V.sy * .6, taille: V.taille, ang: V.ang, lacet: V.lacet, roulis: V.roulis, vue: V.vue, gaz: V.gaz, train: vol ? 1 - lisse(1.05, 1.16, S.shown) : 1, alpha: V.alpha, helice: V.helice } };
-    if (V.fuite && !reduit()) { const k = (now - V.fuite.t0) / 1100; if (k < 1) e.onde = { x: V.fuite.qx, y: V.fuite.qy, r: H * (.03 + 1.25 * (1 - Math.pow(1 - k, 2.2))), f: Math.pow(1 - k, 1.5) }; }
+    if (V.fuite && !reduit()) { const k = Math.max(0, (now - V.fuite.t0) / 1100); if (k < 1) e.onde = { x: V.fuite.qx, y: V.fuite.qy, r: H * (.03 + 1.25 * (1 - Math.pow(1 - k, 2.2))), f: Math.pow(1 - k, 1.5) }; }
     if (V.parti) e.avion.alpha = 0;
-    if (peintre) { if (peintre.perdu) { peintre = null; ouvreCiel(); return; } saute = ralenti > 34 && !saute; e.fige = saute; if (!peintre.fixe) mesure(brut); peintre.rends(e); }
+    if (peintre) { if (peintre.perdu) { peintre = null; ouvreCiel(); return; } if (!visible) return; saute = Q.alterne && !saute; e.fige = saute; if (!peintre.fixe) mesure(brut); peintre.rends(e); }
   }
-  function mesure(ms) { // téléphone un peu juste : on baisse la finesse du ciel avant de perdre en fluidité (l'avion et les chiffres restent nets)
-    if (ms > 250 || navigator.webdriver) return; ralenti = ralenti ? ralenti * .96 + ms * .04 : ms; if (++nbLent < 100) return; nbLent = 0; const f = peintre.finesse(); if (ralenti > 19.5 && f > .5) peintre.finesse(f * .78);
+  /* Fluidité d'abord : si les images tardent, on baisse la finesse du ciel (l'avion et les chiffres restent nets), puis on ne repeint le ciel
+     qu'une image sur deux. Si baisser ne change rien (téléphone bridé à 30 i/s par l'économie d'énergie), on remet la belle image. */
+  const Q = { somme: 0, nb: 0, avant: 0, vain: 0, fini: false, alterne: false };
+  function mesure(ms) {
+    if (ms > 250 || navigator.webdriver) return; Q.somme += ms; if (++Q.nb < 40) return; const m = Q.somme / Q.nb, f = peintre.finesse(); Q.somme = Q.nb = 0; if (Q.fini || m < 19.5) { Q.avant = 0; return; }
+    if (Q.avant && m > Q.avant * .93 && ++Q.vain > 1) { Q.fini = true; Q.alterne = false; return peintre.finesse(1.1); } Q.avant = m; Q.alterne = m > 30 && f <= .47; if (f > .47) peintre.finesse(Math.max(.46, f * (m > 29 ? .62 : .8)));
   }
   // repères ×1,5 ×2 ×3… à droite : ils descendent quand l'avion monte
   const REP = [1.5, 2, 3, 5, 10, 20, 50, 100, 200, 500, 1000]; axe.innerHTML = '<span></span>'.repeat(4); const reps = [...axe.children].map(el => ({ el, v: 0 })); let nRep = 0;
@@ -157,7 +162,7 @@ const Crash = (() => {
   }
   function parachutes(dt) {
     for (let i = sauts.length - 1; i >= 0; i--) { const s = sauts[i]; s.t += dt; const D = s.moi ? 5 : 4; if (s.t > D || (S.phase === 'betting' && s.t > .6)) { s.el.remove(); sauts.splice(i, 1); continue; }
-      const q = S.phase === 'playing' ? cy(s.v) : (s.q || cy(s.v)); s.q = q; const o = 1 - Math.pow(1 - Math.min(1, s.t / .7), 3), x = q[0] + s.dec - 8 * o, y = Math.min(q[1] + 10 + s.t * 15, H - 30), ec = Math.min(1, s.t / .45), sc = ec < 1 ? 1 + Math.sin(ec * 3.14) * .16 - (1 - ec) * (1 - ec) * .8 : 1; s.el.style.transform = `translate3d(${borne(x, 34, W - 40).toFixed(1)}px,${y.toFixed(1)}px,0) rotate(${(Math.sin(s.t * 2.1 + s.ph) * 7 * (reduit() ? 0 : 1)).toFixed(1)}deg) scale(${sc.toFixed(3)})`; s.el.style.opacity = (Math.min(1, s.t * 6) * (1 - lisse(D - .8, D, s.t))).toFixed(2); }
+      const q = S.phase === 'playing' ? cy(s.v) : (s.q || cy(s.v)); s.q = q; const o = 1 - Math.pow(1 - Math.min(1, s.t / .7), 3), x = q[0] + s.dec - 8 * o, y = Math.min(q[1] + 10 + s.t * 15, H - 30), ec = Math.min(1, s.t / .45), sc = ec < 1 ? 1 + Math.sin(ec * 3.14) * .16 - (1 - ec) * (1 - ec) * .8 : 1; s.el.style.transform = `translate3d(${borne(x, 34, W - 40).toFixed(1)}px,${y.toFixed(1)}px,0) rotate(${(Math.sin(s.t * 2.1 + s.ph) * 7 * (reduit() ? 0 : 1)).toFixed(1)}deg) scale(${sc.toFixed(3)})`; s.el.style.opacity = (Math.min(1, s.t * 6) * (1 - lisse(D - .8, D, s.t)) * (1 - lisse(H - 62, H - 34, y))).toFixed(2); }
   }
 
   /* ================= 5. Sons ================= */
@@ -190,11 +195,11 @@ const Crash = (() => {
     if (leger() || refus > 1) { fixe.photos(); posePhotos(); moteur().catch(() => {}); if (toile) { toile.remove(); toile = null; } return; }
     if (!peintre) { posePhotos(); const c = FIX.firstChild; if (!c.style.backgroundImage) c.style.backgroundImage = 'url(/img/crash/ciel-0.webp)'; }
     attente = moteur().then(async () => { const cv = document.createElement('canvas'); cv.id = 'ckCiel'; cv.setAttribute('aria-hidden', 'true'); const p = await CielCrash.cree(cv, { avion: avion() }); if (!p) { refus = 9; throw new Error('WebGL 2 absent'); } if (leger()) { p.detruit(); return; }
-      if (toile) toile.remove(); toile = cv; scene.insertBefore(cv, FIX.nextSibling); peintre = p; taille(); ralenti = 0; nbLent = 0; requestAnimationFrame(() => requestAnimationFrame(() => { cv.classList.add('on'); setTimeout(() => { if (peintre === p) FIX.classList.remove('on'); }, 500); })); })
+      if (toile) toile.remove(); toile = cv; scene.insertBefore(cv, FIX.nextSibling); peintre = p; taille(); Object.assign(Q, { somme: 0, nb: 0, avant: 0, vain: 0, fini: false, alterne: false }); requestAnimationFrame(() => requestAnimationFrame(() => { cv.classList.add('on'); setTimeout(() => { if (peintre === p) FIX.classList.remove('on'); }, 500); })); })
       .catch(e => { console.warn('Crash : ciel simplifié.', e.message); refus++; fixe.photos(); posePhotos(); }).finally(() => { attente = null; });
   }
   function taille() { const r = scene.getBoundingClientRect(); if (r.width < 10) return; W = scene.clientWidth; H = scene.clientHeight; if (peintre) peintre.taille(W, H); }
-  new ResizeObserver(taille).observe(scene);
+  new ResizeObserver(taille).observe(scene); new IntersectionObserver(l => { visible = l[l.length - 1].isIntersecting; }).observe(scene); // scène hors de l'écran : on ne peint plus
   if (typeof Bus !== 'undefined') Bus.sur('leger', () => { if (!tourne) { if (peintre && !peintre.fixe) { peintre.detruit(); peintre = null; } return; } if (peintre && !peintre.fixe) peintre.detruit(); peintre = null; ouvreCiel(); });
 
   /* ================= 7. Déroulé de la manche ================= */
@@ -202,7 +207,7 @@ const Crash = (() => {
     V.fuite = null; V.parti = false; V.sombre = 0; V.p = 0; V.gaz = .13; V.vit = 0; V.ang = 0; V.roulis = 0; V.lacet = -22; V.trait = 0; C.fige = false; V.entree = neuf && !reduit() ? 0 : 1; V.camX = 900 + Math.random() * 40000; if (peintre && avion() !== peintre.id()) { peintre.avion(avion()); tais(); }
   }
   function compteA(s) { V.compte = V.compte || s; V.compteA = performance.now() + s * 1000; }
-  const dit = (t, cl) => { ecris(etat, t); etat.className = 'ck-etat ' + (cl || ''); };
+  let gain = ''; const dit = (t, cl) => { ecris(etat, t); etat.className = 'ck-etat ' + (cl || ''); };
   function phase() { scene.dataset.phase = S.phase; }
   socket.on('crash-state', d => {
     S.phase = d.status === 'choosing_game' ? 'waiting' : d.status; S.target = S.shown = d.multiplier || 1; S.t0 = performance.now(); lastShown = S.shown; if (d.hash) $('currentHashDisplay').textContent = d.hash; phase(); V.compteA = 0;
@@ -210,7 +215,7 @@ const Crash = (() => {
     sync(d.room);
   });
   socket.on('betting-phase', d => {
-    if (S.phase === 'ended') return; const vide = !V.fuite; S.phase = 'betting'; pertes.clear(); cotes.clear(); phase(); $('currentHashDisplay').textContent = d.hash; gainVu.textContent = ''; dit('Décollage dans'); affiche(String(d.countdown), 0); V.compte = d.countdown; compteA(d.countdown);
+    if (S.phase === 'ended') return; const vide = !V.fuite; S.phase = 'betting'; pertes.clear(); cotes.clear(); recus.clear(); phase(); $('currentHashDisplay').textContent = d.hash; gain = ''; ecris(gainVu, ''); dit('Décollage dans'); affiche(String(d.countdown), 0); V.compte = d.countdown; compteA(d.countdown);
     if (vide || reduit() || !tourne) sol(!vide); else { nuit.classList.add('on'); setTimeout(() => { sol(true); requestAnimationFrame(() => nuit.classList.remove('on')); }, 260); } // fondu au noir entre l'espace et la piste
     Sons.joue('gong_debut', { v: .45 }); sync(d.room); relance();
   });
@@ -221,14 +226,14 @@ const Crash = (() => {
   socket.on('multiplier-update', d => { if (S.phase === 'ended') return; S.target = d.multiplier; S.t0 = performance.now(); });
   socket.on('game-crashed', d => {
     if (S.phase === 'ended') return; const moi = S.slots.some(s => s.bet > 0 && !s.cashed); (S.salle || []).forEach(p => { const v = p.slots.reduce((a, x) => a + (x.bet > 0 && !x.cashed ? x.bet : 0), 0); if (v) pertes.set(p.name, v); });
-    S.phase = 'crashed'; S.shown = d.multiplier; phase(); affiche(fr(d.multiplier), 5); dit('L\'avion s\'est envolé'); if (moi) gainVu.textContent = '';
+    S.phase = 'crashed'; S.shown = d.multiplier; phase(); affiche(fr(d.multiplier), 5); dit('L\'avion s\'est envolé'); ecris(gainVu, gain);
     if (tourne) { pas(.001, performance.now()); const an = V.ang * Math.PI / 180; V.fuite = { t0: performance.now(), x: V.x, y: V.y, L: V.taille, ang: V.ang, lacet: V.lacet, roulis: V.roulis, qx: V.x - Math.cos(an) * V.taille * .4, qy: V.y + Math.sin(an) * V.taille * .4 }; V.parti = false; V.secousse = 1; }
     Sons.joue(gazDe().helice ? 'envol' : 'depart', { v: .85 }); if (moi) Sons.joue('perte', { delai: .7, v: .7 }); sync(d.room);
   });
   socket.on('player-cashed-out', d => {
-    cotes.set(d.playerName, d.multiplier); if (tourne) saute_(d); if (d.socketId !== socket.id) return Sons.joue('toile', { v: .28, pan: .3 });
+    cotes.set(d.playerName, d.multiplier); recus.set(d.playerName, (recus.get(d.playerName) || 0) + d.winnings); if (tourne) saute_(d); if (d.socketId !== socket.id) return Sons.joue('toile', { v: .28, pan: .3 });
     Sons.joue('toile', { v: .7 }); Sons.joue(d.multiplier >= 10 ? 'gain_gros' : d.multiplier >= 3 ? 'gain_moyen' : 'gain_petit', { delai: .1 }); if (typeof Kit !== 'undefined' && !leger() && d.multiplier >= 2) Kit.pieces(scene, null, Math.min(18, 6 + Math.round(d.multiplier)));
-    ecris(gainVu, `Encaissé à ${fois(Number(d.multiplier))} <b>+${nf(d.winnings)} ${jeton()}</b>`); gainVu.classList.remove('entre'); void gainVu.offsetWidth; gainVu.classList.add('entre');
+    const g = `Encaissé à ${fois(Number(d.multiplier))} <b>+${nf(d.winnings)} ${jeton()}</b>`; gain = gain ? `${gain}<br>${g}` : g; if (S.phase === 'playing') dit(g, 'ok');
   });
   socket.on('disconnect', () => dit('Connexion perdue, on se reconnecte…'));
 

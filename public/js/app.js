@@ -107,10 +107,10 @@ function sync(room) {
   // Après un rechargement de page en pleine partie : on revient directement au jeu concerné (sinon la mise reste bloquée sans qu'on le sache)
   if (!S.resumeChecked && me && S.view === 'hub') {
     S.resumeChecked = true;
-    const g = me.mn && me.mn.active ? 'Mines' : me.cr && me.cr.active ? 'Chicken Road' : me.hl && me.hl.active ? 'Hi-Lo'
+    const g = me.slots.some(x => (x.bet > 0 && !x.cashed) || x.next > 0) ? 'Crash Out' : me.mn && me.mn.active ? 'Mines' : me.cr && me.cr.active ? 'Chicken Road' : me.hl && me.hl.active ? 'Hi-Lo'
       : me.iceState && me.iceState.active ? 'Icefield' : me.bj && ['player', 'insurance'].includes(me.bj.phase) ? 'Blackjack'
       : me.rl && me.rl.bets && me.rl.bets.length ? 'Roulette' : (CATALOGUE.find(j => me.x && me.x[j.id] && me.x[j.id].reprise) || {}).nom || null; // x.<id>.reprise = ce jeu veut être rouvert
-    if (g) { switchGame(g); czToast('Partie en cours reprise : ' + g); }
+    if (g) { S.repris = true; switchGame(g); czToast('Partie en cours reprise : ' + g); }
   }
 }
 
@@ -239,7 +239,8 @@ socket.on('auth-error', m => czToast(m));
 socket.on('auth-invalid', () => { setTok(null); if (S.code) { czToast('Session expirée : reconnecte-toi.'); setTimeout(() => location.reload(), 2200); } });
 socket.on('resumed', d => {
   enterLobby(d.room);
-  if (d.started) { show('lobby', false); if (S.view !== 'hub') returnToHub(); else show('game-hub'); }
+  const repris = S.repris; S.repris = false; // une mise était en cours : sync() vient de rouvrir son jeu, on y reste
+  if (d.started) { show('lobby', false); if (repris) return; if (S.view !== 'hub') returnToHub(); else show('game-hub'); }
 });
 socket.on('no-room', () => { if (S.code && S.phase !== 'ended') { czToast('Cette room n\'existe plus (le serveur a redémarré ou la session est terminée).'); setTimeout(() => location.reload(), 2600); } });
 const reprendre = () => {

@@ -50,8 +50,8 @@ void main(){
   vec2 q=gl_FragCoord.xy/uR.y;float x=q.x-.5*uR.x/uR.y,y=q.y-(uH-uK*x*x),a=y/F;vec2 ds=vec2(x/F-uSol.x,a-uSol.y);
   vec3 brume=dec(air(0.,a)),c=brume+mie(a,ds);float ls=length(ds);
   if(y>-.004){
-    if(uEto>.01){vec2 g=q*64.,i=floor(g);float h=al(i),h2=al(i+17.3),h3=al(i+41.7);vec2 e=fract(g)-.2-.6*vec2(h2,h3);float m=pow(h,16.);float br=m*exp(-dot(e,e)*(520.-420.*m))*1.6*(.75+.25*sin(uT*(1.+3.*h2)+h*40.));
-      vec2 g2=q*150.,i2=floor(g2);float k=al(i2+3.);vec2 e2=fract(g2)-.5;br+=pow(k,26.)*exp(-dot(e2,e2)*26.)*.30;c+=mix(vec3(1.,.82,.66),vec3(.72,.84,1.),h3)*br*uEto*2.6*smoothstep(.0,.16,a);
+    if(uEto>.01){vec2 g=q*64.,i=floor(g);float h=al(i),h2=al(i+17.3),h3=al(i+41.7);vec2 e=fract(g)-.2-.6*vec2(h2,h3);float m=pow(h,26.);float br=m*exp(-dot(e,e)*(520.-420.*m))*1.6*(.75+.25*sin(uT*(1.+3.*h2)+h*40.));
+      vec2 g2=q*150.,i2=floor(g2);float k=al(i2+3.);vec2 e2=fract(g2)-.5;br+=pow(k,44.)*exp(-dot(e2,e2)*30.)*.30;c+=mix(vec3(1.,.82,.66),vec3(.72,.84,1.),h3)*br*uEto*2.6*smoothstep(.0,.16,a);
       vec2 w=mat2(.8,.6,-.6,.8)*(q-vec2(.35,.75));float vl=exp(-w.y*w.y*22.);if(vl>.02){float n=textureLod(uNappe,w*vec2(.30,.42)+.3,4.5).g*.6+textureLod(uNappe,w*vec2(.9,1.2)+.1,3.5).g*.4;c+=mix(vec3(.30,.38,.80),vec3(.85,.62,.60),n*n)*vl*n*n*.028*uEto*smoothstep(.05,.3,a);}}
     float dd=ls/uSol.z;c+=uSoc*(smoothstep(1.08,.86,dd)*7.+.34*exp(-dd*.75)+.030*exp(-dd*.13));if(uP>.7){float an=atan(ds.y,ds.x);c+=uSoc*smoothstep(.7,1.,uP)*.34*(pow(abs(cos(an*2.+.9)),420.)+.5*pow(abs(cos(an*2.+2.0)),700.))*exp(-dd*.42);}
     if(uCir>.01&&a>.012){float d=(11500.-uAlt)/a;vec2 w=vec2(x/F*d,d);vec2 wc=vec2(w.x*.9+w.y*.30,w.y*.30-w.x*.16);vec3 n=texture(uNappe,wc/46000.+uOffC,1.6).rgb,n2=texture(uNappe,wc.yx*vec2(1.,.45)/9000.+uOffC*3.).rgb;float dn=smoothstep(.50,1.45,n.b*n.g+(n2.g-.72)*.55)*smoothstep(.012,.09,a)*smoothstep(.75,.18,a);c=mix(c,vCirr*(.34+.62*n.r)+uNuC*.34*n.r,dn*uCir*.78);}
