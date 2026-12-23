@@ -154,7 +154,7 @@ function claim(u, id, now = Date.now()) {
         const l = LIFE_BY_ID[id]; if (!l || u.qc.includes(id) || (u.lc[l.spec] || 0) < l.t) return 0;
         u.qc.push(id); u.xp = (u.xp || 0) + l.xp; GEM.quete(u, id, l.xp); return l.xp;
     }
-    const [per, n] = id.split('#'); const P = q[per]; const it = P && P.it[+n]; if (!it) return 0;
+    const [per, n] = id.split('#'); const P = q[per]; const it = P && P.it && P.it[+n]; if (!it) return 0;
     const T = TPL[it.i]; if (!T || it.c || it.p < T.t) return 0;
     it.c = 1; u.xp = (u.xp || 0) + T.xp; GEM.quete(u, id, T.xp); return T.xp;
 }
