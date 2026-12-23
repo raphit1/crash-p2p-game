@@ -27,7 +27,7 @@ const Glace = (() => {
   const cam = { r: 0, but: 0, x: 0, s: 0, sBut: 0, secousse: 0 };       // s = survol (0 = derrière le yéti, 1 = vue d'ensemble)
   const yeti = { r: 0, x: 0, z: 0, img: 0, voile: 1, eau: null, souffle: 0 };
   let rangs = [], glacons = [], eclats = [], gouttes = [], ondes = [], neige = [], etoiles = [], choix = -1;
-  const zDe = r => { const a = Z0 + (r - cam.r) * DZ, b = 7.2 + (r - .8) * DZ; return a + (b - a) * cam.s; };
+  const zDe = r => { const a = Z0 + (r - cam.r) * DZ, b = 6.4 + (r - .8) * DZ; return a + (b - a) * cam.s; };
   const hCam = () => HC + 3.65 * cam.s, yHor = () => G.yh - H * .115 * cam.s;
   const P = (X, r, z = 0) => { const d = Math.max(.35, zDe(r)), k = G.f / d; return { x: W / 2 + (X - cam.x * (1 - cam.s)) * k, y: yHor() + (hCam() - z) * k, k, d }; };
 
@@ -179,8 +179,8 @@ const Glace = (() => {
   const poudre = (X, r, n, f = 1) => { if (calme()) n = n / 4 | 0; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = hasard(.3, 1.5) * f; gouttes.push({ x: X, r, z: .02, vx: Math.cos(a) * v, vr: Math.sin(a) * v * .5, vz: hasard(.4, 2) * f, t: T, d: hasard(.4, .9), l: hasard(.012, .03), a: .75, c: '#d9f3ff' }); } };
   const morceaux = (X, r, n) => { for (let i = 0; i < (calme() ? 4 : n); i++) { const a = Math.random() * 6.28, v = hasard(.4, 1.5); eclats.push({ x: X + Math.cos(a) * .2, r: r + Math.sin(a) * .12, z: .04, vx: Math.cos(a) * v, vr: Math.sin(a) * v * .4, vz: hasard(1.0, 3.0), t: T, d: hasard(.9, 1.6), l: hasard(.07, .24), a: hasard(0, 6), w: hasard(-7, 7), v: Math.random() * 2 | 0 }); } };
   async function saute(X, r, d = 560) {
-    const x0 = yeti.x, r0 = yeti.r; if (S.icePending > 1) d = Math.max(250, d / (1 + .5 * (S.icePending - 1))); let pousse = false; cam.but = r;
-    const ok = await anime(d, k => { yeti.img = k >= 1 ? 0 : 1 + Math.min(11, k * 12 | 0); const u = doux(borne((k - .24) / .50, 0, 1)); yeti.x = x0 + (X - x0) * u; yeti.r = r0 + (r - r0) * u; const v = borne((k - .24) / .50, 0, 1); yeti.z = 4 * v * (1 - v) * .62; if (v > 0 && !pousse) { pousse = true; son('pas_glace', { v: .8 }); if (r0 > 0) poudre(x0, r0, 8, .7); } if (k > .74 && !saute.p) { saute.p = true; atterrit(X, r); } });
+    const x0 = yeti.x, r0 = yeti.r; if (S.icePending > 1) d = Math.max(250, d / (1 + .5 * (S.icePending - 1))); let pousse = false;
+    const ok = await anime(d, k => { yeti.img = k >= 1 ? 0 : 1 + Math.min(11, k * 12 | 0); const u = doux(borne((k - .24) / .50, 0, 1)); yeti.x = x0 + (X - x0) * u; yeti.r = r0 + (r - r0) * u; cam.but = yeti.r; const v = borne((k - .24) / .50, 0, 1); yeti.z = 4 * v * (1 - v) * .62; if (v > 0 && !pousse) { pousse = true; son('pas_glace', { v: .8 }); if (r0 > 0) poudre(x0, r0, 8, .7); } if (k > .74 && !saute.p) { saute.p = true; atterrit(X, r); } });
     saute.p = false; if (ok) { yeti.img = 0; yeti.z = 0; yeti.x = X; yeti.r = r; } return ok;
   }
   function atterrit(X, r) { const l = rangs[r - 1], i = l ? l.findIndex((_, j) => Math.abs(xDalle(j) - X) < .01) : -1; son('pas_glace', { v: 1, vitesse: .82 }); poudre(X, r, 16); cam.secousse = Math.max(cam.secousse, .16); if (i >= 0) { l[i].vb = 1.05; ondes.push({ x: X, r, l: largeurDalle() * .55, f: .6, t: T }); } }
