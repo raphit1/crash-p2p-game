@@ -68,64 +68,10 @@ function returnToHub() {
   show('ar-screen', false); show('rl-screen', false); show('bj-screen', false); show('mn-screen', false); show('pk-screen', false); show('dc-screen', false); show('hl-screen', false); show('cf-screen', false); show('sl-screen', false); show('ph-screen', false); // Arrows/Roulette/Blackjack : aucun timer client, rien à arrêter
   show('game-hub'); Bus.dit('vue', 'hub');
 }
-function buildPanels() {
-  const chip = (i, a) => `<button type="button" class="cz-chip cz-chip--${a}" data-i="${i}" data-a="${a}">${a}</button>`;
-  $('betPanels').innerHTML = [0, 1].map(i => `<div class="bet-control-box ja-bp">
-    <div class="ja-bp-top"><span class="ja-bp-tag">Mise ${i + 1}</span><label class="auto-row ja-bp-chk"><input type="checkbox" id="ab${i}"> Relance auto</label></div>
-    <div class="ja-amt-row"><span class="ja-amt"><span class="ja-amt-in"><input type="number" id="amt${i}" value="${i ? 100 : 50}" min="1" inputmode="numeric" aria-label="Montant de la mise ${i + 1}"><i>🪙</i></span></span><button type="button" class="cz-btn cz-btn--ghost" data-i="${i}" data-f=".5">÷2</button><button type="button" class="cz-btn cz-btn--ghost" data-i="${i}" data-f="2">×2</button><button type="button" class="cz-btn cz-btn--ghost" data-i="${i}" data-f="max">Max</button></div>
-    <div class="ja-bp-row">${[10, 50, 100, 500].map(a => chip(i, a)).join('')}<label class="ja-bp-auto"><small>Auto ×</small><input type="number" step="0.1" min="1.01" id="auto${i}" placeholder="—" inputmode="decimal" aria-label="Encaissement automatique à ce multiplicateur"></label></div>
-    <div class="ja-bp-cta"><button class="act cz-btn cz-btn--xl cz-btn--block" id="act${i}" data-i="${i}"></button><button class="btn-cancel cz-btn cz-btn--ruby hidden" id="cancel${i}" data-i="${i}">Annuler</button></div></div>`).join('');
-  $('betPanels').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    const i = +b.dataset.i, amt = $('amt' + i);
-    if (b.dataset.a) amt.value = b.dataset.a;
-    else if (b.dataset.f === 'max') amt.value = S.balance;
-    else if (b.dataset.f) amt.value = Math.max(1, Math.floor((parseFloat(amt.value) || 0) * b.dataset.f));
-    else if (b.id.startsWith('act')) act(i);
-    else if (b.id.startsWith('cancel')) { sound('cancel'); socket.emit('cancel-next-bet', { roomCode: S.code, slot: i }); }
-  });
-}
-function act(i) {
-  const s = S.slots[i] || {};
-  if (S.phase === 'ended' || S.phase === 'waiting') return;
-  if (S.phase === 'playing' && s.bet > 0 && !s.cashed) return socket.emit('cash-out', { roomCode: S.code, slot: i });
-  if (S.phase === 'betting' ? s.bet > 0 : s.next > 0) return; // pari déjà posé
-  const amount = parseInt($('amt' + i).value);
-  if (!amount || amount <= 0) return (typeof czToast === 'function' ? czToast : alert)('Entre un montant valide !');
-  sound('bet');
-  socket.emit('place-bet', { roomCode: S.code, slot: i, amount, autoCashOut: $('auto' + i).value });
-}
-function autoBets() {
-  [0, 1].forEach(i => {
-    const a = parseInt($('amt' + i).value);
-    if ($('ab' + i).checked && !(S.slots[i].bet > 0) && a > 0 && S.balance >= a) act(i);
-  });
-}
-buildPanels();
-
 /* ---------- Rendu de l'interface ---------- */
-function renderButtons() {
-  [0, 1].forEach(i => {
-    const s = S.slots[i], b = $('act' + i), ph = S.phase;
-    let text, look = 'gold', dis = false, cancel = false; // look : apparence seulement (gold = Parier, green = Encaisser, set = pari déjà posé)
-    if (ph === 'betting') {
-      if (s.bet > 0) { text = `✅ Misé ${s.bet} 🪙`; look = 'set'; cancel = true; }
-      else text = 'Parier';
-    } else if (ph === 'playing' && s.bet > 0 && !s.cashed) { text = `Encaisser ${Math.floor(s.bet * S.shown)} 🪙`; look = 'green'; }
-    else if (ph === 'playing' || ph === 'crashed') {
-      if (s.next > 0) { text = `✅ Prochain tour ${s.next} 🪙`; look = 'set'; cancel = true; }
-      else { text = 'Parier · tour suivant'; look = 'next'; }
-    } else { text = 'En attente…'; look = 'wait'; dis = true; }
-    if (b.textContent !== text) b.textContent = text;
-    b.disabled = dis; b.style.background = '';
-    b.className = 'act cz-btn cz-btn--xl cz-btn--block ja-' + look + (look === 'green' ? ' btn-cashout cz-btn--green' : look === 'gold' || look === 'next' ? ' cz-btn--gold' : '');
-    $('cancel' + i).classList.toggle('hidden', !cancel);
-  });
-}
-
 const setH = (el, html) => { if (el && el._h !== html) { el._h = html; el.innerHTML = html; } }; // n'écrit dans le DOM que si ça a changé
 function renderPlayers(room) {
-  const me = room.players.find(p => p.id === socket.id), sg = n => n >= 0 ? '+' : ''; S.me = me;
+  const me = room.players.find(p => p.id === socket.id); S.me = me;
   if (me) {
     S.balance = me.balance; S.slots = me.slots;
     if (window.soldeVers) soldeVers(me.balance); else document.querySelectorAll('.playerBalance').forEach(e => { if (e.textContent != me.balance) e.textContent = me.balance; });
@@ -134,42 +80,9 @@ function renderPlayers(room) {
     setH($('playersList'), room.players.map(p => `<li class="pl-li sh-seat${p.connected === false ? ' off' : ''}">${avHTML(p.name, p.cos, 38)}<span class="sh-seat-n">${nm(p.name)}<small class="lvtag">Niv. ${p.cos ? p.cos.lv : 1}${p.isAdmin ? ' · 👑 Hôte' : ''}${p.connected === false ? ' · 💤 déconnecté' : ''}</small></span><span class="sh-seat-m"><b>${eur(p.stake || 0)}</b><small>${p.balance} 🪙</small></span></li>`).join(''));
     $('potTotal').textContent = eur(room.players.reduce((a, p) => a + (p.stake || 0), 0));
   }
-  if (S.view === 'crash') { // la liste des mises et les stats ne servent que sur l'écran Crash
-    const avg = room.players.reduce((a, p) => a + p.stats.totalProfit, 0) / (room.players.length || 1);
-    setH($('gamePlayersList'), room.players.map(p => {
-      const st = p.slots.map(x => x.cashed ? `✅ +${x.win} 🪙` : x.bet > 0 ? `Mise ${x.bet} 🪙${x.auto ? ' (auto ' + x.auto + 'x)' : ''}` : x.next > 0 ? `Prête ${x.next} 🪙` : '').filter(Boolean).join(' · ');
-      return `<li><b>${nm(p.name)}</b> - ${st || 'Observe'} | Profit: <span class="${p.stats.totalProfit >= avg ? 'text-green' : 'text-red'}">${sg(p.stats.totalProfit)}${p.stats.totalProfit} 🪙</span> (Solde: ${p.balance} 🪙)</li>`;
-    }).join(''));
-    if (me) setH($('myStatsBadge'), `<span>📊 <b>Mes Stats :</b> ${me.stats.gamesPlayed} jouées</span><span>Victoires : ${me.stats.wins}</span>
-      <span>Profit : <span class="${me.stats.totalProfit >= 0 ? 'text-green' : 'text-red'}">${sg(me.stats.totalProfit)}${me.stats.totalProfit} 🪙</span></span>`);
-  }
+  if (S.view === 'crash') Crash.joueurs(room, me); // liste des mises et bilan personnel : crash.js
   if (room.status === 'waiting' && me) { show('adminControls', me.isAdmin); show('playerWaitingGame', !me.isAdmin); }
 }
-
-function pill(item) {
-  const d = document.createElement('div');
-  d.className = 'history-pill ' + (item.multiplier < 2 ? 'hist-low' : item.multiplier < 10 ? 'hist-mid' : 'hist-high');
-  d.textContent = item.multiplier.toFixed(2) + 'x';
-  d.onclick = () => { // preuve affichée dans la modale d'historique si elle est ouverte, sinon en message à l'écran
-    const proof = `<b>🔍 Preuve Provably Fair · ${esc(item.multiplier)}x</b><span>Hash publié avant la manche :<code>${esc(item.hash)}</code></span><span>Graine secrète révélée :<code>${esc(item.secret)}</code></span><em>Vérification : SHA-256(graine) = hash publié ; le crash est dérivé de HMAC-SHA256(graine, "crash").</em>`;
-    const box = $('hmProof');
-    if (box && !$('historyModal').classList.contains('hidden')) { box.innerHTML = proof; box.classList.remove('hidden'); box.scrollIntoView({ block: 'nearest' }); }
-    else xpToast(proof + '<em>Touche pour fermer.</em>', 'sh-tap sh-proof', 12000);
-  };
-  return d;
-}
-function renderHistory(list) {
-  S.history = list;
-  const bar = $('historyBar'); bar.innerHTML = '';
-  list.slice(0, 8).forEach(i => bar.appendChild(pill(i)));
-}
-function openHistoryModal() {
-  const g = $('fullHistoryGrid'); g.innerHTML = ''; $('hmProof').classList.add('hidden');
-  if (!S.history.length) g.innerHTML = '<p style="color:#9a90ad">Aucun historique pour l\'instant.</p>';
-  S.history.forEach(i => g.appendChild(pill(i)));
-  show('historyModal');
-}
-const closeHistoryModal = () => show('historyModal', false);
 
 // La phase de jeu vient du serveur : un joueur qui arrive en cours de manche est synchronisé
 function sync(room) {
@@ -222,91 +135,6 @@ function enterLobby(room) {
   sync(room);
 }
 
-/* ---------- Animation du vol (60 fps) ---------- */
-const stage = $('stage'), mBox = $('multiplierBox'), curve = $('flightCurve'), area = $('curveArea'),
-      plane = $('planeGroup'), axis = $('axis'), flame = $('flame'), trail = $('trail'), boom = $('boom'), live = $('liveCashoutPreview');
-// Pools d'éléments créés une seule fois : aucune création/suppression de DOM pendant l'animation
-const SMOKE = 18; let lastT = 0, fno = 0;
-$('smoke').innerHTML = Array.from({ length: SMOKE }, () => '<circle r="0" opacity="0" fill="#ffbe78"/>').join('');
-S.sm = [...$('smoke').children].map(el => ({ el, l: 0, x: 0, y: 0 }));
-$('clouds').innerHTML = Array.from({ length: 7 }, (_, i) => `<ellipse rx="${30 + (i * 13) % 34}" ry="${6 + (i * 5) % 6}" fill="rgba(255,225,200,${(.04 + (i % 3) * .015).toFixed(3)})"/>`).join('');
-S.cl = [...$('clouds').children].map((el, i) => ({ el, x: i * 95 + (i % 2) * 40, y: 28 + (i * 47) % 180, k: .4 + (i % 3) * .3 }));
-$('axis').innerHTML = '<text x="494" text-anchor="end"></text>'.repeat(4);
-S.ax = [...$('axis').children];
-
-// Zoom automatique : l'axe vertical s'adapte au multiplicateur ; l'avion se cabre en douceur le long de la courbe
-function draw(m, now, dt = .016) {
-  if (!(m >= 1)) m = 1; // garde-fou : aucune valeur invalide ne doit atteindre le SVG
-  const top = Math.max(3, m * 1.2), lm = Math.log(m), xf = lm / Math.log(top), up = m > 1.001;
-  const yf = v => 236 - (v - 1) / (top - 1) * 170, pt = k => [24 + k * 420 * xf, yf(Math.exp(lm * k))];
-  let d = 'M24 236';
-  for (let i = 1; i <= 30; i++) { const q = pt(i / 30); d += 'L' + q[0].toFixed(1) + ' ' + q[1].toFixed(1); }
-  const e = pt(1), p0 = pt(.94), raw = Math.atan2(e[1] - p0[1], e[0] - p0[0]) * 57.3, want = up && Number.isFinite(raw) ? raw : -3;
-  if (!Number.isFinite(S.ang)) S.ang = -3;
-  S.ang += (want - S.ang) * Math.min(1, Math.max(0, dt) * 9);
-  const y = e[1] + Math.sin(now / 330) * (m > 2.5 ? 4 : 2) + (m > 6 ? Math.sin(now / 37) * .8 : 0);
-  curve.setAttribute('d', up ? d : 'M24 236L24 236');
-  area.setAttribute('d', up ? d + 'L' + e[0].toFixed(1) + ' 260L24 260Z' : '');
-  plane.setAttribute('transform', `translate(${e[0].toFixed(1)} ${y.toFixed(1)}) rotate(${S.ang.toFixed(1)})`);
-  if (fno % 6 === 0) S.ax.forEach((t, i) => { const v = 1 + (i + 1) / 4 * (top - 1); t.setAttribute('y', (yf(v) - 3).toFixed(0)); t.textContent = v.toFixed(1) + 'x'; });
-  return { x: e[0], y };
-}
-
-function frame(now) {
-  S.raf = 0; if (!S.crashRun) return;
-  if (now - lastT < 30 && Leger.actif()) { S.raf = requestAnimationFrame(frame); return; } // mode léger : 30 images par seconde suffisent
-  const dt = Math.max(0, Math.min(.05, (now - lastT) / 1000)), playing = S.phase === 'playing'; lastT = now; fno++;
-  if (playing) {
-    // extrapolation locale entre deux ticks serveur => mouvement continu à 60 fps
-    S.shown = Math.max(S.shown, Math.min(S.target * Math.exp(.07 * (now - S.t0) / 1000), S.target * 1.03));
-    const txt = S.shown.toFixed(2) + 'x';
-    if (txt !== S.lastTxt) { // le DOM n'est touché que lorsque la valeur affichée change
-      S.lastTxt = txt; mBox.textContent = txt;
-      mBox.style.color = S.shown < 2 ? '#ffffff' : S.shown < 10 ? '#ffe9a8' : '#ffb3e6';
-      mBox.style.transform = `translate(-50%,-50%) scale(${(1 + Math.min(S.shown / 40, .25)).toFixed(3)})`;
-      for (const m of [2, 5, 10, 25]) if (lastShown < m && S.shown >= m) sound('milestone');
-      lastShown = S.shown;
-      S.slots.forEach((s, i) => { if (s.bet > 0 && !s.cashed) $('act' + i).textContent = `Encaisser ${Math.floor(s.bet * S.shown)} 🪙`; });
-    }
-  } else if (S.phase === 'betting') { S.shown = S.target = 1; S.lastTxt = ''; mBox.style.color = ''; mBox.style.transform = 'translate(-50%,-50%)'; }
-  { // altitude : le décor descend quand l'avion monte (coucher de soleil → nuages → espace vers x50), puis revient au sol entre deux manches
-    const but = playing || S.phase === 'crashed' ? Math.min(1, Math.log(Math.max(1, S.shown)) / Math.log(50)) : 0;
-    S.alt = (S.alt || 0) + (but - (S.alt || 0)) * Math.min(1, dt * (but ? 4 : 2.2));
-    if (Math.abs(S.alt - (S.altVu || 0)) > .0004 || !but) { S.altVu = S.alt; $('moAlt').style.transform = `translate3d(0,${(S.alt * 80).toFixed(2)}%,0)`; }
-  }
-  if (S.phase !== 'crashed') {
-    const p = draw(S.shown, now, dt);
-    flame.setAttribute('rx', playing ? 9 + Math.random() * 7 : 3 + Math.random() * 2);
-    if (playing && fno % 2 === 0 && !Leger.actif()) { const s = S.sm[S.si = (S.si + 1) % SMOKE]; s.l = 1; s.x = p.x - 32; s.y = p.y + 2; }
-  }
-  if (S.phase === 'crashed' && S.fly) { // envol : accélération, cabrage, léger rétrécissement (profondeur), fondu final
-    const F = S.fly, k = Math.min(1, (now - F.t0) / 1500), step = Math.max(0, Math.min(.05, (now - F.last) / 1000)); F.last = now;
-    const ang = F.a - 38 * k * k, speed = 90 + 1250 * k * k;
-    F.x += Math.cos(ang * Math.PI / 180) * speed * step; F.y += Math.sin(ang * Math.PI / 180) * speed * step;
-    plane.setAttribute('transform', `translate(${F.x.toFixed(1)} ${F.y.toFixed(1)}) rotate(${ang.toFixed(1)}) scale(${(1 - .35 * k).toFixed(3)})`);
-    plane.style.opacity = k > .8 ? ((1 - k) / .2).toFixed(2) : 1;
-    flame.setAttribute('rx', 16 + Math.random() * 12);
-    const sm = S.sm[S.si = (S.si + 1) % SMOKE]; sm.l = 1; sm.x = F.x - 30; sm.y = F.y + 2; // traînée de fumée
-    if (k >= 1) { plane.style.opacity = 0; S.fly = null; }
-  }
-  if (Leger.actif()) { S.raf = requestAnimationFrame(frame); return; } // mode léger : ni nuages qui défilent, ni fumée
-  const sp = playing ? 14 + S.shown * 14 : (S.phase === 'crashed' && S.fly ? 120 : 14);
-  S.cl.forEach(c => { c.x -= dt * sp * c.k; if (c.x < -60) c.x += 620; c.el.setAttribute('transform', `translate(${c.x.toFixed(1)} ${c.y})`); });
-  S.sm.forEach(s => { if (s.l > 0) { s.l -= dt * 2; s.x -= dt * sp; const l = Math.max(s.l, 0);
-    s.el.setAttribute('cx', s.x.toFixed(1)); s.el.setAttribute('cy', s.y.toFixed(1)); s.el.setAttribute('r', (2 + (1 - l) * 8).toFixed(1)); s.el.setAttribute('opacity', (l * .4).toFixed(2)); } });
-  S.raf = requestAnimationFrame(frame);
-}
-// L'animation de l'avion ne tourne QUE quand l'écran Crash est affiché
-function startCrashUI() { if (S.crashRun) return; S.crashRun = true; lastT = performance.now(); if (!S.raf) S.raf = requestAnimationFrame(frame); }
-function stopCrashUI() { S.crashRun = false; if (S.raf) cancelAnimationFrame(S.raf); S.raf = 0; }
-
-socket.on('crash-state', d => {
-  S.phase = d.status === 'choosing_game' ? 'waiting' : d.status;
-  S.target = S.shown = d.multiplier || 1; S.t0 = performance.now(); S.lastTxt = '';
-  if (d.hash) $('currentHashDisplay').textContent = d.hash;
-  sync(d.room);
-});
-
 /* ---------- Événements serveur ---------- */
 socket.on('room-created', d => enterLobby(d.room));
 socket.on('joined-success', enterLobby);
@@ -329,56 +157,7 @@ socket.on('timer-update', d => {
   document.querySelectorAll('.sessionTimerDisplay').forEach(e => e.textContent = `${m}:${s < 10 ? '0' : ''}${s}`);
 });
 
-socket.on('betting-phase', d => {
-  if (S.phase === 'ended') return;
-  S.phase = 'betting'; S.smoke = [];
-  sound('start');
-  mBox.classList.remove('crashed-text'); mBox.textContent = '1.00x';
-  stage.classList.remove('shake'); plane.style.opacity = 1; S.fly = null; flame.setAttribute('rx', 3); trail.innerHTML = '';
-  $('currentHashDisplay').textContent = d.hash;
-  $('gameStatusText').textContent = `Prochaine manche dans ${d.countdown}s... Placez vos mises !`;
-  live.textContent = '';
-  sync(d.room);
-  autoBets();
-});
-
-socket.on('betting-countdown', d => {
-  if (d.countdown <= 3) sound('tick');
-  if (S.phase !== 'ended') $('gameStatusText').textContent = `Prochaine manche dans ${d.countdown}s... Placez vos mises !`;
-});
-
-socket.on('playing-phase-started', room => {
-  if (S.phase === 'ended') return;
-  S.phase = 'playing'; S.shown = S.target = 1; S.t0 = performance.now(); S.smoke = []; lastShown = 1; sound('takeoff');
-  $('gameStatusText').textContent = "L'avion décolle ! Bon vol ✈️";
-  sync(room);
-});
-
-socket.on('multiplier-update', d => {
-  if (S.phase === 'ended') return;
-  S.target = d.multiplier; S.t0 = performance.now();
-});
-
-socket.on('game-crashed', d => {
-  if (S.phase === 'ended') return;
-  S.phase = 'crashed'; S.shown = d.multiplier;
-  sound('flyoff');
-  mBox.innerHTML = `<small style="display:block;font-size:.3em;letter-spacing:1px;color:#ff9aa5">L'avion s'est envolé !</small>${d.multiplier.toFixed(2)}x`; mBox.classList.add('crashed-text');
-  $('gameStatusText').textContent = "L'avion s'est envolé ! Les mises non encaissées sont perdues.";
-  live.textContent = '';
-  const p = draw(S.shown, performance.now());
-  trail.innerHTML = '';
-  // l'avion ne s'écrase plus : il met les gaz, se cabre et file hors de l'écran (animé dans frame())
-  S.fly = { x: p.x, y: p.y, a: S.ang, t0: performance.now(), last: performance.now() };
-  sync(d.room);
-});
-
-socket.on('player-cashed-out', d => {
-  if (d.socketId !== socket.id) return;
-  sound('win');
-  live.textContent = `Tu as gagné ${d.winnings} 🪙 ! (x${Number(d.multiplier).toFixed(2)})`;
-});
-
+// Les événements du Crash (manche, multiplicateur, encaissement) sont dans crash.js
 socket.on('game-session-ended', d => {
   const vivant = !!S.code && S.phase !== 'ended'; // vrai si on vivait la partie (faux après une actualisation : résultats directs, sans cérémonie)
   S.phase = 'ended'; S.code = S.code || d.code || null; S.fin = d; Snd.stopMusic();
@@ -463,7 +242,6 @@ socket.on('resumed', d => {
   if (d.started) { show('lobby', false); if (S.view !== 'hub') returnToHub(); else show('game-hub'); }
 });
 socket.on('no-room', () => { if (S.code && S.phase !== 'ended') { czToast('Cette room n\'existe plus (le serveur a redémarré ou la session est terminée).'); setTimeout(() => location.reload(), 2600); } });
-socket.on('disconnect', () => { $('gameStatusText').textContent = '⚠️ Connexion perdue... reconnexion automatique'; });
 const reprendre = () => {
   const go = () => { const t = getTok(); if (t) socket.emit('auth-token', { token: t }); S.wasConnected = true; };
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', go, { once: true }) : go(); // on attend que tous les scripts soient prêts à recevoir la réponse

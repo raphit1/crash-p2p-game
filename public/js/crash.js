@@ -9,7 +9,7 @@
    ===================================================================== */
 const Crash = (() => {
   const ecran = $('game-screen'), scene = $('stage'), chiffre = $('multiplierBox'), etat = $('gameStatusText'), gainVu = $('liveCashoutPreview'), couche = $('ckSauts'), axe = $('ckAxe'), jauge = $('ckJauge'), nuit = $('ckNuit');
-  const fr = (v, n = 2) => v.toFixed(n).replace('.', ','), fois = v => '×' + fr(v), nf = v => Math.round(v).toLocaleString('fr-FR'), J = '<svg class="k-i"></svg>', jeton = () => Kit.icone('jeton'), borne = (v, a, b) => v < a ? a : v > b ? b : v, lisse = (a, b, x) => { x = borne((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+  const fr = (v, n = 2) => v.toFixed(n).replace('.', ','), fois = v => '×' + fr(v), nf = v => Math.round(v).toLocaleString('fr-FR'), jeton = () => Kit.icone('jeton'), borne = (v, a, b) => v < a ? a : v > b ? b : v, lisse = (a, b, x) => { x = borne((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
   const leger = () => document.documentElement.classList.contains('leger'), calme = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const reduit = () => calme() || document.documentElement.classList.contains('rm');
 
@@ -19,7 +19,7 @@ const Crash = (() => {
     $('betPanels').innerHTML = `<div class="cz-seg ck-onglets" role="tablist">${[0, 1].map(i => `<button type="button" role="tab" data-onglet="${i}" class="${i ? '' : 'on'}" aria-selected="${!i}">Mise ${i + 1}<i id="ckPt${i}"></i></button>`).join('')}</div>`
       + [0, 1].map(i => `<div class="ck-mise${i ? ' cache' : ''}" id="ckMise${i}" role="tabpanel"><div id="ckMontant${i}"></div><div class="ck-auto">
         <label class="ck-champ" for="auto${i}"><small>Encaissement auto</small><span>×<input type="text" inputmode="decimal" id="auto${i}" placeholder="manuel" autocomplete="off" aria-label="Encaisser tout seul à ce multiplicateur"></span></label>
-        <label class="ck-relance"><span>Relance auto<small>même mise à chaque vol</small></span><input type="checkbox" id="ab${i}"></label></div></div>`).join('');
+        <label class="ck-relance"><span>Relance auto<small>à chaque vol</small></span><input type="checkbox" id="ab${i}"></label></div></div>`).join('');
     [0, 1].forEach(i => { mises[i] = Kit.mise($('ckMontant' + i), { id: 'amt' + i, defaut: i ? 100 : 50, etiquette: 'Montant', onChange: () => renderButtons() }); });
     $('ckCta').innerHTML = [0, 1].map(i => `<button type="button" class="act cz-btn cz-btn--xl" id="act${i}"><small></small><b></b></button>`).join('');
     $('betPanels').addEventListener('click', e => { const b = e.target.closest('[data-onglet]'); if (b) onglet(+b.dataset.onglet); });
@@ -103,9 +103,9 @@ const Crash = (() => {
   function placeSol() { const h = CielCrashDonnees.hor; return (1 - (h - 3 / 52 * 1.25)) * H; } // ligne de contact des roues, à 52 m de la caméra
   const CielCrashDonnees = { hor: .285 };
   function pas(dt, now) { // avance l'état du vol (positions en px de la scène)
-    const ph = S.phase, vole = ph === 'playing', m = S.shown, L = V.L = Math.min(W * .56, H * .66), gaz0 = V.gaz; V.t += dt;
+    const ph = S.phase, vole = ph === 'playing', m = S.shown, L = V.L = Math.min(W * .55, H * .64), gaz0 = V.gaz; V.t += dt;
     const p = vole || ph === 'crashed' ? E_etape(m) : 0; V.p = V.fuite || vole ? p : V.p < .02 ? 0 : V.p; const alt = E_alt(V.p), u = lisse(0, .9, Math.log(Math.max(1, m)) / .28); // 0 au sol → 1 en croisière (vers ×1,3)
-    const sol = placeSol(), hs = peintre && peintre.hauteurSol ? peintre.hauteurSol() : -.175, y0 = sol + hs * L / 2, yv = H * .505, xr = W * .52, xv = W * (W > H * 1.25 ? .60 : .615), leve = lisse(.012, .30, Math.log(Math.max(1, m)));
+    const sol = placeSol(), hs = peintre && peintre.hauteurSol ? peintre.hauteurSol() : -.175, y0 = sol + hs * L / 2, yv = H * (W > H * 1.25 ? .54 : .585), xr = W * .52, xv = W * (W > H * 1.25 ? .60 : .615), leve = lisse(.012, .30, Math.log(Math.max(1, m)));
     const angV = vole || V.fuite ? 3 + 17 * lisse(.02, .22, Math.log(m)) - 5 * lisse(2.5, 4.5, Math.log(m)) : 0, rouV = vole ? leve * 17 + Math.sin(V.t * .55) * 5 * u : 0, lacV = -22 - 5 * u + Math.sin(V.t * .37) * 3 * u, f = 1 - Math.exp(-dt * 3.2);
     if (!V.fuite) { V.ang += (angV - V.ang) * f; V.roulis += (rouV - V.roulis) * f * .8; V.lacet += (lacV - V.lacet) * f; }
     const but = V.fuite ? 1.35 : vole ? .62 + .10 * Math.min(1, Math.log(m) / 3) : V.compteA && now > V.compteA - 1100 ? .75 : .13; V.gaz += (but - V.gaz) * (1 - Math.exp(-dt * (V.fuite ? 9 : 2.2)));
@@ -164,6 +164,7 @@ const Crash = (() => {
   Sons.banque('crash_jet', { reacteur: [0.28, 4], vent: [4.94, 5], poussee: [10.34, 4.45], depart: [14.9, 4.75], toile: [19.76, 1.9, 21.77, 1.9] }, '/sons/crash-jet.mp3'); Sons.banque('crash', ['crash', 'crash_jet']);
   let boucles = null; const gazDe = () => SKINS_CRASH.find(s => s.id === avion()).gaz;
   function musique(alt, dens) {
+    if (S.phase === 'ended') return tais();
     if (!boucles) { const h = gazDe().helice; boucles = { m: Sons.boucle(h ? 'moteur' : 'reacteur', { v: 0 }), v: Sons.boucle('vent', { v: 0 }), t: 0, h }; } if (V.t - boucles.t < .11 && V.t > boucles.t) return; boucles.t = V.t;
     const vole = S.phase === 'playing', k = Math.log2(Math.max(1, S.shown)), son = gazDe().son, espace = lisse(40000, 200000, alt); // plus on monte, plus l'air est rare : le grondement s'éloigne
     const vm = V.parti ? 0 : V.fuite ? .30 : vole ? (.36 + Math.min(.26, k * .045)) * (1 - .45 * espace) : .05 + V.gaz * .22; boucles.m.volume(vm * (boucles.h ? .8 : 1), 260); boucles.m.vitesse(son * (vole ? .92 + Math.min(.75, k * .115) : .52 + V.gaz * .45), 300);
@@ -178,7 +179,7 @@ const Crash = (() => {
     const ciels = [...FIX.querySelectorAll('i')], tr = [...FIX.querySelectorAll('path')], im = FIX.querySelector('img'), SEUIL = [0, .42, .70, .90]; let id = '';
     return { fixe: true, taille() {}, finesse: () => 1, detruit() {}, avion(i) { id = i; im.src = SKINS_CRASH.find(s => s.id === i).image; }, hauteurSol: () => -.17, id: () => id,
       photos() { ciels.forEach((c, i) => { if (!c.style.backgroundImage) c.style.backgroundImage = `url(/img/crash/ciel-${i}.webp)`; }); },
-      rends(e) { ciels.forEach((c, i) => { const a = i ? lisse(SEUIL[i] - .10, SEUIL[i] + .06, e.p) : 1; const v = a.toFixed(2); if (c._o !== v) { c._o = v; c.style.opacity = v; } }); const a = e.avion; im.style.width = (a.taille * 1.08).toFixed(1) + 'px'; im.style.transform = `translate3d(${a.x.toFixed(1)}px,${a.y.toFixed(1)}px,0) translate(-50%,-50%) rotate(${(-a.ang + 4).toFixed(2)}deg)`; im.style.opacity = a.alpha.toFixed(2);
+      rends(e) { ciels.forEach((c, i) => { const a = i ? lisse(SEUIL[i] - .10, SEUIL[i] + .06, e.p) : 1; const v = a.toFixed(2); if (c._o !== v) { c._o = v; c.style.opacity = v; } }); const a = e.avion; im.style.width = (a.taille * 1.21).toFixed(1) + 'px'; im.style.transform = `translate3d(${a.x.toFixed(1)}px,${a.y.toFixed(1)}px,0) translate(-50%,-50%) rotate(${(-a.ang + 4).toFixed(2)}deg)`; im.style.opacity = a.alpha.toFixed(2);
         if (e.courbe) { let d = ''; for (let i = 0; i < 60; i += 3) d += (i ? 'L' : 'M') + PTS[i * 2].toFixed(1) + ' ' + PTS[i * 2 + 1].toFixed(1); d += `L${PTS[118].toFixed(1)} ${PTS[119].toFixed(1)}`; tr.forEach(p => p.setAttribute('d', d)); } FIX.children[4].style.opacity = e.courbe ? e.courbe.a.toFixed(2) : 0; } };
   })();
   const script = src => new Promise((ok, ko) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = () => ko(new Error(src)); document.head.appendChild(e); });

@@ -32,7 +32,7 @@
   --ressort: linear(0, .009, .035 2.1%, .141, .281 6.7%, .723 12.9%, .938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.163, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, .991, .977 51%, .975 57.1%, .997 69.8%, 1.003 76.9%, 1);
 }
 /* ---------- Les univers ---------- */
-html[data-monde="crash"] { --ac: 255 160 92; --ac1: 255 222 196; --m1: 58 34 92; --m2: 22 13 48; --on-ac: #331202; }
+html[data-monde="crash"] { --ac: 255 186 112; --ac1: 255 232 208; --m1: 34 38 66; --m2: 11 12 26; --on-ac: #2a1402; }
 html[data-monde="ice"]   { --ac: 140 224 255; --ac1: 218 244 255; --m1: 16 68 108; --m2: 4 26 52; --on-ac: #04263c; }
 html[data-monde="jm"]    { --ac: 255 200 74; --ac1: 255 234 190; --m1: 74 40 24; --m2: 30 14 9; --on-ac: #2f1a02; --f1: #2f7a52; --f2: #0e3423; }
 html[data-monde="cr"]    { --ac: 255 217 61; --ac1: 255 243 190; --m1: 34 70 38; --m2: 11 29 18; --on-ac: #2a2002; }
@@ -56,11 +56,11 @@ html body, html.spicy body { background: none; }
 
 /* ---------- Écriture : casse normale, plus de lettres étirées ---------- */
 .cz-label, .cz-stat small, .cz-btn--xl, .sh-logo-s, .sh-or, .sh-vip-brand, .sh-table small, .jb-title small,
-.ja-game .ja-name, .ja-game .ja-amt small, #game-screen .ja-bp-tag, #game-screen .ja-bp-auto small, #roomChip, .ch-sub, .ch-tile span {
+.ja-game .ja-name, .ja-game .ja-amt small, #roomChip, .ch-sub, .ch-tile span {
   text-transform: none !important; letter-spacing: 0 !important;
 }
 .cz-label { font-size: 13px; font-weight: 600; }
-.cz-stat small, .ja-game .ja-stats .cz-stat small, .ja-game .ja-amt small, #game-screen .ja-bp-auto small { font-size: 11.5px !important; font-weight: 500; }
+.cz-stat small, .ja-game .ja-stats .cz-stat small, .ja-game .ja-amt small { font-size: 11.5px !important; font-weight: 500; }
 h1, h2, h3, h4, .cz-title, .sh-h, .jb-title, .ja-game .ja-rank h4 { letter-spacing: -.015em !important; font-weight: 700 !important; }
 .cz-title, h1 { filter: none; }
 .container > h1.sh-logo { font-size: 38px; font-weight: 800 !important; letter-spacing: -.035em !important; }
@@ -68,10 +68,10 @@ h1, h2, h3, h4, .cz-title, .sh-h, .jb-title, .ja-game .ja-rank h4 { letter-spaci
 .sh-logo-s::before, .sh-logo-s::after { display: none; }
 .jb-title { font-size: 24px; color: #fff; text-shadow: none; }
 .jb-title small { font-size: 13px; }
-.ja-game .ja-name, #game-screen .ja-bp-tag { font-size: 16px; font-weight: 700; background: none; color: #fff; -webkit-text-fill-color: currentColor; }
+.ja-game .ja-name { font-size: 16px; font-weight: 700; background: none; color: #fff; -webkit-text-fill-color: currentColor; }
 
 /* ---------- Matières ---------- */
-.cz-panel, .ja-game .ja-rank, .ja-game .ja-players, .rank-card.card, #game-screen .ja-bp, .cz-stat {
+.cz-panel, .ja-game .ja-rank, .ja-game .ja-players, .rank-card.card, .cz-stat {
   background: linear-gradient(180deg, rgb(var(--m1) / .82), rgb(var(--m1) / .58));
   border: 1px solid var(--cz-line); box-shadow: var(--cz-shadow);
 }
@@ -198,10 +198,7 @@ input:not([type=checkbox]):not([type=range]) { transition: border-color .2s, box
   .mo-cote > *, .mo-scene > * { min-width: 0; }
   .mo-cote .cz-cta { order: 1; position: static; margin: 0; padding: 0; border: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
   .mo-cote > :is(details, .rank-card, .card, .history-bar, .sl-buyback) { order: 2; }
-  #game-screen .ja-bets { grid-template-columns: 1fr; } #game-screen .ja-bp-cta { position: static; }
 }
-/* Crash sur téléphone : le bouton reste dans son panneau, il ne recouvre plus l'autre mise */
-@media (max-width: 999px) { #game-screen .ja-bp-cta { position: static; } }
 
 /* ---------- Panneau latéral : feuille qui monte du bas sur téléphone ---------- */
 #chartPanel { background: rgb(var(--m2) / .97); border-color: var(--cz-line); border-radius: 0 28px 28px 0; transition: transform .5s var(--glisse); }
@@ -251,16 +248,6 @@ html.spicy .sh-table-code b, html.spicy .cz-num { font-style: normal; }
 .ja-game .ja-status, .czc-status, .jb-status { width: fit-content; max-width: 100%; margin: 0 auto !important; padding: 8px 16px; min-height: 0 !important; border-radius: 999px; background: rgb(var(--m2) / .7); color: rgb(var(--ac1)) !important; font-size: 13.5px; text-wrap: balance; }
 .jb-status { margin-top: 8px !important; }
 .jb-status:empty, .czc-status:empty, .ja-game .ja-status:empty { visibility: hidden; }
-#game-screen .ja-hash { color: rgb(var(--ac1) / .8); } #game-screen .ja-hash :is(b, #currentHashDisplay) { color: inherit; }
-
-/* Crash : on décolle au coucher du soleil et on monte jusqu'à l'espace */
-#game-screen .game-canvas-container { background: #2a1656; box-shadow: none; }
-#moAlt { position: absolute; left: 0; bottom: 0; width: 100%; height: 500%; will-change: transform; display: block; }
-#game-screen .multiplier-display { font: 800 clamp(58px, 17vw, 104px)/1 var(--cz-num); letter-spacing: -.045em; color: #fff; text-shadow: 0 4px 24px rgb(30 8 60 / .55); }
-#game-screen .ja-crash-status { background: rgb(22 13 48 / .72); border: 0; color: #fff; font-size: 13px; padding: 7px 14px; }
-#game-screen .act.ja-set { background: rgb(255 255 255 / .1); border: 0; box-shadow: inset 0 0 0 2px var(--accent); color: #fff; }
-#game-screen .act.ja-wait { background: rgb(255 255 255 / .1); border: 0; color: #fff; }
-#game-screen .act.btn-cashout { background: linear-gradient(180deg, #5cf0ac, #22c97f) !important; color: #02271a !important; font-size: 20px !important; border: 0; }
 
 /* Mines : dalles de pierre, émeraudes taillées */
 #mn-screen .jb-mn-stage { padding: 14px; }
