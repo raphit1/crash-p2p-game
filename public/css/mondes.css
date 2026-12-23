@@ -39,9 +39,7 @@ html[data-monde="cr"]    { --ac: 255 217 61; --ac1: 255 243 190; --m1: 34 70 38;
 html[data-monde="ar"]    { --ac: 178 226 120; --ac1: 230 246 208; --m1: 30 62 60; --m2: 9 25 30; --on-ac: #14250a; }
 html[data-monde="rl"]    { --ac: 240 200 110; --ac1: 255 238 200; --m1: 12 66 48; --m2: 3 26 19; --on-ac: #261a03; --f1: #0f7350; --f2: #053022; }
 html[data-monde="bj"]    { --ac: 230 166 122; --ac1: 250 218 192; --m1: 34 24 26; --m2: 10 7 9; --on-ac: #20110a; --f1: #3b3338; --f2: #131013; }
-html[data-monde="mn"]    { --ac: 74 226 178; --ac1: 208 247 233; --m1: 44 50 66; --m2: 14 17 26; --on-ac: #02271b; --f1: #3a4258; --f2: #171b28; }
-html[data-monde="dc"]    { --ac: 92 224 226; --ac1: 210 246 246; --m1: 12 74 84; --m2: 3 28 35; --on-ac: #02272a; --f1: #11808a; --f2: #053740; }
-html[data-monde="hl"]    { --ac: 158 180 255; --ac1: 222 230 255; --m1: 40 48 116; --m2: 12 15 48; --on-ac: #0a1140; --f1: #4153bb; --f2: #171f5a; }
+html[data-monde="hl"]    { --ac: 164 198 255; --ac1: 226 236 255; --m1: 20 27 44; --m2: 5 8 15; --on-ac: #0a1428; --f1: #26365c; --f2: #0a1020; }
 html[data-monde="cf"]    { --ac: 240 200 120; --ac1: 250 236 212; --m1: 44 36 29; --m2: 12 10 9; --on-ac: #241703; --f1: #3a2c1c; --f2: #120d08; }
 html[data-monde="cf"] #ciel { background: radial-gradient(80% 50% at 50% 24%, #2b2118, #0d0b0a 72%); } html[data-monde="cf"] #ciel > svg { display: none; }
 html[data-monde="ph"]    { --ac: 255 174 60; --ac1: 255 230 196; --m1: 58 26 66; --m2: 17 7 32; --on-ac: #2e1200; }
@@ -191,40 +189,9 @@ html.spicy .sa-code b, html.spicy .cz-num { font-style: normal; }
 .jb-status { margin-top: 8px !important; }
 .jb-status:empty, .czc-status:empty, .ja-game .ja-status:empty { visibility: hidden; }
 
-/* Mines : dalles de pierre, émeraudes taillées */
-#mn-screen .jb-mn-stage { padding: 14px; }
-#mn-screen .mn-grid { gap: 8px; max-width: 520px; }
-#mn-screen .mn-cell {
-  border: 0; border-radius: 16px; font-size: 0 !important; transition: transform .4s var(--ressort), filter .2s;
-  background: radial-gradient(120% 90% at 30% 10%, rgb(255 255 255 / .2), transparent 55%), linear-gradient(160deg, #7a86a3, #4c566e);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), inset 0 -3px 6px rgb(0 0 0 / .22), 0 4px 0 #262c3b, 0 10px 14px -4px rgb(0 0 0 / .5);
-}
-#mn-screen .mn-cell::before { width: 26%; border: 0; background: rgb(20 25 38 / .28); box-shadow: 0 1px 0 rgb(255 255 255 / .22); }
-#mn-screen .mn-cell.live::before { background: rgb(var(--ac) / .75); box-shadow: 0 0 14px rgb(var(--ac) / .8); }
-@media (hover: hover) { #mn-screen .mn-cell.live:hover { transform: translateY(-3px); filter: brightness(1.14); } }
-#mn-screen .mn-cell:is(.safe, .mine, .hit) { animation: moTourne .5s var(--ressort); }
-@keyframes moTourne { from { transform: perspective(300px) rotateY(-92deg) scale(.9); } }
-#mn-screen .mn-cell.safe { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='1' y2='1'%3E%3Cstop stop-color='%23eafff8'/%3E%3Cstop offset='1' stop-color='%237df5d2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M18 14H46L58 28 32 56 6 28Z' fill='%2317a57c'/%3E%3Cpath d='M18 14H46L42 28H22Z' fill='url(%23a)'/%3E%3Cpath d='M18 14L22 28H6Z' fill='%238ff7da'/%3E%3Cpath d='M46 14L42 28H58Z' fill='%233fd6aa'/%3E%3Cpath d='M22 28H42L32 56Z' fill='%234fe3b7'/%3E%3Cpath d='M6 28H22L32 56Z' fill='%232bbd92'/%3E%3Cpath d='M24 17L29 17 26 25 23 25Z' fill='%23fff' opacity='.8'/%3E%3C/svg%3E") center/64% no-repeat, radial-gradient(circle at 50% 42%, #1e7f66, #0b3a35); box-shadow: inset 0 0 0 1.5px rgb(120 255 215 / .5), 0 0 22px -4px rgb(74 226 178 / .8); }
-#mn-screen .mn-cell.mine { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='b' cx='.35' cy='.3' r='.8'%3E%3Cstop stop-color='%237d879d'/%3E%3Cstop offset='.5' stop-color='%232c3345'/%3E%3Cstop offset='1' stop-color='%230b0e17'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M39 19Q44 6 55 11' fill='none' stroke='%23d8b98a' stroke-width='3.4' stroke-linecap='round'/%3E%3Cpath d='M56 2L58 8 64 8 59 12 61 18 55 15 50 18 52 12 47 8 53 8Z' fill='%23ffb93d'/%3E%3Crect x='32' y='15' width='13' height='10' rx='3' transform='rotate(28 38 20)' fill='%234a5268'/%3E%3Ccircle cx='28' cy='38' r='21' fill='url(%23b)'/%3E%3Cellipse cx='20' cy='29' rx='6' ry='4' transform='rotate(-35 20 29)' fill='%23fff' opacity='.55'/%3E%3C/svg%3E") center/58% no-repeat, #1b2030; box-shadow: inset 0 3px 10px rgb(0 0 0 / .6); opacity: .75; }
-#mn-screen .mn-cell.hit { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='b' cx='.35' cy='.3' r='.8'%3E%3Cstop stop-color='%237d879d'/%3E%3Cstop offset='.5' stop-color='%232c3345'/%3E%3Cstop offset='1' stop-color='%230b0e17'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M39 19Q44 6 55 11' fill='none' stroke='%23d8b98a' stroke-width='3.4' stroke-linecap='round'/%3E%3Cpath d='M56 2L58 8 64 8 59 12 61 18 55 15 50 18 52 12 47 8 53 8Z' fill='%23ffb93d'/%3E%3Crect x='32' y='15' width='13' height='10' rx='3' transform='rotate(28 38 20)' fill='%234a5268'/%3E%3Ccircle cx='28' cy='38' r='21' fill='url(%23b)'/%3E%3Cellipse cx='20' cy='29' rx='6' ry='4' transform='rotate(-35 20 29)' fill='%23fff' opacity='.55'/%3E%3C/svg%3E") center/68% no-repeat, radial-gradient(circle, #ffcf6a, #f0592b 55%, #7a1a0c); box-shadow: 0 0 34px rgb(255 120 50 / .9); opacity: 1; }
 
-/* Cartes : même dos pour tous les jeux, dans la couleur du monde */
-#hl-screen .pcard.back {
-  border: 5px solid #fffdf6;
-  background: radial-gradient(circle, var(--accent) 0 9%, transparent 9.5%), radial-gradient(circle, transparent 0 17%, rgb(var(--ac) / .8) 17.5% 19%, transparent 19.5%),
-    repeating-linear-gradient(45deg, rgb(255 255 255 / .13) 0 1.5px, transparent 1.5px 9px), repeating-linear-gradient(-45deg, rgb(255 255 255 / .13) 0 1.5px, transparent 1.5px 9px), linear-gradient(160deg, var(--f1), var(--f2));
-  box-shadow: 0 0 0 1px rgb(0 0 0 / .2), 0 16px 28px -10px rgb(0 0 0 / .7);
-}
-#hl-screen .pcard.back::before { display: none; }
-#hl-screen .pcard { border-radius: 16px; background: #fffdf6; box-shadow: 0 0 0 1px rgb(0 0 0 / .12), 0 18px 30px -10px rgb(0 0 0 / .7); font-family: var(--cz-num); font-weight: 700; }
-#hl-screen .pcard .c1, #hl-screen .pcard .c2 { letter-spacing: -.04em; }
-#hl-screen .ja-hl-table { min-height: 250px; }
 
 /* Dés, pièce, plinko, fléchettes */
-#dc-screen .dc-num { min-width: 0; border: 0; background: none; box-shadow: none; font-weight: 800; font-size: clamp(84px, 25vw, 150px); letter-spacing: -.055em; color: #fff; text-shadow: 0 10px 30px rgb(0 40 50 / .5); }
-#dc-screen .dc-num.win { color: #7dffc4; } #dc-screen .dc-num.lose { color: #ffc0b0; }
-#dc-screen .dc-bar { height: 26px; border-radius: 13px; background: #ff7a5c; box-shadow: inset 0 2px 5px rgb(0 0 0 / .3); }
-#dc-screen .dc-zone { border-radius: 13px; background: #3fe39a; }
 .czc-stage-title { font-size: 16px !important; letter-spacing: -.01em !important; text-transform: none !important; color: #fff !important; background: none !important; }
 #ar-screen .czc-ar-frame, #ar-screen .ar-stage { background: radial-gradient(60% 90% at 66% 40%, #a7e0b4, transparent 75%), linear-gradient(180deg, #2d7d7b, #123c42) !important; }
 .czc-cta-row .cz-btn, .czc-rl-side * { text-transform: none !important; letter-spacing: 0 !important; }
@@ -233,7 +200,6 @@ html.spicy .sa-code b, html.spicy .cz-num { font-style: normal; }
 .ja-game .ja-status, .czc-status, .jb-status { border-radius: 20px; }
 input[type=checkbox] { appearance: none; -webkit-appearance: none; flex: none; width: 46px !important; height: 28px !important; margin: 0; border-radius: 999px !important; border: 0; background: radial-gradient(circle 11px at 14px 50%, #fff 96%, transparent), rgb(255 255 255 / .2); cursor: pointer; transition: background-position .35s var(--glisse), background-color .25s; background-repeat: no-repeat; }
 input[type=checkbox]:checked { background-color: var(--accent); background-position: 18px 0, 0 0; }
-html.spicy #mn-screen .mn-cell:not(.safe, .mine, .hit) { background: radial-gradient(120% 90% at 30% 10%, rgb(255 255 255 / .24), transparent 55%), linear-gradient(160deg, color-mix(in oklab, var(--f1), #fff 22%), var(--f1)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), inset 0 -3px 6px rgb(0 0 0 / .22), 0 4px 0 var(--f2), 0 10px 14px -4px rgb(0 0 0 / .5); }
 html.spicy :is(#roomChip b, #bj-screen .bj-label) { font-style: normal; }
 html.spicy .sp-badge { bottom: auto; top: calc(var(--sh-top) + 6px); display: none; }
 
