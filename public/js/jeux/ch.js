@@ -62,9 +62,9 @@
   function Particules() {
     const P = []; const al = (a, b) => a + Math.random() * (b - a);
     return {
-      P, motte(x, z, v) { if (P.length > 230) return; for (let k = 0; k < 3; k++) P.push({ t: 0, d: al(.45, .85), x: x + al(-.1, .1), y: .04, z: z + al(-.15, .15), vx: v * al(.15, .5) - al(1.5, 4), vy: al(1.6, 4.2), r: al(.018, .05), g: 1, k: 0, c: Math.random() }); },
+      P, motte(x, z, v) { if (P.length > 230) return; for (let k = 0; k < 3; k++) P.push({ t: 0, d: al(.45, .85), x: x + al(-.1, .1), y: .04, z: z + al(-.15, .15), vx: v * al(.15, .5) - al(1.5, 4), vy: al(1.1, 3.1), r: al(.016, .042), g: 1, k: 0, c: Math.random() }); },
       poussiere(x, z, v, f = 1) { if (P.length > 230) return; P.push({ t: 0, d: al(.8, 1.7), x, y: al(.05, .25), z, vx: v * al(.25, .5), vy: al(.15, .6), r: al(.25, .5), g: 0, k: 1, c: al(.5, 1) * f }); },
-      flash(x) { P.push({ t: 0, d: al(.10, .18), x, y: 0, z: 0, vx: 0, vy: 0, r: al(.2, .34), g: 0, k: 2, c: 1, h: al(.25, .8) }); },
+      flash(x) { P.push({ t: 0, d: al(.10, .18), x, y: 0, z: 0, vx: 0, vy: 0, r: al(.16, .30), g: 0, k: 2, c: 1, h: al(.25, .8) }); },
       avance(dt) { for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; p.t += dt; if (p.t >= p.d || (p.g && p.y < 0)) { P.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; if (p.g) p.vy -= 9.8 * dt; else { p.vx *= 1 - 1.6 * dt; p.vy *= 1 - .8 * dt; } } }, vide() { P.length = 0; }
     };
   }
@@ -93,7 +93,7 @@
           c/=8.;tonte/=8.;li/=8.; c*=mix(.87,1.11,tonte); vec3 lp=vec3(1.10,1.02,.86); float fl=.62+.46*(.5+.5*cos((X-3.)*.2244))*exp(-pow((z-4.)/9.,2.)); c*=fl*lp*1.14; c=mix(c,vec3(.86,.85,.80)*fl,clamp(li,0.,1.)*.92*smoothstep(12.8,12.2,z)*smoothstep(-4.,-3.4,z));
           c=mix(c,vec3(.115,.105,.13),smoothstep(6.,40.,z)*.75); c*=mix(.42,1.,smoothstep(-5.2,-.4,z)); o=vec4(c,1.); }`),
       cheval: prog(VS, T + `uniform sampler2D tS,tG,t1,t2; uniform vec4 uC; uniform vec2 uTa; uniform float uM2,uLu,uRe,uGr,uBr; uniform vec3 uCo[7]; uniform vec4 uB; uniform vec2 uMo; uniform vec3 uPa,uBl;
-        void main(){ vec2 k=vec2(v.x,1.-v.y)*uTa, a=uC.xy+k, b=uC.zw+k; vec4 S=texture(tS,a); if(uM2>0.)S=mix(S,texture(tS,b),uM2); if(S.a<.004){discard;} vec3 G=texture(tG,a).rgb,A=texture(t1,a).rgb,B=texture(t2,a).rgb; if(uM2>0.){G=mix(G,texture(tG,b).rgb,uM2);A=mix(A,texture(t1,b).rgb,uM2);B=mix(B,texture(t2,b).rgb,uM2);}
+        void main(){ vec2 k=vec2(v.x,1.-v.y)*uTa, a=uC.xy+k, b=uC.zw+k; vec4 S=texture(tS,a,-.8); if(uM2>0.)S=mix(S,texture(tS,b,-.8),uM2); if(S.a<.004){discard;} vec3 G=texture(tG,a,-.6).rgb,A=texture(t1,a).rgb,B=texture(t2,a).rgb; if(uM2>0.){G=mix(G,texture(tG,b).rgb,uM2);A=mix(A,texture(t1,b).rgb,uM2);B=mix(B,texture(t2,b).rgb,uM2);}
           float ia=1./S.a; vec3 s=pow(S.rgb*ia,vec3(2.2))*${SMAX.toFixed(2)}; A=clamp(A*ia,0.,1.); B=clamp(B*ia,0.,1.); G=pow(G,vec3(2.2))*${GMAX.toFixed(2)};
           float g=A.g,p=A.b; vec3 H=mix(uCo[0],uPa,p*(1.-g)*uB.w); H=mix(H,uCo[1],g*(1.-p)); H=mix(H,uCo[2],g*p); H=mix(H,uBl,clamp(B.r*uB.x+B.g*uB.y+B.b*uB.z,0.,1.));
           vec3 J=mix(vec3(1.),mix(uCo[3],uCo[4],clamp(p*uMo.x+g*uMo.y,0.,1.)),B.r); J=mix(J,uCo[5],B.g); J=mix(J,uCo[6],B.b);
@@ -103,7 +103,7 @@
       part: prog(`#version 300 es
         in vec4 a; in vec4 c; uniform vec2 uE; out vec2 v; out vec4 k; void main(){ v=a.zw; k=c; gl_Position=vec4(a.xy/uE*2.-1.,0.,1.); }`, `#version 300 es
         precision highp float; in vec2 v; in vec4 k; out vec4 o; float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-        void main(){ vec2 q=fract(v)*2.-1.; float r=length(q); float s=floor(v.x); if(k.a>=0.){ float a=(1.-smoothstep(.1,1.,r)); a*=mix(1.,n(q*2.6+s*7.)*.7+n(q*5.+s*3.)*.5,.75); a*=k.a; o=vec4(k.rgb*a,a);} else { float a=(1.-smoothstep(.55,1.,r+.35*n(q*3.+s)))*-k.a; o=vec4(k.rgb*a,a);} }`)
+        void main(){ vec2 q=fract(v)*2.-1.; float r=length(q); float s=floor(v.x); if(k.r>.99){ float a=pow(max(0.,1.-r),2.2)*k.a; o=vec4(k.rgb*a*1.6,a); } else if(k.a>=0.){ float a=(1.-smoothstep(.1,1.,r)); a*=mix(1.,n(q*2.6+s*7.)*.7+n(q*5.+s*3.)*.5,.75); a*=k.a; o=vec4(k.rgb*a,a);} else { float a=(1.-smoothstep(.55,1.,r+.35*n(q*3.+s)))*-k.a; o=vec4(k.rgb*a,a);} }`)
     };
     const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); const va = gl.createVertexArray(); gl.bindVertexArray(va); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     const pb = gl.createBuffer(), pv = gl.createVertexArray(), pc = gl.getAttribLocation(P.part.p, 'c'); gl.bindVertexArray(pv); gl.bindBuffer(gl.ARRAY_BUFFER, pb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0); gl.enableVertexAttribArray(pc); gl.vertexAttribPointer(pc, 4, gl.FLOAT, false, 32, 16);
@@ -137,7 +137,7 @@
       let n = 0; const T = tampon; for (const p of L) {
         if (n >= 260) break; const u = p.t / p.d; let x, y, r, c;
         if (p.k === 2) { x = W / 2 + (p.x - v.cx * FOND) * m; y = base + (2.35 + p.h * 1.5) * m; r = p.r * m * (1 - u * .4) * .6; c = [1, .97, .9, .95 * (1 - u)]; }
-        else { const s = ech(p.z); x = W / 2 + (p.x - v.cx) * m * s; y = base + (haut(p.z) + p.y * s) * m; r = (p.k ? p.r * (1 + u * 2.4) : p.r) * m * s; if (x < -r || x > W + r) continue; if (p.k) { const a = .21 * p.c * Math.sin(Math.PI * Math.min(1, u * 1.15 + .1)) ; c = [.74, .66, .54, Math.max(0, a)]; } else { const g = .5 + p.c * .5; c = [.13 * g, .11 * g, .05 * g, -Math.min(1, (1 - u) * 3)]; } }
+        else { const s = ech(p.z); x = W / 2 + (p.x - v.cx) * m * s; y = base + (haut(p.z) + p.y * s) * m; r = (p.k ? p.r * (1 + u * 2.4) : p.r) * m * s; if (x < -r || x > W + r) continue; if (p.k) { const a = .28 * p.c * Math.sin(Math.PI * Math.min(1, u * 1.15 + .1)) ; c = [.74, .66, .54, Math.max(0, a)]; } else { const g = .5 + p.c * .5; c = [.20 * g, .17 * g, .08 * g, -Math.min(1, (1 - u) * 3)]; } }
         const q = COINS, sd = Math.floor(p.r * 9973) % 50;
         for (let i = 0; i < 6; i++) { const o = n * 48 + i * 8, a = q[i][0], b = q[i][1]; T[o] = x + a * r; T[o + 1] = y + b * r; T[o + 2] = sd + (a > 0 ? .999 : .001); T[o + 3] = b > 0 ? .999 : .001; T[o + 4] = c[0]; T[o + 5] = c[1]; T[o + 6] = c[2]; T[o + 7] = c[3]; } n++;
       }
