@@ -6,6 +6,7 @@
    ============================================================ */
 'use strict';
 
+const GEM = require('./boutique-regles'); // chaque récompense récupérée rapporte aussi des gemmes
 const GN = { crash: 'Crash', ice: 'Icefield', jm: 'Just mixed', cr: 'Chicken Road', ar: 'Arrows X', rl: 'Roulette', bj: 'Blackjack', mn: 'Mines', pk: 'Plinko', dc: 'Dés', hl: 'Hi-Lo', cf: 'Pile ou Face', sl: 'La Nuit du Loup', ph: 'Supernova', rd: 'Roulette en direct', bt: 'Blackjack entre amis', du: 'Duels', pd: 'Plinko en direct', po: 'Poker', ch: 'Course de chevaux', gr: 'Tickets à gratter', ba: 'Baccara', ke: 'Keno' };
 const OFF = new Set(require('./public/js/catalogue.js').filter(j => !j.pret).map(j => j.id)); // jeux pas encore disponibles : leurs quêtes ne sont pas proposées
 const GAMES = Object.keys(GN).filter(g => !OFF.has(g));
@@ -151,11 +152,11 @@ function claim(u, id, now = Date.now()) {
     const q = ensure(u, now);
     if (id.startsWith('L:')) {
         const l = LIFE_BY_ID[id]; if (!l || u.qc.includes(id) || (u.lc[l.spec] || 0) < l.t) return 0;
-        u.qc.push(id); u.xp = (u.xp || 0) + l.xp; return l.xp;
+        u.qc.push(id); u.xp = (u.xp || 0) + l.xp; GEM.quete(u, id, l.xp); return l.xp;
     }
     const [per, n] = id.split('#'); const P = q[per]; const it = P && P.it[+n]; if (!it) return 0;
     const T = TPL[it.i]; if (!T || it.c || it.p < T.t) return 0;
-    it.c = 1; u.xp = (u.xp || 0) + T.xp; return T.xp;
+    it.c = 1; u.xp = (u.xp || 0) + T.xp; GEM.quete(u, id, T.xp); return T.xp;
 }
 function claimAll(u, now = Date.now()) {
     const v = view(u, now); let total = 0, n = 0;

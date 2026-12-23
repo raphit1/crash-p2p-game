@@ -226,7 +226,7 @@ function pkEntete(neuf) {
 socket.on('pk-hash', d => { $('pkEmpreinte').textContent = d.hash; });
 socket.on('pk-started', d => {
   $('pkEmpreinte').textContent = d.suivant;
-  const l = { id: ++pkId, t0: Date.now() + 30, pas: d.pas, duree: d.duree, cases: d.slots, mults: d.mults, gains: d.wins, mise: d.unit, c: 8, moi: true, rangs: d.rows, risque: d.risk }; if (pkP) pkP.lache(l);
+  const l = { id: ++pkId, t0: Date.now() + 30, pas: d.pas, duree: d.duree, cases: d.slots, mults: d.mults, gains: d.wins, mise: d.unit, c: 8, s: Skins.mien('bille'), moi: true, rangs: d.rows, risque: d.risk }; if (pkP) pkP.lache(l);
 });
 socket.on('pk-result', d => { // dernière bille d'un lancer arrivée : la graine est révélée
   $('pkProof').innerHTML = `Graine de ton dernier lancer : <code>${esc(d.seed)}</code><br>Son empreinte SHA-256 est celle qui était affichée avant le lancer. Bille j, rangée i : on prend le chiffre hexa n° i de HMAC-SHA256(graine, « plinko:j ») ; impair = droite, pair = gauche. Case = nombre de « droite ». Cases : ${d.slots.join(', ')}.`;

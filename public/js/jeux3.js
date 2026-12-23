@@ -179,14 +179,6 @@ const bjPreuve = d => { if (d.hash) { $('bjHash').textContent = d.hash; $('bjSee
 socket.on('bj-state', d => { S.bjBusy = false; bjPreuve(d); if (bjT && S.view === 'bj' && d.state) bjFile(d.state); });
 socket.on('bj-result', d => { S.bjBusy = false; bjPreuve(d); if (bjT && S.view === 'bj' && d.state) bjFile(d.state, d); });
 
-// Boutons de mise rapide communs (10 / 50 / 100 / 500 / ÷2 / ×2 / Max) : mêmes réglages dans tous les jeux
-[['iceQuick', 'iceBetAmount']].forEach(([row, input]) => $(row).addEventListener('click', e => {
-  const b = e.target.closest('button'), amt = $(input); if (!b || amt.disabled) return;
-  if (b.dataset.a) amt.value = b.dataset.a;
-  else if (b.dataset.f === 'max') amt.value = S.balance;
-  else amt.value = Math.max(1, Math.floor((parseFloat(amt.value) || 0) * b.dataset.f));
-}));
-
 // Affichage seulement : ramène la scène du jeu à l'écran (utile sur téléphone quand on était descendu sur la mise ou le tapis).
 function czcReveal(sel) {
   const el = document.querySelector(sel); if (!el) return;

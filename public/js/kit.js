@@ -19,10 +19,11 @@
    JETONS   Kit.jeton(valeur, taille?, opts) → photo de jeton avec le montant net par-dessus. valeur libre : 75 prend la couleur du 50, 2400 affiche « 2,4k ».
                                                opts = { texte:'5 €', classe:'' }
             Kit.pile(montant, taille?, max?) → petite pile de jetons (vue du dessus) qui représente le montant, le total écrit sur celui du haut
+            La série (matière) suit le skin équipé : variable CSS --sj, voir skins.js
             Images : /img/kit/jeton-<v>.webp (dessus, sans chiffre), pile-<v>.webp (pile 3/4 avec ombre), tranche-<v>.webp ; v = 1 5 10 25 50 100 500 1000 5000
    CARTES   rang : 0 = As, 1..8 = 2..9, 9 = 10, 10 = Valet (J), 11 = Dame (Q), 12 = Roi (K)     couleur : 0 pique, 1 cœur, 2 carreau, 3 trèfle
             Kit.carte(rang, couleur, {taille, classe})   taille = largeur en px (sinon variable CSS --k-t, 72px par défaut ; hauteur = largeur × 1,4)
-            Kit.dos(style?, {taille, classe})            style : 'bordeaux' (défaut) 'nuit' 'ebene'
+            Kit.dos(style?, {taille, classe, de})        style : 'bordeaux' (défaut) 'nuit' 'ebene' ; remplacé par le dos équipé (de = nom du joueur, sinon moi ; voir skins.js)
             Kit.carte3d(rang|null, couleur|null, {dos, taille, ouverte, classe})   carte recto + dos qui se retourne en 3D ; null = carte cachée (le client ne la connaît pas)
             Kit.revele(el, rang, couleur)    pose la face et retourne une carte3d ;  Kit.cache(el)  la remet face cachée
             Kit.nomCarte(rang, couleur)      « Dame de cœur »
@@ -133,7 +134,7 @@ const Kit = (() => {
   const texteTaille = s => s.length <= 2 ? '' : s.length === 3 ? ' k-j3' : ' k-j4';
   function jeton(valeur, taille, o = {}) {
     const t = o.texte !== undefined ? String(o.texte) : court(valeur);
-    return `<span class="k-jeton${texteTaille(t)} ${o.classe || ''}" style="background-image:url(${IMG}jeton-${coupure(valeur)}.webp)${taille ? `;--k-t:${taille}px` : ''}"><b>${t}</b></span>`;
+    return `<span class="k-jeton k-v${texteTaille(t)} ${o.classe || ''}" style="--v:${VAL.indexOf(coupure(valeur))}${taille ? `;--k-t:${taille}px` : ''}"><b>${t}</b></span>`;
   }
   function pile(montant, taille, max = 5) {
     const l = []; let r = Math.max(1, Math.floor(montant));
@@ -147,23 +148,24 @@ const Kit = (() => {
   const RG = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'], CL = ['♠', '♥', '♦', '♣'];
   const NR = ['As', 'Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept', 'Huit', 'Neuf', 'Dix', 'Valet', 'Dame', 'Roi'], NC = ['pique', 'cœur', 'carreau', 'trèfle'];
   const nomCarte = (r, c) => `${NR[r]} de ${NC[c]}`;
-  let cartesP = null;
+  let cartesP = null, cartesDe = null, feuilleC = null;
   // Les 52 faces vectorielles arrivent en un seul fichier ; chacune devient un fond CSS (.k-c<couleur>-<rang>), net à toutes les tailles.
   function chargeCartes() {
-    if (cartesP) return cartesP;
-    return cartesP = fetch(`${IMG}cartes.json`).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => {
+    const jeu = typeof Skins !== 'undefined' && Skins ? Skins.mien('faces') : 'classique', DOS_ = jeu === 'classique' ? null : `/img/skins/faces/${jeu}`; if (cartesP && cartesDe === jeu) return cartesP; cartesDe = jeu; // jeu de cartes de la boutique
+    return cartesP = fetch(DOS_ ? DOS_ + '.json' : `${IMG}cartes.json`).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => {
       let css = '';
-      for (const k in d) { const u = URL.createObjectURL(new Blob([d[k]], { type: 'image/svg+xml' })), [c, r] = k.split('-'); css += `.k-c${k}{background-image:url(${u})${r > 9 ? `,url(${IMG}figure-${c}-${r}.webp)` : ''}}`; }
-      const st = document.createElement('style'); st.textContent = css; document.head.append(st); document.documentElement.classList.add('k-cartes');
+      for (const k in d) { const u = URL.createObjectURL(new Blob([d[k]], { type: 'image/svg+xml' })), [c, r] = k.split('-'); css += `.k-c${k}{background-image:url(${u})${r > 9 && jeu !== 'grand' ? `,url(${DOS_ ? DOS_ + '-' : IMG + 'figure-'}${c}-${r}.webp)` : ''}}`; }
+      if (cartesDe !== jeu) return; const st = document.createElement('style'), H = document.documentElement; st.textContent = css; document.head.append(st); if (feuilleC) feuilleC.remove(); feuilleC = st; H.dataset.faces = jeu; H.classList.add('k-cartes');
     }).catch(() => { cartesP = null; });
   }
+  if (typeof Bus !== 'undefined') Bus.sur('skins', () => { if (cartesP) chargeCartes(); }); else addEventListener('DOMContentLoaded', () => Bus.sur('skins', () => { if (cartesP) chargeCartes(); }));
   const tcarte = o => o && o.taille ? ` style="--k-t:${o.taille}px"` : '';
   const face = (r, c) => `k-c${c}-${r}${c === 1 || c === 2 ? ' k-rouge' : ''}`;
   function carte(r, c, o = {}) { chargeCartes(); return `<div class="k-carte ${face(r, c)} ${o.classe || ''}"${tcarte(o)} data-ix="${RG[r]}${CL[c]}" role="img" aria-label="${nomCarte(r, c)}"></div>`; }
-  const dos = (style, o = {}) => `<div class="k-carte k-dos k-dos-${style || 'bordeaux'} ${o.classe || ''}"${tcarte(o)} role="img" aria-label="Carte face cachée"></div>`;
+  const dos = (style, o = {}) => `<div class="k-carte k-dos k-dos-${typeof Skins === 'undefined' ? style || 'bordeaux' : Skins.dos(style, o.de)} ${o.classe || ''}"${tcarte(o)} role="img" aria-label="Carte face cachée"></div>`;
   function carte3d(r, c, o = {}) {
     chargeCartes(); const su = r !== null && r !== undefined;
-    return `<div class="k-carte3d ${su && o.ouverte !== false ? 'k-ouverte' : ''} ${o.classe || ''}"${tcarte(o)}><div class="k-c3-i">${su ? carte(r, c) : '<div class="k-carte k-vierge"></div>'}${dos(o.dos)}</div></div>`;
+    return `<div class="k-carte3d ${su && o.ouverte !== false ? 'k-ouverte' : ''} ${o.classe || ''}"${tcarte(o)}><div class="k-c3-i">${su ? carte(r, c) : '<div class="k-carte k-vierge"></div>'}${dos(o.dos, { de: o.de })}</div></div>`;
   }
   function revele(el, r, c) { const f = el.querySelector('.k-carte:not(.k-dos)'); f.className = 'k-carte ' + face(r, c); f.dataset.ix = RG[r] + CL[c]; f.setAttribute('aria-label', nomCarte(r, c)); el.offsetWidth; el.classList.add('k-ouverte'); }
   const cache = el => el.classList.remove('k-ouverte');
@@ -213,6 +215,7 @@ const Kit = (() => {
     vers = vers || soldeVisible(); const cible = vers && vers.classList ? vers : null;
     const bat = () => { if (cible) { cible.classList.remove('k-bat'); cible.offsetWidth; cible.classList.add('k-bat'); } };
     if (calme()) return bat();
+    const ef = typeof Skins !== 'undefined' && Skins ? Skins.mien('effet') : 'pieces'; if (ef !== 'pieces') return Skins.effets().then(E => E.joue(ef, depuis, .7 + n / 24)).then(bat, bat); // effet de gain de la boutique
     const im = await chargePieces(); if (!im) return bat();
     const A = centre(depuis), B = centre(vers || { x: innerWidth - 60, y: 40 }); n = Math.min(26, Math.max(1, n | 0));
     if (!cv) { cv = document.createElement('canvas'); cv.className = 'k-vol'; cv.k = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * cv.k; cv.height = innerHeight * cv.k; document.body.append(cv); }
@@ -236,7 +239,7 @@ const Kit = (() => {
     })(t0);
   }
   const image = (nom, taille, alt = '') => `<img class="k-img" src="${IMG}${nom}.webp" alt="${alt}"${taille ? ` style="width:${taille}px"` : ''} loading="lazy" draggable="false">`;
-  const precharge = (...q) => Promise.all((q.length ? q : ['cartes', 'pieces']).map(x => x === 'pieces' ? chargePieces() : chargeCartes().then(() => { for (let c = 0; c < 4; c++) for (let r = 10; r < 13; r++) new Image().src = `${IMG}figure-${c}-${r}.webp`; new Image().src = IMG + 'dos-bordeaux.svg'; })));
+  const precharge = (...q) => Promise.all((q.length ? q : ['cartes', 'pieces']).map(x => x === 'pieces' ? chargePieces() : chargeCartes().then(() => { if (cartesDe !== 'grand') for (let c = 0; c < 4; c++) for (let r = 10; r < 13; r++) new Image().src = cartesDe === 'classique' ? `${IMG}figure-${c}-${r}.webp` : `/img/skins/faces/${cartesDe}-${c}-${r}.webp`; new Image().src = IMG + 'dos-bordeaux.svg'; })));
 
   return { icone, icones: ['jeton', ...Object.keys(I)], montant, jeton, pile, carte, dos, carte3d, revele, cache, nomCarte, mise, pieces, compte, calme, image, precharge };
 })();
