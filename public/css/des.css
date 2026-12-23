@@ -1,0 +1,65 @@
+/* =====================================================================
+   DES.CSS — les Dés (#dc-screen) : piste de feutre sarcelle, cuir, bois ; règle de laiton
+   La scène 3D est dans js/des.js. Images : img/dc/ (piste, regle, curseur, repos)
+   ===================================================================== */
+html[data-monde="dc"] { --ac: 240 190 116; --ac1: 250 232 204; --m1: 14 48 54; --m2: 3 15 19; --on-ac: #221302; --f1: #0c4850; --f2: #041f25; }
+html[data-monde="dc"] #ciel { background: radial-gradient(80% 42% at 50% -4%, rgb(240 180 100 / .17), transparent 70%), radial-gradient(130% 80% at 50% 0%, #0d3238, #030f13 74%); }
+
+/* ---------- La piste ---------- */
+.dc-scene { height: clamp(212px, 36dvh, 330px); background: #052226; isolation: isolate; box-shadow: 0 26px 50px -24px rgb(0 0 0 / .95), 0 0 0 1px rgb(var(--ac1) / .13) !important; }
+.dc-toile { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .6s ease; }
+.dc-scene.pret .dc-toile { opacity: 1; } .dc-toile.neuf { animation: dcNeuf .22s ease; } @keyframes dcNeuf { from { opacity: .35; } }
+.dc-scene::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; border-radius: inherit; background: linear-gradient(180deg, rgb(0 0 0 / .42), transparent 24%, transparent 62%, rgb(0 8 10 / .60)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .12); }
+.dc-hist { position: absolute; z-index: 2; left: 10px; right: 10px; top: 10px; display: flex; gap: 6px; overflow: hidden; pointer-events: none; -webkit-mask: linear-gradient(90deg, #000 82%, transparent); mask: linear-gradient(90deg, #000 82%, transparent); }
+.dc-hist i { flex: none; padding: 5px 9px 6px; border-radius: 9px; font: 650 13px/1 var(--cz-num); font-variant-numeric: tabular-nums; color: rgb(255 255 255 / .74); background: rgb(8 10 10 / .66); }
+.dc-hist i.oui { color: #2a1602; background: linear-gradient(180deg, #ffe2ae, #e9b362); } .dc-hist i.neuf { animation: dcPill .5s var(--ressort); } @keyframes dcPill { from { transform: translateX(-26px) scale(.6); opacity: 0; } }
+/* le nombre, posé sur le feutre sous les dés */
+.dc-dit { position: absolute; z-index: 2; left: 0; right: 0; bottom: 9px; display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; pointer-events: none; color: rgb(var(--ac1) / .92); font: 550 14px/1.25 var(--cz-font); text-shadow: 0 1px 5px rgb(0 0 0 / .85); }
+.dc-dit > span { display: inline-flex; align-items: center; gap: 5px; } .dc-dit > span b { font: 750 15px/1.2 var(--cz-num); color: #fff; }
+.dc-dit strong { font: 800 clamp(42px, 13vw, 58px)/.95 var(--cz-num); font-variant-numeric: tabular-nums; letter-spacing: -.045em; color: #fff; }
+.dc-dit.vu strong { animation: dcNombre .5s var(--ressort); } .dc-dit.vu > span { animation: dcMonte .45s .06s var(--glisse) both; }
+@keyframes dcNombre { from { transform: translateY(10px) scale(.72); opacity: 0; } } @keyframes dcMonte { from { transform: translateY(8px); opacity: 0; } }
+.dc-dit.oui strong { color: #ffe3b0; text-shadow: 0 0 26px rgb(255 184 90 / .55), 0 2px 8px rgb(0 0 0 / .8); } .dc-dit.oui > span b { font-size: 20px; color: #ffdc9c; } .dc-dit.non strong { color: #e9f0ef; opacity: .92; }
+
+/* ---------- La règle de laiton ---------- */
+.dc-regle { --p: 49.5; --a: 0; --b: 49.5; --r: 0; --g: 6.667%; --l: 86.667%; position: relative; aspect-ratio: 1080 / 176; margin: 6px 0 16px; }
+.dc-regle > * { position: absolute; }
+.dc-laiton { inset: 0; background: url(/img/dc/regle.webp) center / 100% 100% no-repeat; pointer-events: none; }
+.dc-regle::before { content: ""; position: absolute; inset: 20% 1.5% 13%; border-radius: 6px; box-shadow: 0 12px 18px 2px rgb(0 0 0 / .7); }
+.dc-verre { left: 2.4%; right: 2.4%; top: 48%; bottom: 16%; overflow: hidden; background: linear-gradient(180deg, #020708, #0b1a1d 60%, #05100f); box-shadow: inset 0 3px 6px #000; }
+.dc-zone { position: absolute; top: 0; bottom: 0; left: calc((var(--g) - 2.4%) / .952 + var(--a) * .9104%); width: calc((var(--b) - var(--a)) * .9104%); background: linear-gradient(180deg, #c87a26, #ffcf82 42%, #fff1cf 56%, #f0a94c 78%, #9c5816); box-shadow: 0 0 16px 2px rgb(255 176 80 / .55); transition: left .5s var(--glisse), width .5s var(--glisse); }
+.dc-regle.tenu .dc-zone, .dc-regle.tenu .dc-curseur { transition: none; }
+.dc-trait { position: absolute; top: 0; bottom: 0; left: calc((var(--g) - 2.4%) / .952 + var(--r) * .9104%); width: 4px; margin-left: -2px; border-radius: 2px; background: #fff; box-shadow: 0 0 10px 3px rgb(255 255 255 / .85); opacity: 0; }
+.dc-aiguille { left: calc(var(--g) + var(--r) * .86667%); top: -13%; width: 16px; height: 16px; margin-left: -8px; opacity: 0; border-radius: 50% 50% 50% 4px; transform: rotate(-45deg); background: radial-gradient(circle at 40% 36%, #fff, #d9dfe0 45%, #7f8a8c); box-shadow: 0 3px 7px rgb(0 0 0 / .7); pointer-events: none; }
+.dc-regle.oui .dc-aiguille { background: radial-gradient(circle at 40% 36%, #fffaf0, #ffd68e 45%, #b87420); }
+.dc-regle.vu .dc-aiguille { opacity: 1; animation: dcTombe .5s var(--ressort); } .dc-regle.vu .dc-trait { opacity: 1; animation: dcTrait .35s ease; }
+@keyframes dcTombe { from { transform: translateY(-26px) rotate(-45deg); opacity: 0; } } @keyframes dcTrait { from { opacity: 0; transform: scaleY(0); } }
+.dc-curseur { left: calc(var(--g) + var(--p) * .86667%); top: -13%; height: 146%; aspect-ratio: 190 / 330; transform: translateX(-50%); background: url(/img/dc/curseur.webp) center / 100% 100% no-repeat; pointer-events: none; transition: left .5s var(--glisse), transform .3s var(--ressort); filter: drop-shadow(0 6px 6px rgb(0 0 0 / .6)); }
+.dc-regle.tenu .dc-curseur { transform: translateX(-50%) scale(1.09); }
+#dc-screen #dcSlider { -webkit-appearance: none; appearance: none; left: calc(var(--g) - 24px); width: calc(var(--l) + 48px); top: -14%; height: 146%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: grab; touch-action: pan-y; }
+#dc-screen #dcSlider:active { cursor: grabbing; }
+#dc-screen #dcSlider::-webkit-slider-runnable-track { height: 100%; background: none; } #dc-screen #dcSlider::-webkit-slider-thumb { -webkit-appearance: none; width: 48px; height: 100%; min-height: 64px; }
+#dc-screen #dcSlider::-moz-range-thumb { width: 48px; height: 64px; border: 0; } #dcSlider:focus-visible ~ .dc-curseur, .dc-regle:has(#dcSlider:focus-visible) .dc-curseur { filter: drop-shadow(0 0 8px rgb(var(--ac))); }
+
+/* ---------- Réglages ---------- */
+.dc-panneau { display: flex; flex-direction: column; gap: 10px; padding: 10px !important; }
+.dc-cote button { min-height: 48px !important; font-size: 15px !important; } .dc-cote b { font: 750 16px/1 var(--cz-num); font-variant-numeric: tabular-nums; margin-left: 3px; }
+.dc-cases { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dc-case { display: flex; flex-direction: column; justify-content: center; gap: 3px; min-width: 0; min-height: 56px; margin: 0; padding: 7px 14px 8px; border-radius: 16px; text-align: left; background: rgb(0 0 0 / .34); box-shadow: inset 0 2px 5px rgb(0 0 0 / .4), inset 0 0 0 1px rgb(255 255 255 / .06); }
+.dc-case small { font: 500 12px/1.2 var(--cz-font); color: rgb(var(--ac1) / .72); } .dc-case span { display: flex; align-items: baseline; gap: 4px; } .dc-case b { font: 750 21px/26px var(--cz-num); letter-spacing: -.02em; color: #fff; }
+label.dc-case { cursor: text; } label.dc-case:focus-within { box-shadow: inset 0 2px 5px rgb(0 0 0 / .4), inset 0 0 0 1.5px rgb(var(--ac) / .85); } .dc-case i { font: 600 15px/1 var(--cz-font); color: rgb(var(--ac1) / .7); }
+#dc-screen #dcChance { width: 100%; min-width: 0; flex: 1; height: 26px; margin: 0; padding: 0; border: 0; outline: 0; background: none; box-shadow: none; color: #fff; font: 750 21px/26px var(--cz-num); letter-spacing: -.02em; text-align: left; -moz-appearance: textfield; }
+#dcChance::-webkit-inner-spin-button, #dcChance::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+#dc-screen #dcMise { padding: 12px; }
+#dc-screen .dc-lance { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; margin: 0; line-height: 1.1; } .dc-lance small { display: inline-flex; align-items: center; gap: 4px; font: 600 13px/1.2 var(--cz-font); opacity: .8; }
+#dc-screen .rr-equite { margin-top: 2px; }
+
+@media (max-width: 999px) and (max-height: 700px) { .dc-scene { height: 200px; } .dc-dit strong { font-size: 40px; } .dc-dit { bottom: 6px; } }
+@media (min-width: 1000px) { .dc-scene { height: auto; aspect-ratio: 1.42; max-height: calc(100dvh - 326px); min-height: 330px; } .dc-dit { bottom: 14px; font-size: 16px; } .dc-dit strong { font-size: 66px; } .dc-dit > span b { font-size: 18px; } .dc-dit.oui > span b { font-size: 24px; } .dc-hist { left: 16px; right: 16px; top: 16px; } .dc-hist i { font-size: 14px; } .dc-regle { margin: 8px 0; } }
+@media (prefers-reduced-motion: reduce) { #dc-screen *, #dc-screen { animation: none !important; transition-duration: .01s !important; } }
+/* tutoriel : la même règle, plus petite */
+.tu .dc-regle + .tu-note { font: 700 19px/1.2 var(--cz-display); }
+.tu .dc-regle { width: min(300px, 92%); margin: 22px auto 18px; } .tu .dc-curseur { animation: dcVa 3.6s var(--glisse) infinite; } @keyframes dcVa { 0%, 18% { left: calc(var(--g) + var(--l) * .5); } 55%, 100% { left: calc(var(--g) + var(--p) * .86667%); } }
+.tu .dc-zone { animation: dcVaZ 3.6s var(--glisse) infinite; transition: none; } @keyframes dcVaZ { 0%, 18% { width: calc(50 * .9104%); } 55%, 100% { width: calc(var(--b) * .9104%); } }
+@media (prefers-reduced-motion: reduce) { .tu :is(.dc-curseur, .dc-zone) { animation: none; } } html.leger .tu :is(.dc-curseur, .dc-zone) { animation: none; }
+html.leger #dc-screen .dc-curseur { filter: none; }

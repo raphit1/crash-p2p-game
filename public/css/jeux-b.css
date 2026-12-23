@@ -1,12 +1,12 @@
 /* =====================================================================
-   jeux-b.css — Mines, Just mixed (Icefield : glace.css · Chicken Road : poulet.css)
+   jeux-b.css — Just mixed (Icefield : glace.css · Chicken Road : poulet.css · Mines : mines.css)
    Ordre téléphone : barre d'infos → scène → tuiles chiffrées → mise →
    réglages → (équité, classement) → action principale collante en bas.
-   Tous les sélecteurs sont préfixés par l'écran (.jb-game = ces 2 écrans).
+   Tous les sélecteurs sont préfixés par l'écran (.jb-game).
    ===================================================================== */
 
 /* ---------- Écran : plus de « carte » autour du jeu, le velours du fond suffit ---------- */
-#jm-screen.jb-game, #mn-screen.jb-game {
+#jm-screen.jb-game {
   background: none; border: 0; border-radius: 0; box-shadow: none;
   padding: 0 0 4px;
   text-align: center;
@@ -98,7 +98,6 @@
 .jb-game .cz-btn--gold { --jb-sh: 0 10px 24px rgb(var(--ac) / .4), inset 0 1px 0 rgba(255, 255, 255, .7); }
 .jb-game .cz-btn--green { --jb-sh: 0 10px 24px rgba(31, 195, 122, .4), inset 0 1px 0 rgba(255, 255, 255, .45); }
 .jb-game .cz-chip { --jb-sh: inset 0 0 0 3px rgba(0, 0, 0, .25), 0 3px 0 rgba(0, 0, 0, .45), 0 6px 12px rgba(0, 0, 0, .35); }
-.jb-game .mn-cell { --jb-sh: inset 0 1px 0 rgb(var(--ac1) / .35), inset 0 -3px 0 rgba(0, 0, 0, .35), 0 3px 0 #0a0408, 0 0 14px rgb(var(--ac) / .35); }
 .jb-game button:not(:disabled):hover { box-shadow: var(--jb-sh); transform: none; }
 .jb-game .cz-btn--ghost:not(:disabled):hover { border-color: var(--cz-line-strong); }
 
@@ -126,50 +125,6 @@
   background: rgb(var(--m2) / .9); border: 1px solid var(--cz-line-strong); border-radius: var(--cz-r);
   box-shadow: 0 10px 30px rgba(0, 0, 0, .6);
 }
-
-/* =====================================================================
-   MINES
-   ===================================================================== */
-#mn-screen .jb-mn-stage { padding: 10px; }
-#mn-screen .mn-grid { gap: 6px; max-width: 420px; margin: 0 auto; }
-#mn-screen .mn-cell {
-  position: relative; display: grid; place-items: center;
-  width: 100%; min-width: 0; margin: 0; padding: 0; aspect-ratio: 1;
-  border-radius: 12px; border: 1px solid rgb(var(--ac) / .38);
-  background:
-    radial-gradient(circle at 50% 35%, rgba(255, 255, 255, .12), transparent 58%),
-    linear-gradient(180deg, #55203f 0%, #321027 55%, #1d0817 100%);
-  box-shadow: inset 0 1px 0 rgb(var(--ac1) / .35), inset 0 -3px 0 rgba(0, 0, 0, .35), 0 3px 0 #0a0408, 0 5px 10px rgba(0, 0, 0, .4);
-  color: #fff; font-size: clamp(26px, 8.4vw, 36px); line-height: 1;
-}
-/* Losange doré au centre des cases encore cachées */
-#mn-screen .mn-cell::before {
-  content: ""; width: 24%; aspect-ratio: 1; border-radius: 3px; transform: rotate(45deg);
-  border: 1.5px solid rgb(var(--ac) / .4); background: rgb(var(--ac) / .08);
-}
-#mn-screen .mn-cell.safe::before, #mn-screen .mn-cell.mine::before, #mn-screen .mn-cell.hit::before { display: none; }
-#mn-screen .mn-cell.live { border-color: rgb(var(--ac1) / .75); cursor: pointer; }
-#mn-screen .mn-cell.live::before { border-color: rgb(var(--ac1) / .75); background: rgb(var(--ac) / .2); }
-#mn-screen .mn-cell.live:active { transform: translateY(2px) scale(.97); }
-#mn-screen .mn-cell.wait { opacity: .7; }
-#mn-screen .mn-cell.safe {
-  background: radial-gradient(circle at 50% 40%, #2fe08f 0%, #0f8a52 55%, #064a2b 100%);
-  border-color: #8af5c4;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 3px 0 #03301b, 0 0 16px rgba(31, 195, 122, .55);
-  text-shadow: 0 2px 4px rgba(0, 0, 0, .45);
-}
-#mn-screen .mn-cell.mine {
-  background: radial-gradient(circle at 50% 40%, #5a1424 0%, #2a0711 70%);
-  border-color: rgba(209, 26, 67, .55); opacity: .85; font-size: clamp(20px, 6.4vw, 28px);
-}
-#mn-screen .mn-cell.hit {
-  background: radial-gradient(circle at 50% 40%, #ff6b7f 0%, #d11a43 50%, #6d0920 100%);
-  border-color: #ffb3c1; opacity: 1; font-size: clamp(26px, 8.4vw, 36px);
-  box-shadow: 0 0 0 2px rgba(255, 75, 110, .5), 0 0 24px rgba(209, 26, 67, .85);
-}
-#mn-screen .jb-step { margin: 0; }
-#mn-screen .mn-count input { width: 58px; margin: 0; }
-#mn-screen .mn-count button { width: 44px; padding: 0; margin: 0; }
 
 /* =====================================================================
    JUST MIXED (gobelets sur tapis vert)
