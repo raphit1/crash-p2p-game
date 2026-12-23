@@ -25,9 +25,9 @@ let myXp = null; // { level, into, need, xp }
 function setMeBadge(info) { myXp = info; const b = $('meLv'); if (b && info) b.textContent = info.level; }
 socket.on('q-done', list => { sound('tick'); list.slice(0, 3).forEach(q => xpToast(`<b>Quête terminée</b><span>${esc(q.text)}</span><em>${q.xp} XP à récupérer dans ton profil</em>`, 'quest')); if (list.length > 3) xpToast(`<b>${list.length - 3} autres quêtes terminées</b>`, 'quest'); if (meOpen && meTab === 'q') socket.emit('q-get'); });
 socket.on('xp-gain', d => {
-  setMeBadge(d.info);
-  if (d.info.level > d.from) { sound('win'); xpToast(`<b>Niveau ${d.info.level}</b><span>+${d.gain} XP (${esc(d.why)})</span>`, 'lvl', 5200); }
-  else xpToast(`<b>+${d.gain} XP</b><span>${esc(d.why)}</span>`, 'xp', 2600);
+  setMeBadge(d.info); const gem = d.gem > 0 ? `<em class="tst-gem">${Kit.icone('gemme', 15)} +${d.gem} gemme${d.gem > 1 ? 's' : ''}</em>` : '';
+  if (d.info.level > d.from) { sound('win'); xpToast(`<b>Niveau ${d.info.level}</b><span>+${d.gain} XP (${esc(d.why)})</span>${gem}`, 'lvl', 5200); }
+  else xpToast(`<b>+${d.gain} XP</b><span>${esc(d.why)}</span>${gem}`, 'xp', 2600);
   if (meOpen) socket.emit('me-get');
 });
 

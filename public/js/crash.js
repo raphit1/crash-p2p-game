@@ -65,7 +65,7 @@ const Crash = (() => {
       else if (q.enc) { cl = 'pris'; et = `<b class="p">+${nf(q.pris)} ${jeton()}</b><small>${m ? `Sauté à ${fois(m)}` : 'Encaissé'}</small>`; }
       else if (perdu) { cl = 'rate'; et = `<b class="m">−${nf(perdu)} ${jeton()}</b><small>Resté à bord</small>`; }
       else if (q.prets > 0) et = `<b>${nf(q.prets)} ${jeton()}</b><small>Prochain vol</small>`; else et = '<small>Regarde le vol</small>';
-      return `<li class="${cl}${p.name === S.myName ? ' moi' : ''}${p.connected === false ? ' absent' : ''}">${avHTML(p.name, p.cos, 34)}<span>${nm(p.name)}</span><div>${et}</div></li>`; }).join('');
+      return `<li class="${cl}${p.name === S.myName ? ' moi' : ''}${p.connected === false ? ' absent' : ''}">${avHTML(p.name, p.cos, 34)}<span>${nm(p.name)}</span><img class="ck-avion" src="${(SKINS_CRASH.find(a => a.id === Skins.de(p, 'avion')) || SKINS_CRASH[0]).image}" alt="" loading="lazy" draggable="false"><div>${et}</div></li>`; }).join('');
     ecris($('gamePlayersList'), h); const nb = L.filter(q => q.vol > 0 || q.enc).length, tot = L.reduce((a, q) => a + q.vol, 0); ecris($('ckABord'), nb ? `${nb} à bord${tot ? `, ${nf(tot)} ${jeton()} en vol` : ''}` : 'Personne à bord');
     if (moi) { const s = moi.stats, g = s.totalProfit; ecris($('myStatsBadge'), `<span>${s.gamesPlayed} partie${s.gamesPlayed > 1 ? 's' : ''}</span><span>${s.wins} gagnée${s.wins > 1 ? 's' : ''}</span><span class="${g >= 0 ? 'p' : 'm'}">${g > 0 ? '+' : ''}${nf(g)} ${jeton()}</span>`); }
   }

@@ -12,6 +12,7 @@
      Skins.de(joueur, 'dos')        ce que porte un joueur de la room (objet ou nom), ou la valeur de départ
      Skins.mien('bille')            ce que je porte
      Kit.dos(style, { de: joueur }) dos de carte de ce joueur (sans « de » : le mien) ; 'maison' ou rien d'équipé = le style du jeu
+     Skins.tapis('/img/bj/table-v.webp')  → Promise : la même table avec mon tapis
      Skins.jetons(joueur)           → attribut style « --sj:url(…) » : tous les jetons à l'intérieur prennent sa série
      Bus.sur('skins', f)            prévient quand mes choix changent
    ===================================================================== */
@@ -99,3 +100,46 @@ const SKINS = [
   { id: 'nocturne', c: 'faces', n: 'Nocturne', d: 'Cartes noires, enseignes d\'or et de rubis', r: 'epique', p: 480 }
 ];
 if (typeof module !== 'undefined') module.exports = { SKINS, SKIN_CATS, SKIN_RARETES };
+
+/* ---------- Dans le navigateur ---------- */
+const Skins = typeof document === 'undefined' ? null : (() => {
+  const IMG = '/img/skins/', DEPART = {}, PAR_ID = {}; SKIN_CATS.forEach(c => { DEPART[c[0]] = c[3]; }); SKINS.forEach(s => { PAR_ID[s.id] = s; });
+  const st = document.createElement('style'); st.textContent = SKINS.filter(s => s.c === 'dos' && !['bordeaux', 'nuit', 'ebene'].includes(s.id)).map(s => `.k-dos-${s.id}{background-image:url(${IMG}dos/${s.id}.webp)}`).join('')
+    + 'html[data-feutre] .k-feutre{background:radial-gradient(95% 80% at 50% 32%,rgb(255 255 255/.12),transparent 62%),radial-gradient(120% 105% at 50% 40%,transparent 40%,rgb(0 0 0/.55) 108%),var(--tissu);background-size:auto,auto,320px}'
+    + 'html[data-feutre] .rt{background:linear-gradient(rgb(0 0 0/.34) 0 0),var(--tissu) 0 0/300px;background-blend-mode:normal}'; document.head.append(st);
+  let etat = null; S.skins = Object.assign({}, DEPART);
+  const bon = (c, id) => PAR_ID[id] && PAR_ID[id].c === c;
+  const mien = c => S.skins[c];
+  // ce que porte quelqu'un : rien = moi, un nom, ou un joueur de la room
+  function de(j, c) {
+    if (j === undefined || j === null) return mien(c);
+    const nom = typeof j === 'string' ? j : j.name; if (nom === S.myName) return mien(c);
+    const p = typeof j === 'string' ? ((typeof Jeux !== 'undefined' && Jeux.room() ? Jeux.room().players : []).find(x => x.name === nom)) : j, v = p && p.x && p.x.bout && p.x.bout[c];
+    return bon(c, v) ? v : DEPART[c];
+  }
+  const dos = (style, j) => { const d = de(j, 'dos'); return d === DEPART.dos ? style || 'bordeaux' : d; };
+  // --sj : feuille de jetons vus de dessus et posés sur la table ; --sjp : vus de la table de poker. « initial » = série de la maison
+  const jetons = j => { const v = de(j, 'jetons'); return v === DEPART.jetons ? '--sj:initial;--sjp:initial;' : `--sj:url(${IMG}jetons/${v}.webp);--sjp:url(${IMG}jetons/${v}-po.webp);`; };
+  function applique() {
+    const r = document.documentElement, v = mien('jetons'); for (const [k, s] of [['--sj', ''], ['--sjp', '-po']]) v === DEPART.jetons ? r.style.removeProperty(k) : r.style.setProperty(k, `url(${IMG}jetons/${v}${s}.webp)`);
+    const f = mien('feutre'); if (f === DEPART.feutre) { delete r.dataset.feutre; r.style.removeProperty('--tissu'); } else { r.dataset.feutre = f; r.style.setProperty('--tissu', `url(${IMG}tapis/${f}.webp)`); }
+    if (typeof Bus !== 'undefined') Bus.dit('skins', S.skins);
+  }
+  /* tapis : la photo de la table est repeinte avec le tissu choisi, là où le masque dit « feutre » ; les dorures et le bois ne bougent pas.
+     masque = /img/skins/tapis/<jeu>-<v|h>.webp (gris = lumière reçue, transparence = feutre). Résultat gardé en mémoire. */
+  const peints = new Map(), charge = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
+  function tapis(src, id = mien('feutre')) {
+    const m = /^\/img\/(\w+)\/table-([vh])\.webp$/.exec(src || ''); if (!m || id === DEPART.feutre || !PAR_ID[id]) return Promise.resolve(src);
+    const cle = id + src; if (peints.has(cle)) return peints.get(cle); if (peints.size > 5) peints.delete(peints.keys().next().value);
+    const p = Promise.all([charge(src), charge(`${IMG}tapis/${m[1]}-${m[2]}.webp`), charge(`${IMG}tapis/${id}.webp`)]).then(([t, q, f]) => {
+      const L = t.naturalWidth, H = t.naturalHeight, toile = () => Object.assign(document.createElement('canvas'), { width: L, height: H }), a = toile(), x = a.getContext('2d'), k = L / 1500 * (m[2] === 'v' ? 1.35 : .9);
+      const pa = x.createPattern(f, 'repeat'); pa.setTransform(new DOMMatrix([k, 0, 0, k * .86, 0, 0])); x.drawImage(q, 0, 0, L, H); x.globalCompositeOperation = 'source-in'; x.fillStyle = pa; x.fillRect(0, 0, L, H); x.globalCompositeOperation = 'multiply'; x.drawImage(q, 0, 0, L, H); // tissu × lumière
+      x.globalCompositeOperation = 'destination-in'; x.drawImage(q, 0, 0, L, H); const b = toile(), y = b.getContext('2d'); y.drawImage(t, 0, 0); y.drawImage(a, 0, 0); return new Promise(ok => b.toBlob(z => ok(z ? URL.createObjectURL(z) : src), 'image/webp', .9));
+    }).catch(() => { peints.delete(cle); return src; });
+    peints.set(cle, p); return p;
+  }
+  function porte(e) { const n = Object.assign({}, DEPART); for (const c in e) if (bon(c, e[c])) n[c] = e[c]; if (Object.keys(n).every(c => n[c] === S.skins[c])) return; S.skins = n; applique(); }
+  socket.on('auth-ok', () => socket.emit('bout-get'));
+  socket.on('bout-etat', d => { etat = d; porte(d.e); if (typeof Bus !== 'undefined') Bus.dit('bout', d); });
+  return { mien, de, dos, jetons, tapis, porte, applique, IMG, DEPART, PAR_ID, get etat() { return etat; } };
+})();

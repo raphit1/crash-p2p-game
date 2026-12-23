@@ -19,10 +19,11 @@
    JETONS   Kit.jeton(valeur, taille?, opts) → photo de jeton avec le montant net par-dessus. valeur libre : 75 prend la couleur du 50, 2400 affiche « 2,4k ».
                                                opts = { texte:'5 €', classe:'' }
             Kit.pile(montant, taille?, max?) → petite pile de jetons (vue du dessus) qui représente le montant, le total écrit sur celui du haut
+            La série (matière) suit le skin équipé : variable CSS --sj, voir skins.js
             Images : /img/kit/jeton-<v>.webp (dessus, sans chiffre), pile-<v>.webp (pile 3/4 avec ombre), tranche-<v>.webp ; v = 1 5 10 25 50 100 500 1000 5000
    CARTES   rang : 0 = As, 1..8 = 2..9, 9 = 10, 10 = Valet (J), 11 = Dame (Q), 12 = Roi (K)     couleur : 0 pique, 1 cœur, 2 carreau, 3 trèfle
             Kit.carte(rang, couleur, {taille, classe})   taille = largeur en px (sinon variable CSS --k-t, 72px par défaut ; hauteur = largeur × 1,4)
-            Kit.dos(style?, {taille, classe})            style : 'bordeaux' (défaut) 'nuit' 'ebene'
+            Kit.dos(style?, {taille, classe, de})        style : 'bordeaux' (défaut) 'nuit' 'ebene' ; remplacé par le dos équipé (de = nom du joueur, sinon moi ; voir skins.js)
             Kit.carte3d(rang|null, couleur|null, {dos, taille, ouverte, classe})   carte recto + dos qui se retourne en 3D ; null = carte cachée (le client ne la connaît pas)
             Kit.revele(el, rang, couleur)    pose la face et retourne une carte3d ;  Kit.cache(el)  la remet face cachée
             Kit.nomCarte(rang, couleur)      « Dame de cœur »
@@ -133,7 +134,7 @@ const Kit = (() => {
   const texteTaille = s => s.length <= 2 ? '' : s.length === 3 ? ' k-j3' : ' k-j4';
   function jeton(valeur, taille, o = {}) {
     const t = o.texte !== undefined ? String(o.texte) : court(valeur);
-    return `<span class="k-jeton${texteTaille(t)} ${o.classe || ''}" style="background-image:url(${IMG}jeton-${coupure(valeur)}.webp)${taille ? `;--k-t:${taille}px` : ''}"><b>${t}</b></span>`;
+    return `<span class="k-jeton k-v${texteTaille(t)} ${o.classe || ''}" style="--v:${VAL.indexOf(coupure(valeur))}${taille ? `;--k-t:${taille}px` : ''}"><b>${t}</b></span>`;
   }
   function pile(montant, taille, max = 5) {
     const l = []; let r = Math.max(1, Math.floor(montant));
@@ -160,10 +161,10 @@ const Kit = (() => {
   const tcarte = o => o && o.taille ? ` style="--k-t:${o.taille}px"` : '';
   const face = (r, c) => `k-c${c}-${r}${c === 1 || c === 2 ? ' k-rouge' : ''}`;
   function carte(r, c, o = {}) { chargeCartes(); return `<div class="k-carte ${face(r, c)} ${o.classe || ''}"${tcarte(o)} data-ix="${RG[r]}${CL[c]}" role="img" aria-label="${nomCarte(r, c)}"></div>`; }
-  const dos = (style, o = {}) => `<div class="k-carte k-dos k-dos-${style || 'bordeaux'} ${o.classe || ''}"${tcarte(o)} role="img" aria-label="Carte face cachée"></div>`;
+  const dos = (style, o = {}) => `<div class="k-carte k-dos k-dos-${typeof Skins === 'undefined' ? style || 'bordeaux' : Skins.dos(style, o.de)} ${o.classe || ''}"${tcarte(o)} role="img" aria-label="Carte face cachée"></div>`;
   function carte3d(r, c, o = {}) {
     chargeCartes(); const su = r !== null && r !== undefined;
-    return `<div class="k-carte3d ${su && o.ouverte !== false ? 'k-ouverte' : ''} ${o.classe || ''}"${tcarte(o)}><div class="k-c3-i">${su ? carte(r, c) : '<div class="k-carte k-vierge"></div>'}${dos(o.dos)}</div></div>`;
+    return `<div class="k-carte3d ${su && o.ouverte !== false ? 'k-ouverte' : ''} ${o.classe || ''}"${tcarte(o)}><div class="k-c3-i">${su ? carte(r, c) : '<div class="k-carte k-vierge"></div>'}${dos(o.dos, { de: o.de })}</div></div>`;
   }
   function revele(el, r, c) { const f = el.querySelector('.k-carte:not(.k-dos)'); f.className = 'k-carte ' + face(r, c); f.dataset.ix = RG[r] + CL[c]; f.setAttribute('aria-label', nomCarte(r, c)); el.offsetWidth; el.classList.add('k-ouverte'); }
   const cache = el => el.classList.remove('k-ouverte');

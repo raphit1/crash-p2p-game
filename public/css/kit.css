@@ -27,6 +27,7 @@
 
 /* ---------- Jetons (photo + chiffre net) ---------- */
 .k-jeton { --t: var(--k-t, 48px); position: relative; display: inline-grid; place-items: center; flex: none; width: var(--t); height: var(--t); border-radius: 50%; background: center / 100% 100% no-repeat; box-shadow: 0 calc(var(--t) * .07) calc(var(--t) * .13) calc(var(--t) * -.03) rgb(0 0 0 / .75), 0 calc(var(--t) * .02) calc(var(--t) * .03) rgb(0 0 0 / .5); }
+.k-v { background: var(--sj, url(/img/skins/jetons/maison.webp)) calc(var(--v, 0) * 100% / 8) 0 / 900% 200% no-repeat; } /* feuille de la série équipée (js/skins.js) : 9 valeurs, 2 angles */
 .k-jeton > b { font: 800 calc(var(--t) * .3)/1 var(--cz-num, sans-serif); letter-spacing: -.035em; color: #fff6e0; text-shadow: 0 1px 1px rgb(0 0 0 / .7); transform: translateY(-5%) scaleY(.96); font-variant-numeric: tabular-nums; pointer-events: none; }
 .k-jeton.k-j3 > b { font-size: calc(var(--t) * .265); letter-spacing: -.05em; } .k-jeton.k-j4 > b { font-size: calc(var(--t) * .215); letter-spacing: -.05em; }
 .k-pile { --t: var(--k-t, 44px); position: relative; display: inline-block; flex: none; width: var(--t); height: calc(var(--t) * (1 + .075 * (var(--n, 1) - 1))); }
@@ -34,9 +35,9 @@
 .k-pile > .k-jeton:not(:first-child) { box-shadow: 0 calc(var(--t) * .03) calc(var(--t) * .04) rgb(0 0 0 / .4); }
 
 /* Anciens boutons de mise .cz-chip : même photo de jeton, sans toucher au HTML des jeux */
-.cz-chip { --kj: 1000; background: url(/img/kit/jeton-1000.webp) center / 100% 100% no-repeat; color: #fff6e0; font: 800 14px/1 var(--cz-num); letter-spacing: -.03em; text-shadow: 0 1px 1px rgb(0 0 0 / .75); padding: 0 0 2px; width: 50px; height: 50px; min-width: 50px; box-shadow: 0 4px 7px -1px rgb(0 0 0 / .7), 0 1px 2px rgb(0 0 0 / .5) !important; }
-.cz-chip--1 { background-image: url(/img/kit/jeton-1.webp); } .cz-chip--10 { background-image: url(/img/kit/jeton-10.webp); } .czc-chip--25 { background-image: url(/img/kit/jeton-25.webp); } .cz-chip--50 { background-image: url(/img/kit/jeton-50.webp); }
-.cz-chip--100 { background-image: url(/img/kit/jeton-100.webp); } .cz-chip--500 { background-image: url(/img/kit/jeton-500.webp); } .cz-chip--1k { background-image: url(/img/kit/jeton-1000.webp); }
+.cz-chip { --v: 7; background: var(--sj, url(/img/skins/jetons/maison.webp)) calc(var(--v) * 100% / 8) 0 / 900% 200% no-repeat; color: #fff6e0; font: 800 14px/1 var(--cz-num); letter-spacing: -.03em; text-shadow: 0 1px 1px rgb(0 0 0 / .75); padding: 0 0 2px; width: 50px; height: 50px; min-width: 50px; box-shadow: 0 4px 7px -1px rgb(0 0 0 / .7), 0 1px 2px rgb(0 0 0 / .5) !important; }
+.cz-chip--1 { --v: 0; } .cz-chip--10 { --v: 2; } .czc-chip--25 { --v: 3; } .cz-chip--50 { --v: 4; }
+.cz-chip--100 { --v: 5; } .cz-chip--500 { --v: 6; } .cz-chip--1k { --v: 7; }
 .cz-chip.on { outline-width: 2px; outline-offset: 2px; }
 .cz-chip:disabled { filter: saturate(.35) brightness(.7); }
 

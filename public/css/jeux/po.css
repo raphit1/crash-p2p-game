@@ -35,7 +35,7 @@ html[data-monde="po"] #ciel > svg { display: none; }
 .po-col { position: relative; width: var(--j-l); height: calc(20 * var(--k)); margin-right: calc(-3 * var(--k)); }
 .po-col:nth-child(2) { translate: 0 calc(4 * var(--k)); z-index: 1; }
 .po-col:first-child::before { content: ""; position: absolute; left: 6%; bottom: calc(-4 * var(--k)); width: calc(var(--j-l) * var(--c)); height: calc(13 * var(--k)); border-radius: 50%; background: radial-gradient(closest-side, rgb(0 0 0 / .6), transparent); }
-.po-jt { position: absolute; left: 0; bottom: calc(var(--j) * 2.6 * var(--k)); width: var(--j-l); aspect-ratio: 100 / 74; background: url(/img/po/jetons.webp) calc(var(--v) * 100% / 8) calc(var(--r) * 50%) / 900% 300% no-repeat; }
+.po-jt { position: absolute; left: 0; bottom: calc(var(--j) * 2.6 * var(--k)); width: var(--j-l); aspect-ratio: 100 / 74; background: var(--sjp, url(/img/po/jetons.webp)) calc(var(--v) * 100% / 8) calc(var(--r) * 50%) / 900% 300% no-repeat; }
 .po-jt[data-v="1"] { --v: 0; } .po-jt[data-v="5"] { --v: 1; } .po-jt[data-v="10"] { --v: 2; } .po-jt[data-v="25"] { --v: 3; } .po-jt[data-v="50"] { --v: 4; } .po-jt[data-v="100"] { --v: 5; } .po-jt[data-v="500"] { --v: 6; } .po-jt[data-v="1000"] { --v: 7; } .po-jt[data-v="5000"] { --v: 8; }
 [data-mode="h"] .po-pile { --j-l: calc(29 * var(--k)); height: calc(27 * var(--k)); } [data-mode="h"] .po-jt { bottom: calc(var(--j) * 3.3 * var(--k)); }
 
