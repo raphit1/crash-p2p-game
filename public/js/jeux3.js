@@ -395,8 +395,9 @@ function rlHistPush(num) {
 function rlInit() { // à chaque ouverture de l'écran
   if (!Rl.tapis) rlBuildTable();
   if (!Rl.roue) { Rl.roue = RlRoue.cree($('rlScene'), { son: (t, o) => Rl.bruit.evt(t, o), gros: 1.5, teinte: [.31, 1.05, 1.46], expo: .96 }); Rl.roue.marche(true); if (S.rlSpinning && Rl.tour) Rl.roue.lance(Rl.tour); else Rl.roue.repos(Rl.avant); }
-  RlOutils.historique($('rlHist'), S.rlHist); $('rlStats').innerHTML = RlOutils.stats(S.rlHist); rlRenderChips();
+  RlOutils.historique($('rlHist'), S.rlHist); $('rlStats').innerHTML = RlOutils.stats(S.rlHist); rlRenderChips(); if (!S.rlSpinning) socket.emit('rl-ouvre', { roomCode: S.code });
 }
+socket.on('rl-hash', d => { if (!S.rlSpinning) $('rlHash').textContent = d.hash; }); // empreinte du prochain tirage, affichée avant de miser
 Bus.sur('vue', id => { if (id === 'rl' || !Rl.roue) return; Rl.bruit.arrete(200); Rl.roue.detruit(); Rl.roue = null; $('rlScene').classList.remove('rr-pret'); }); // on libère la carte graphique en sortant
 socket.on('error-message', () => { if (S.view === 'rl') rlRenderChips('refus'); });
 socket.on('game-session-ended', () => { Rl.minuteries.forEach(clearTimeout); Rl.minuteries = []; if (Rl.bruit) Rl.bruit.arrete(300); if (Rl.roue) Rl.roue.marche(false); });
@@ -429,7 +430,7 @@ socket.on('rl-result', d => {
   Rl.minuteries.forEach(clearTimeout); Rl.minuteries = []; S.rlLast = (d.betsSnapshot || []).map(b => ({ kind: b.kind, sel: b.sel, amount: b.amount })); if (!S.rlLast.length) S.rlLast = null;
   S.rlBets = []; const net = d.winnings - d.stake; if (!Rl.tapis) { S.rlHist.unshift(d.number); S.rlSpinning = false; return; }
   rlHistPush(d.number); rlPlan('gagne', true); RlOutils.numero($('rlRes'), d.number, net > 0 ? '+' + RlOutils.nf(net) + Kit.icone('jeton') : net === 0 ? 'Mise récupérée' : 'Perdu ' + RlOutils.nf(-net), net > 0 ? 'plus' : net < 0 ? 'moins' : '');
-  $('rlProof').innerHTML = `Le <b>${d.number}</b> vient de HMAC-SHA256(graine, « roulette »).<br>Graine révélée : <code>${esc(d.seed)}</code>`;
+  $('rlProof').innerHTML = `Le <b>${d.number}</b> vient de HMAC-SHA256(graine, « roulette »).<br>Graine révélée : <code>${esc(d.seed)}</code>${d.nextHash ? `<br>Son empreinte était : <code>${esc(d.publicHash)}</code>` : ''}`; if (d.nextHash) $('rlHash').textContent = d.nextHash;
   if (S.view === 'rl') { Rl.bruit.gain(d.stake, d.winnings); Sons.joue('jetons_ramasse', { v: .5, delai: .45 }); }
   Rl.tapis.regle(d.number); rlFin();
   rlPlus(() => $('rlScene').classList.remove('grand'), 700);
@@ -468,6 +469,7 @@ function bjInit() {
     });
   }
   bjT.mesure(); bjVu = null; bjT.vide(); bjPose(S.meBj && S.meBj.phase !== 'idle' ? S.meBj : null);
+  socket.emit('bj-ouvre', { roomCode: S.code });
 }
 function bjPose(st) { // arrivée ou page rechargée en pleine main : tout est posé d'un coup
   bjVu = st; bjT.vide(); if (st) { st.hands.forEach((h, i) => { bjT.fixe(bjJ(i), h.cards.map(c => ({ r: c.r, c: c.s }))); bjT.fixeMise(bjJ(i), h.bet); }); bjT.fixe('c', st.dealer.cards.map(c => ({ r: c.r, c: c.s })).concat(st.dealer.hidden ? [null] : [])); bjTotaux(st); bjCroupier(st.dealer.cards); } bjCommandes(st);
@@ -529,7 +531,8 @@ function bjDeal() {
 const bjAct = ev => () => { if (!S.bjBusy && !bjAttente) { bjBusyOn(); if (ev === 'bj-stand') Sons.joue('carte_pose', { v: .4 }); socket.emit(ev, { roomCode: S.code }); } };
 const bjHit = bjAct('bj-hit'), bjStand = bjAct('bj-stand'), bjDouble = bjAct('bj-double'), bjSplit = bjAct('bj-split');
 const bjInsurance = take => { if (!S.bjBusy && !bjAttente) { bjBusyOn(); socket.emit('bj-insurance', { roomCode: S.code, take }); } };
-const bjPreuve = d => { if (d.hash) { $('bjHash').textContent = d.hash; $('bjSeed').textContent = 'révélée à la fin de la main'; } if (d.seed) $('bjSeed').textContent = d.seed; };
+socket.on('bj-hash', d => { $('bjSuite').textContent = d.hash; }); // empreinte de la prochaine main, affichée avant de miser
+const bjPreuve = d => { if (d.nextHash) $('bjSuite').textContent = d.nextHash; if (d.hash) { $('bjHash').textContent = d.hash; $('bjSeed').textContent = 'révélée à la fin de la main'; } if (d.seed) $('bjSeed').textContent = d.seed; };
 socket.on('bj-state', d => { S.bjBusy = false; bjPreuve(d); if (bjT && S.view === 'bj' && d.state) bjFile(d.state); });
 socket.on('bj-result', d => { S.bjBusy = false; bjPreuve(d); if (bjT && S.view === 'bj' && d.state) bjFile(d.state, d); });
 

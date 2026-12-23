@@ -71,7 +71,11 @@ function tilt(player, bet, winnings) {
 /* ---------------- Plinko : chaque bille est réglée toute seule, quand elle touche sa case ---------------- */
 const PK_STEP = 205, PK_MAX_BALLS = 100, PK_MAX_INFLIGHT = 600; // ms par rangée, billes max par lancer / en l'air
 const pkEcart = n => n <= 1 ? 0 : Math.round(Math.min(190, 6500 / n)), pkDuree = rows => (rows + 1) * PK_STEP + 230; // délai entre deux billes d'un lancer ; durée d'une chute
-const pkGraine = player => player.pkG || (player.pkG = (s => ({ seed: s, hash: crypto.createHash('sha256').update(s).digest('hex') }))(crypto.randomBytes(16).toString('hex'))); // engagée AVANT le lancer
+const graineNeuve = () => { const seed = crypto.randomBytes(16).toString('hex'); return { seed, hash: crypto.createHash('sha256').update(seed).digest('hex') }; };
+const pkGraine = player => player.pkG || (player.pkG = graineNeuve()); // engagée AVANT le lancer
+// Roulette et Blackjack seuls : la graine du prochain tour est tirée d'avance, son empreinte part chez le joueur AVANT qu'il mise ; prendGraine() la consomme et engage la suivante
+const graineDe = (player, jeu) => { const g = player.graines = player.graines || {}; return g[jeu] || (g[jeu] = graineNeuve()); };
+const prendGraine = (player, jeu) => { const g = graineDe(player, jeu); player.graines[jeu] = graineNeuve(); return g; };
 function pkLand(room, player, ball) {
     if (ball.done) return; ball.done = true; if (ball.timer) { clearTimeout(ball.timer); ball.timer = null; }
     const q = player.pkQ || [], i = q.indexOf(ball), bt = ball.batch; if (i >= 0) q.splice(i, 1);
@@ -1324,27 +1328,27 @@ io.on('connection', (socket) => {
     socket.on('jm-start', ({ roomCode, amount } = {}) => {
         const { room, player } = findPlayer(socket, roomCode);
         if (!room || !player || !player.inGame || room.status === 'ended') return;
-        if (player.jm && player.jm.active) return;
+        if (player.jm && player.jm.active) return socket.emit('jm-started', { bet: player.jm.bet, hash: player.jm.hash, resume: true }); // page rechargée pendant une partie : on la reprend (rien n'est débité)
 
         amount = Math.floor(Number(amount)); // entier > 0
         { const a2 = stakeOf(socket, player, amount); if (a2 === null) return; }
 
         player.balance -= amount;
-        player.jm = { active: true, bet: amount };
+        player.jm = Object.assign({ active: true, bet: amount }, graineNeuve());
         player.jm.feedId = feedId();
         feedAdd(room, stamp({ id: player.jm.feedId, game: 'jm', icon: GAME_ICONS.jm, name: player.name, bet: amount, mult: null, win: 0, net: -amount, status: 'pending' }));
-        socket.emit('jm-started', { bet: amount });
+        socket.emit('jm-started', { bet: amount, hash: player.jm.hash });
         broadcast(room);
     });
 
-    // Le gobelet vide est tiré par le serveur AU MOMENT DU CLIC : l'animation de mélange est purement visuelle
+    // Le gobelet vide (0, 1 ou 2) = partie entière de HMAC(graine, "gobelet") × 3 : fixé avant le choix, empreinte dans jm-started, graine dans jm-result. L'animation de mélange est purement visuelle
     socket.on('jm-pick', ({ roomCode, cup } = {}) => {
         const { room, player } = findPlayer(socket, roomCode);
         if (!room || !player || !player.jm || !player.jm.active || room.status === 'ended') return;
         cup = parseInt(cup);
         if (!(cup >= 0 && cup <= 2)) return;
 
-        const empty = crypto.randomInt(3), win = cup !== empty, bet = player.jm.bet;
+        const empty = Math.floor(slU(player.jm.seed, 'gobelet') * 3), win = cup !== empty, bet = player.jm.bet;
         let winnings = 0;
         if (win) { // arrondi aléatoire pondéré : l'espérance de gain reste exactement 98,5 %
             const raw = bet * JM_MULT, fl = Math.floor(raw);
@@ -1359,7 +1363,7 @@ io.on('connection', (socket) => {
 
         const sm = win ? shown(player, bet, winnings, JM_MULT) : JM_MULT;
         if (player.jm.feedId) feedUpdate(room, player.jm.feedId, { status: win ? 'won' : 'lost', mult: sm, win: winnings, net: winnings - bet });
-        socket.emit('jm-result', { cup, empty, win, multiplier: sm, winnings,
+        socket.emit('jm-result', { cup, empty, win, multiplier: sm, winnings, seed: player.jm.seed, hash: player.jm.hash,
             message: win ? `🎉 Gagné ! +${winnings} 🪙 (x${sm})` : '😬 Gobelet vide, perdu !' });
         broadcast(room);
     });
@@ -1426,6 +1430,7 @@ io.on('connection', (socket) => {
 
     /* ---------------- Roulette européenne (probabilités classiques, plein x36, edge naturel du 0) ---------------- */
     // player.rl = { active, bets:[{kind,sel,amount}], total } ; les mises sont débitées jeton par jeton puis remboursées au tour
+    for (const jeu of ['rl', 'bj']) socket.on(jeu + '-ouvre', ({ roomCode } = {}) => { const { player } = findPlayer(socket, roomCode); if (player) socket.emit(jeu + '-hash', { hash: graineDe(player, jeu).hash }); }); // ouverture de l'écran : empreinte du prochain tour
     socket.on('rl-clear', ({ roomCode } = {}) => {
         const { room, player } = findPlayer(socket, roomCode);
         if (!room || !player || !player.rl || player.rl.active) return;
@@ -1489,8 +1494,7 @@ io.on('connection', (socket) => {
             rl.feedId = feedId();
             feedAdd(room, stamp({ id: rl.feedId, game: 'rl', icon: GAME_ICONS.rl, name: player.name, bet: stake, mult: null, win: 0, net: -stake, status: 'pending' }));
         }
-        const seed = crypto.randomBytes(16).toString('hex');
-        const publicHash = crypto.createHash('sha256').update(seed).digest('hex');
+        const { seed, hash: publicHash } = prendGraine(player, 'rl'); // empreinte déjà envoyée avant les mises (rl-hash, ou nextHash du tour d'avant)
         const u = parseInt(crypto.createHmac('sha256', seed).update('roulette').digest('hex').slice(0, 13), 16) / 4503599627370496;
         const num = Math.floor(u * 37); // 0..36 équiprobables : roue européenne réelle (un seul zéro)
         const duration = RL_SPIN_MIN + crypto.randomInt(RL_SPIN_MAX - RL_SPIN_MIN + 1); // 3 à 6 secondes, au hasard
@@ -1514,7 +1518,7 @@ io.on('connection', (socket) => {
             feedUpdate(room, rl.feedId, { status: winnings > 0 ? 'won' : 'lost', mult: stake > 0 ? Math.round(winnings / stake * 100) / 100 : 0, win: winnings, net: winnings - stake });
             const cname = rlColor(num) === 'green' ? 'vert' : rlColor(num) === 'red' ? 'rouge' : 'noir';
             const net = winnings - stake;
-            socket.emit('rl-result', { number: num, color: rlColor(num), stake, winnings, seed, publicHash, betsSnapshot,
+            socket.emit('rl-result', { number: num, color: rlColor(num), stake, winnings, seed, publicHash, nextHash: graineDe(player, 'rl').hash, betsSnapshot,
                 message: winnings > 0 ? `🎉 Le ${num} ${cname} ! Tu récupères ${winnings} 🪙 (${net >= 0 ? '+' : ''}${net} net)` : `😬 Le ${num} ${cname}… perdu !` });
             broadcast(room);
         }, duration + RL_REVEAL_MS);
@@ -1541,8 +1545,8 @@ io.on('connection', (socket) => {
         { const a2 = stakeOf(socket, player, amount); if (a2 === null) return; }
 
         player.balance -= amount;
-        // mélange provably fair : Fisher-Yates piloté par HMAC(seed, "shuffle:i") — la graine est révélée à la fin de la main
-        const seed = crypto.randomBytes(16).toString('hex');
+        // mélange provably fair : Fisher-Yates piloté par HMAC(seed, "shuffle:i") — empreinte envoyée avant la mise, graine révélée à la fin de la main
+        const { seed } = prendGraine(player, 'bj');
         const deck = BJ_DECK.slice();
         for (let i = deck.length - 1; i > 0; i--) {
             const j = parseInt(crypto.createHmac('sha256', seed).update('shuffle:' + i).digest('hex').slice(0, 8), 16) % (i + 1);
@@ -1634,7 +1638,7 @@ io.on('connection', (socket) => {
         const head = net > 0 ? `🎉 +${net} 🪙` : net === 0 ? '🤝 Mise rendue' : `😬 ${net} 🪙`;
         const message = `${head} — ${parts.join(' · ')}` + (res.dealerBJ ? ' (blackjack du croupier)' : ds > 21 ? ' (le croupier saute)' : ` (croupier : ${ds})`);
 
-        socket.emit('bj-result', { net, winnings, committed, message, hash: sha256(bj.seed), seed: bj.seed,
+        socket.emit('bj-result', { net, winnings, committed, message, hash: sha256(bj.seed), seed: bj.seed, nextHash: graineDe(player, 'bj').hash,
             insurance: { stake: res.insuranceStake, win: res.insuranceWin },
             state: bjPublic(bj, player.balance), outcomes: res.hands.map(h => h.outcome) });
         broadcast(room);
@@ -1651,12 +1655,14 @@ io.on('connection', (socket) => {
         { const a2 = stakeOf(socket, player, amount); if (a2 === null) return; }
 
         player.balance -= amount;
-        const traps = [], multipliers = [];
+        // piège de la colonne i = partie entière de HMAC(graine, "piege:i") × nombre de blocs ; empreinte dans icefield-started, graine dans le dernier icefield-result
+        const traps = [], multipliers = [], g = graineNeuve();
         for (let i = 0; i < ICE_STEPS; i++) {
-            traps.push(crypto.randomInt(cols));
+            traps.push(Math.floor(slU(g.seed, 'piege:' + i) * cols));
             multipliers.push(calculateIcefieldMultiplier(cols, i + 1));
         }
-        player.iceState = { cols, bet: amount, active: true, currentStep: 0, traps, multipliers, path: [], revealedTraps: [] };
+        player.iceState = { cols, bet: amount, active: true, currentStep: 0, traps, multipliers, path: [], revealedTraps: [], seed: g.seed };
+        socket.emit('icefield-started', { hash: g.hash });
         // ligne "en cours" dans le panneau latéral : elle se met à jour à chaque case glacée franchie
         if (!hasPending(room, player.name, 'ice')) {
             player.iceState.feedId = feedId();
@@ -1681,7 +1687,7 @@ io.on('connection', (socket) => {
             player.stats.gamesPlayed++;
             player.stats.totalProfit -= st.bet;
             if (st.feedId) feedUpdate(room, st.feedId, { status: 'lost', mult: null, win: 0, net: -st.bet }); st.feedId = null;
-            socket.emit('icefield-result', { success: false, message: "🧊 La glace s'est brisée !" });
+            socket.emit('icefield-result', { success: false, seed: st.seed, message: "🧊 La glace s'est brisée !" });
         } else {
             st.path.push(tileIndex);
             st.currentStep++;
@@ -1691,7 +1697,7 @@ io.on('connection', (socket) => {
                 st.active = false; st.revealedTraps = st.traps.slice();
                 player.stats.gamesPlayed++; player.stats.wins++; player.stats.totalProfit += winnings - st.bet;
                 if (st.feedId) feedUpdate(room, st.feedId, { status: 'won', mult: shown(player, st.bet, winnings, mult), win: winnings, net: winnings - st.bet }); st.feedId = null;
-                socket.emit('icefield-result', { success: true, completed: true, multiplier: shown(player, st.bet, winnings, mult), winnings, message: `🎉 Traversée réussie ! +${winnings} 🪙` });
+                socket.emit('icefield-result', { success: true, completed: true, seed: st.seed, multiplier: shown(player, st.bet, winnings, mult), winnings, message: `🎉 Traversée réussie ! +${winnings} 🪙` });
             } else {
                 if (st.feedId) feedUpdate(room, st.feedId, { mult: dm(player, st.multipliers[st.currentStep - 1]) }); // le Yéti avance : multiplicateur en direct
                 socket.emit('icefield-result', { success: true, completed: false, step: st.currentStep });
@@ -1711,7 +1717,7 @@ io.on('connection', (socket) => {
         player.stats.gamesPlayed++; player.stats.wins++; player.stats.totalProfit += winnings - st.bet;
         const sm = shown(player, st.bet, winnings, mult);
         if (st.feedId) feedUpdate(room, st.feedId, { status: 'won', mult: sm, win: winnings, net: winnings - st.bet }); st.feedId = null;
-        socket.emit('icefield-result', { success: true, cashout: true, multiplier: sm, winnings, message: `💰 Encaissé : +${winnings} 🪙 (x${sm})` });
+        socket.emit('icefield-result', { success: true, cashout: true, seed: st.seed, multiplier: sm, winnings, message: `💰 Encaissé : +${winnings} 🪙 (x${sm})` });
         broadcast(room);
     });
 
