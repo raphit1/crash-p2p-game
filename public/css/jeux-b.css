@@ -1,12 +1,12 @@
 /* =====================================================================
-   jeux-b.css — Mines, Icefield, Just mixed, Chicken Road (voir DESIGN.md)
+   jeux-b.css — Mines, Just mixed (Icefield : glace.css · Chicken Road : poulet.css)
    Ordre téléphone : barre d'infos → scène → tuiles chiffrées → mise →
    réglages → (équité, classement) → action principale collante en bas.
-   Tous les sélecteurs sont préfixés par l'écran (.jb-game = ces 4 écrans).
+   Tous les sélecteurs sont préfixés par l'écran (.jb-game = ces 2 écrans).
    ===================================================================== */
 
 /* ---------- Écran : plus de « carte » autour du jeu, le velours du fond suffit ---------- */
-#icefield-screen.jb-game, #jm-screen.jb-game, #mn-screen.jb-game, #cr-screen.jb-game {
+#jm-screen.jb-game, #mn-screen.jb-game {
   background: none; border: 0; border-radius: 0; box-shadow: none;
   padding: 0 0 4px;
   text-align: center;
@@ -116,7 +116,6 @@
 .jb-fair[open] summary::after { transform: rotate(90deg); }
 .jb-proof { padding: 0 0 12px; font-size: 11px; line-height: 1.45; color: var(--cz-muted); word-break: break-all; }
 .jb-proof:empty::before { content: "Lance une partie : le hash de la graine s'affiche ici, la graine est révélée à la fin."; word-break: normal; }
-.jb-proof #crHash { color: var(--cz-sapphire); }
 .jb-game .jb-rank { margin: 0; text-align: left; }
 .jb-game .jb-rank h4 { margin-top: 0; }
 
@@ -173,28 +172,6 @@
 #mn-screen .mn-count button { width: 44px; padding: 0; margin: 0; }
 
 /* =====================================================================
-   ICEFIELD (plateau construit par jeux1.js : rives + 8 colonnes)
-   ===================================================================== */
-#icefield-screen .jb-ice { border-radius: var(--cz-r-lg); }
-#icefield-screen .ice-board {
-  --ice-bank: 48px; --ice-row: 46px;
-  margin: 0; padding: 10px 8px; gap: 5px;
-  border: 2px solid rgb(var(--ac) / .45); border-radius: var(--cz-r-lg);
-}
-#icefield-screen .ice-mult { font-size: 11px; letter-spacing: -.02em; white-space: nowrap; padding: 2px 0 4px; }
-#icefield-screen .ice-mult .im-short { display: none; }
-#icefield-screen .ice-tile.live { cursor: pointer; }
-#icefield-screen .ice-tile.live:active { transform: scale(.95); }
-@media (max-width: 480px) {
-  #icefield-screen .ice-board { --ice-bank: 28px; padding: 8px 5px; gap: 4px; }
-  #icefield-screen .ice-bank { font-size: 17px; border-radius: 9px; }
-  #icefield-screen .ice-tile { border-radius: 8px; }
-  #icefield-screen .ice-mult { font-size: 9.5px; letter-spacing: -.04em; }
-  #icefield-screen .ice-mult .im-full { display: none; }
-  #icefield-screen .ice-mult .im-short { display: inline; }
-}
-
-/* =====================================================================
    JUST MIXED (gobelets sur tapis vert)
    ===================================================================== */
 #jm-screen .jm-stage { margin: 0; border: 2px solid var(--cz-gold-4); }
@@ -202,21 +179,6 @@
 #jm-screen .jm-stage:has(#jmSvg.pick) { box-shadow: 0 0 0 2px rgb(var(--ac) / .6), 0 0 26px rgb(var(--ac) / .35), inset 0 0 40px rgba(0, 0, 0, .55); }
 #jm-screen .jm-stage svg { display: block; width: 100%; height: auto; }
 #jm-screen:has(#jmSvg.pick) .jb-cta::before { content: "👆 Touche le gobelet de ton choix"; }
-
-/* =====================================================================
-   CHICKEN ROAD
-   ===================================================================== */
-#cr-screen .cr-stage { margin: 0; border: 2px solid rgb(var(--ac) / .45); }
-#cr-screen .jb-hist { margin: 0; padding: 0; justify-content: center; }
-#cr-screen .jb-hist:empty { display: none; }
-#cr-screen .cr-modes { margin-bottom: 0; border-radius: 16px; }
-#cr-screen .cr-mode {
-  flex: 1; min-height: 50px; margin: 0; padding: 6px 4px; border: 0; border-radius: 12px;
-  background: transparent; color: var(--cz-muted); box-shadow: none;
-  font-size: 14px; line-height: 1.2;
-}
-#cr-screen .cr-mode small { font-size: 10px; font-weight: 600; opacity: .85; }
-#cr-screen .cr-mode.on { background: var(--cz-gold-grad); color: var(--on-ac); }
 
 /* Animations réduites */
 html.rm .jb-cta > .cz-btn--green, html.rm .jb-cta::before { animation: none; }

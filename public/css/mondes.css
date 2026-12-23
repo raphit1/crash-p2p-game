@@ -33,9 +33,7 @@
 }
 /* ---------- Les univers ---------- */
 html[data-monde="crash"] { --ac: 255 186 112; --ac1: 255 232 208; --m1: 34 38 66; --m2: 11 12 26; --on-ac: #2a1402; }
-html[data-monde="ice"]   { --ac: 140 224 255; --ac1: 218 244 255; --m1: 16 68 108; --m2: 4 26 52; --on-ac: #04263c; }
 html[data-monde="jm"]    { --ac: 255 200 74; --ac1: 255 234 190; --m1: 74 40 24; --m2: 30 14 9; --on-ac: #2f1a02; --f1: #2f7a52; --f2: #0e3423; }
-html[data-monde="cr"]    { --ac: 255 217 61; --ac1: 255 243 190; --m1: 34 70 38; --m2: 11 29 18; --on-ac: #2a2002; }
 html[data-monde="ar"]    { --ac: 178 226 120; --ac1: 230 246 208; --m1: 30 62 60; --m2: 9 25 30; --on-ac: #14250a; }
 html[data-monde="rl"]    { --ac: 240 200 110; --ac1: 255 238 200; --m1: 12 66 48; --m2: 3 26 19; --on-ac: #261a03; --f1: #0f7350; --f2: #053022; }
 html[data-monde="bj"]    { --ac: 230 166 122; --ac1: 250 218 192; --m1: 34 24 26; --m2: 10 7 9; --on-ac: #20110a; --f1: #3b3338; --f2: #131013; }
@@ -132,7 +130,7 @@ input:not([type=checkbox]):not([type=range]) { transition: border-color .2s, box
 
 /* ---------- Scènes ---------- */
 .cz-stage { border-radius: var(--cz-r-lg); }
-.ja-game .ja-frame, .cz-felt, .czc-ar-frame, .jb-stage, .cr-stage.cz-stage { border: 0 !important; box-shadow: 0 30px 60px -28px rgb(0 0 0 / .8), 0 0 0 1px rgb(255 255 255 / .1) !important; }
+.ja-game .ja-frame, .cz-felt, .czc-ar-frame, .jb-stage { border: 0 !important; box-shadow: 0 30px 60px -28px rgb(0 0 0 / .8), 0 0 0 1px rgb(255 255 255 / .1) !important; }
 .ja-game .ja-frame::after { box-shadow: inset 0 1px 0 rgb(255 255 255 / .16); }
 .ja-game .ja-head { background: none; border: 0; padding: 12px 12px 6px 18px; }
 .cz-felt, .ja-game .ja-frame.cz-felt {
