@@ -73,6 +73,7 @@ html[data-ecran="accueil"] #sideTabs #meBtn { display: none; }
   body.ac-ouvert { overflow: hidden; } html[data-ecran="accueil"] #sideTabs { left: auto; right: calc(12px + var(--cz-safe-r)); top: calc(14px + var(--cz-safe-t)); }
 }
 @media (max-width: 370px) { .ac-jeton { width: 58px; height: 58px; --k-t: 58px; } .ac-montant { margin-bottom: 8px; } .ac-connexion { padding-top: 47dvh; } }
+@media (max-height: 760px) and (max-width: 999px) { html:has(.am-bandeau) .ac-logo { top: calc(5dvh + var(--cz-safe-t) * .5); width: 170px; } html:has(.am-bandeau) .am-bandeau { margin-top: calc(100dvh - 470px); padding: 11px 14px; } } /* petit téléphone, lien d'invitation : « Créer mon compte » reste à l'écran */
 @media (max-height: 620px) and (max-width: 999px) { .ac-logo { top: 9dvh; width: 190px; } .ac-connexion { padding-top: 40dvh; } }
 
 /* ordinateur : tout à gauche, la table à droite */
