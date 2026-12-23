@@ -26,7 +26,7 @@
 .nl-scene.bonus .nl-lune { --gl: 2.15; left: 50%; filter: brightness(.80); } .nl-scene.bonus .nl-halo { left: 50%; transform: scale(1.7); } .nl-scene.super .nl-lune { --gl: 2.7; filter: sepia(1) saturate(3.4) hue-rotate(-36deg) brightness(.74); } .nl-scene.super .nl-halo { background: radial-gradient(closest-side, rgb(255 140 90 / .42), rgb(190 60 40 / .16) 48%, transparent); }
 
 /* ---------- Titre et jackpots ---------- */
-.nl-titre { margin: 0; line-height: 0; } .nl-titre img { width: min(74vw, 300px); height: auto; aspect-ratio: var(--r-logo, 4.4); filter: drop-shadow(0 2px 3px rgb(0 0 0 / .85)) drop-shadow(0 6px 12px rgb(0 0 0 / .8)); }
+.nl-titre { position: relative; margin: 0; line-height: 0; } .nl-titre::before { content: ''; position: absolute; inset: -30% -8%; z-index: -1; background: radial-gradient(closest-side, rgb(6 8 14 / .78), rgb(6 8 14 / .45) 60%, transparent); } .nl-titre img { width: min(74vw, 300px); height: auto; aspect-ratio: var(--r-logo, 4.4); filter: drop-shadow(0 2px 3px rgb(0 0 0 / .85)) drop-shadow(0 6px 12px rgb(0 0 0 / .8)); }
 .nl-jps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; width: 100%; max-width: 560px; }
 .nl-jk { --k: #b9b2ab; position: relative; min-width: 0; margin-top: 13px; padding: 19px 2px 6px; text-align: center; border-radius: 12px; background: linear-gradient(180deg, rgb(30 26 27 / .86), rgb(10 9 12 / .92)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k) 45%, transparent), inset 0 1px 0 rgb(255 255 255 / .14), 0 6px 14px -6px #000; }
 .nl-jk img { position: absolute; left: 50%; top: -14px; width: 33px; height: 33px; margin-left: -16.5px; filter: drop-shadow(0 3px 4px rgb(0 0 0 / .7)); }
@@ -144,7 +144,7 @@
 @media (min-width: 1000px) {
   .nl-scene { padding: 16px 18px 16px; gap: 10px; } .nl-ar { height: 820px; } .nl-ar.f3::before { left: -7%; } .nl-ar.f3::after { right: -14%; } .nl-titre img { width: min(56%, 340px); } .nl-lune { width: 190px; height: 190px; margin-left: -95px; } .nl-cab, .nl-jps, .nl-msg, .nl-qd { max-width: min(640px, max(430px, calc((100dvh - 500px) * 1.5))); } .nl-cadre { padding: 24px; } .nl-cadre::after { border-width: 88px; border-image-width: 88px; }
   .nl-qd { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 8px 14px; align-items: center; padding: 10px 14px; } .nl-qd-e { margin: 0; } .nl-qd-h { grid-row: span 2; } .nl-qd-k { min-width: 0; } .nl-qd > small { display: none; } .nl-qd-b button { min-height: 44px; font-size: 14.5px; }
-  .nl-jk { margin-top: 18px; padding: 25px 4px 8px; } .nl-jk img { top: -19px; width: 44px; height: 44px; margin-left: -22px; } .nl-jk b { font-size: 19px; } .nl-jk span { font-size: 13px; } .nl-g.haut .nl-c { height: clamp(52px, calc((100dvh - 440px) / 6), 92px); } .nl-prix b { font-size: 26px; } .nl-g.haut .nl-prix b { font-size: 21px; } .nl-loup { left: 0; width: min(56%, 420px); }
+  .nl-jk { margin-top: 18px; padding: 25px 4px 8px; } .nl-jk img { top: -19px; width: 44px; height: 44px; margin-left: -22px; } .nl-jk b { font-size: 19px; } .nl-jk span { font-size: 13px; } .nl-g.haut .nl-c { height: clamp(52px, calc((100dvh - 440px) / 6), 92px); } .nl-prix b { font-size: 26px; } .nl-g.haut .nl-prix b { font-size: 21px; } .nl-loup { left: 0; top: -34px; width: min(50%, 370px); }
 }
 @media (max-width: 380px) { .nl-jk b { font-size: 13.5px; } .nl-cadre { padding: 15px; } .nl-cadre::after { border-width: 54px; border-image-width: 54px; } .nl-prix b { font-size: 15px; } .nl-qd-b button { font-size: 14px; } }
 
