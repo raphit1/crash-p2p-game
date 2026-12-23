@@ -5,7 +5,7 @@
    ba-entre  → ba-etat     le sabot, l'historique, et la donne en cours s'il y en a une
    ba-joue   → ba-donne    les mises sont débitées, quatre cartes face cachée (ou toute la donne si « vite »)
    ba-voir   → ba-cartes   le joueur découvre UNE carte (j0 b0 j1 b1 j2 b2) ; « tout » : toutes. Une carte non demandée n'est jamais envoyée.
-                           La dernière carte vue règle les mises (champ « fin »).
+   ba-fin    → ba-fin      toutes les cartes sont retournées à l'écran : les mises sont réglées (seulement maintenant, sinon le solde vendrait la mèche)
    ba-sabot  → ba-etat     nouveau sabot : la graine de l'ancien est révélée
    Équité : l'ordre des 416 cartes est fixé par une graine dont l'empreinte est affichée dès l'ouverture du sabot.
    Retour mesuré (tests) : Joueur 98,76 % · Banque 98,94 % · Égalité (9 pour 1) 95,2 % · Paires (12 pour 1) 97,1 %
@@ -65,15 +65,15 @@ module.exports = ctx => {
     const gain = bas + (ctx.alea.u(f.graine, 'arrondi:' + d.num) < brut - bas ? 1 : 0); // la commission fait des demi-jetons : arrondi tiré au sort, juste en moyenne
     ctx.regle(room, player, d.ligne, { mise, gain });
     f.d = null; f.hist.push([d.g, d.fj, d.fb, d.pj ? 1 : 0, d.pb ? 1 : 0]);
-    return { g: d.g, tj: d.fj, tb: d.fb, pj: d.pj, pb: d.pb, mise, gain, naturel: d.j.length + d.b.length === 4 && Math.max(d.fj, d.fb) >= 8 };
+    return { num: d.num, reste: reste(f), g: d.g, tj: d.fj, tb: d.fb, pj: d.pj, pb: d.pb, mise, gain, naturel: d.j.length + d.b.length === 4 && Math.max(d.fj, d.fb) >= 8 };
   }
-  function toutVoir(room, player, f) { ORDRE.forEach(k => f.d.vu.add(k)); const v = vue(f.d); return Object.assign(v, { fin: regle(room, player, f), reste: reste(f) }); }
+  const toutVoir = f => { ORDRE.forEach(k => f.d.vu.add(k)); return vue(f.d); };
 
   return {
     id: 'ba',
     enJeu(player) { const f = F.get(player); return f && f.d ? f.d.mise : 0; },
     regler(room, player) { const f = F.get(player); if (f && f.d) regle(room, player, f); }, // la donne est déjà tirée : on la règle
-    fin(room) { for (const p of room.players) { const f = F.get(p); if (f && f.d) { const v = toutVoir(room, p, f); ctx.io.to(p.id).emit('ba-cartes', v); } } },
+    fin(room) { for (const p of room.players) { const f = F.get(p); if (f && f.d) { ctx.io.to(p.id).emit('ba-cartes', toutVoir(f)); ctx.io.to(p.id).emit('ba-fin', regle(room, p, f)); } } },
     socket(socket) {
       socket.on('ba-entre', ({ roomCode } = {}) => { const { room, player } = ctx.trouve(socket, roomCode); if (room && player) socket.emit('ba-etat', etat(table(player))); });
       socket.on('ba-joue', ({ roomCode, mises, vite } = {}) => {
@@ -87,13 +87,17 @@ module.exports = ctx => {
         const d = f.d = distribue(() => f.cartes[f.i++]); d.vu = new Set(); d.mises = m; d.mise = somme; d.num = ++f.mains; f.der = m;
         d.ligne = ctx.engage(room, player, 'ba', somme);
         const rep = neuf ? { sabot: etat(f) } : {};
-        socket.emit('ba-donne', Object.assign(rep, vite ? toutVoir(room, player, f) : vue(d), { reste: reste(f) })); ctx.diffuse(room);
+        socket.emit('ba-donne', Object.assign(rep, vite === true ? toutVoir(f) : vue(d), { reste: reste(f) })); ctx.diffuse(room);
       });
       socket.on('ba-voir', ({ roomCode, k, num } = {}) => {
         const { room, player } = ctx.trouve(socket, roomCode), f = player && F.get(player); if (!room || !f || !f.d || f.d.num !== num) return;
-        const d = f.d; if (k === 'tout') { socket.emit('ba-cartes', toutVoir(room, player, f)); return ctx.diffuse(room); }
+        const d = f.d; if (k === 'tout') return socket.emit('ba-cartes', toutVoir(f));
         if (!ORDRE.includes(k) || d[k[0]][+k[1]] === undefined || !annonce(d, k)) return;
-        d.vu.add(k); if (presentes(d).every(x => d.vu.has(x))) { socket.emit('ba-cartes', toutVoir(room, player, f)); ctx.diffuse(room); } else socket.emit('ba-cartes', vue(d));
+        d.vu.add(k); socket.emit('ba-cartes', vue(d));
+      });
+      socket.on('ba-fin', ({ roomCode, num } = {}) => { // « num » absent : le joueur quitte l'écran, on règle la donne en cours
+        const { room, player } = ctx.trouve(socket, roomCode), f = player && F.get(player); if (!room || !f || !f.d || (num !== undefined && (f.d.num !== num || !presentes(f.d).every(k => f.d.vu.has(k))))) return;
+        socket.emit('ba-fin', regle(room, player, f)); ctx.diffuse(room);
       });
       socket.on('ba-sabot', ({ roomCode } = {}) => {
         const { room, player } = ctx.trouve(socket, roomCode); if (!room || !player) return; const f = table(player);

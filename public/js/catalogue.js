@@ -19,7 +19,7 @@ const CATALOGUE = [
   { id: 'du', nom: 'Duels', titre: 'Duels', phrase: 'Pierre-feuille-ciseaux ou pile ou face, à deux', famille: 'table', pret: false },
   { id: 'bj', nom: 'Blackjack', titre: 'Blackjack', phrase: 'Seul face au croupier', famille: 'table', ecran: 'bj-screen', pret: true },
   { id: 'rl', nom: 'Roulette', titre: 'Roulette', phrase: 'Tu lances la bille quand tu veux', famille: 'table', ecran: 'rl-screen', pret: true },
-  { id: 'ba', nom: 'Baccara', titre: 'Baccara', phrase: 'Joueur, banque ou égalité', famille: 'table', pret: false },
+  { id: 'ba', nom: 'Baccara', titre: 'Baccara', phrase: 'Joueur, banque ou égalité', famille: 'table', pret: true },
   { id: 'hl', nom: 'Hi-Lo', titre: 'Hi-Lo', phrase: 'Plus haute ou plus basse ?', famille: 'table', ecran: 'hl-screen', pret: true },
   { id: 'ph', nom: 'Supernova', titre: 'Supernova', phrase: 'Vortex, fusion et jackpots', famille: 'machine', ecran: 'ph-screen', pret: true },
   { id: 'sl', nom: 'Machine à sous', titre: 'La Nuit du Loup', phrase: '243 façons de gagner', famille: 'machine', ecran: 'sl-screen', pret: true },
