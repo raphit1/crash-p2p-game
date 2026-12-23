@@ -1,0 +1,53 @@
+/* =====================================================================
+   MINES.CSS — Mines (#mn-screen) : une chambre forte creusée dans le basalte, éclairée à la lanterne
+   Le plateau est dessiné par js/mines.js (MnScene). Images : img/mn/
+   ===================================================================== */
+html[data-monde="mn"] { --ac: 255 178 92; --ac1: 246 230 214; --m1: 38 35 42; --m2: 11 10 13; --on-ac: #251203; --f1: #38333c; --f2: #131116; }
+html[data-monde="mn"] #ciel { background: radial-gradient(70% 34% at 50% -2%, rgb(255 168 84 / .15), transparent 72%), linear-gradient(180deg, rgb(10 9 12 / .58), rgb(9 8 11 / .90) 60%, #09080b), url(/img/mn/fond.webp) 50% 0 / cover no-repeat #0b0a0d; }
+
+.mn-scene { overflow: visible !important; background: none; box-shadow: none !important; padding: 0; }
+.mn-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 2px 6px 0; min-height: 58px; }
+.mn-tete strong { flex: none; font: 800 50px/1 var(--cz-num); font-variant-numeric: tabular-nums; letter-spacing: -.05em; color: #fff; transition: color .4s; transform-origin: 0 60%; text-shadow: 0 3px 16px rgb(0 0 0 / .8); }
+.mn-tete strong.monte { animation: mnMonte .55s var(--ressort); } @keyframes mnMonte { from { transform: scale(1.26); color: #ffd392; } }
+.en-partie .mn-tete strong { color: #ffe7c6; } .gagne .mn-tete strong { color: #ffd08a; text-shadow: 0 0 30px rgb(255 170 80 / .6), 0 3px 12px #000; } .perdu .mn-tete strong { color: rgb(255 255 255 / .34); }
+.mn-dit { min-width: 0; text-align: right; font: 700 17px/1.2 var(--cz-num); color: #fff; text-shadow: 0 1px 6px #000; } .mn-dit b { font: 800 22px/1.1 var(--cz-num); letter-spacing: -.02em; } .mn-dit .k-i { vertical-align: -.18em; }
+.mn-dit small { display: block; margin-top: 3px; font: 500 12.5px/1.25 var(--cz-font); color: rgb(var(--ac1) / .76); }
+.mn-echelle { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; padding: 7px 4px 9px; }
+.mn-echelle i { padding: 7px 2px 8px; border-radius: 11px; text-align: center; font: 650 13px/1 var(--cz-num); font-variant-numeric: tabular-nums; color: rgb(var(--ac1) / .60); background: rgb(10 9 12 / .62); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mn-echelle i.fait { color: rgb(var(--ac1) / .38); } .mn-echelle i.suite { color: #fff; box-shadow: inset 0 0 0 1.5px rgb(var(--ac) / .62); } .mn-echelle i.ici { color: #2a1503; background: linear-gradient(180deg, #ffdca6, #f5ab55); box-shadow: 0 6px 18px -6px rgb(255 160 70 / .8); }
+
+/* ---------- Le plateau ---------- */
+.mn-boite { position: relative; width: 100%; aspect-ratio: 5.36 / 4.9877; margin: 0 auto; filter: drop-shadow(0 22px 22px rgb(0 0 0 / .62)); }
+.mn-toile { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border-radius: 12px; opacity: 0; transition: opacity .5s ease; } .mn-boite.pret .mn-toile { opacity: 1; }
+.mn-feu { position: absolute; z-index: 3; pointer-events: none; }
+#mn-screen { overflow-x: clip; }
+.mn-grille { position: absolute; left: 3.358%; right: 3.358%; top: 4.812%; bottom: 3.609%; display: grid; grid-template: repeat(5, 1fr) / repeat(5, 1fr); }
+#mn-screen .mn-c { position: relative; width: auto; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 12px; background: none; box-shadow: none; transform: none; cursor: default; opacity: 1; }
+#mn-screen.en-partie .mn-c:not(:disabled) { cursor: pointer; }
+#mn-screen .mn-c:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
+@media (hover: hover) { .en-partie .mn-c:not(:disabled)::before { content: ""; position: absolute; inset: 7%; border-radius: 9px; background: radial-gradient(circle at 50% 40%, rgb(255 206 140 / .30), rgb(255 170 90 / .06) 70%); opacity: 0; transition: opacity .18s; } .en-partie .mn-c:not(:disabled):hover::before { opacity: 1; } }
+.mn-boite.choc { animation: mnChoc .6s ease-out; } @keyframes mnChoc { 0% { transform: translate(0); } 12% { transform: translate(-7px, 5px) rotate(-.5deg); } 28% { transform: translate(6px, -5px) rotate(.45deg); } 46% { transform: translate(-4px, 3px) rotate(-.25deg); } 68% { transform: translate(2px, -2px); } }
+/* sans images (hors ligne) : une grille lisible quand même */
+.mn-boite.secours .mn-c { margin: 3px !important; background: #3a353d !important; } .mn-boite.secours .mn-c.ouverte { background: #17141a !important; }
+
+/* ---------- Réglages ---------- */
+.mn-panneau { display: flex; flex-direction: column; gap: 11px; padding: 12px !important; transition: opacity .3s; }
+.mn-nb { display: grid; grid-template-columns: minmax(0, 1fr) 46px 54px 46px; align-items: center; gap: 6px; } .mn-nb > span { text-align: left; font: 700 16px/1.2 var(--cz-display); color: #fff; } .mn-nb small { display: block; margin-top: 3px; font: 450 12px/1.3 var(--cz-font); color: rgb(var(--ac1) / .68); }
+#mn-screen .mn-nb button { display: grid; place-items: center; width: 46px; height: 46px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 15px; color: #fff; background: linear-gradient(180deg, rgb(255 255 255 / .16), rgb(255 255 255 / .07)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), 0 4px 10px -4px rgb(0 0 0 / .7); transition: transform .3s var(--ressort); } #mn-screen .mn-nb button:active { transform: scale(.9); transition-duration: .06s; }
+#mn-screen #mnMines { width: 100%; height: 46px; margin: 0; padding: 0; border: 0; border-radius: 15px; text-align: center; color: #fff; background: rgb(0 0 0 / .38); box-shadow: inset 0 2px 5px rgb(0 0 0 / .5); font: 750 22px/1 var(--cz-num); -moz-appearance: textfield; } #mnMines::-webkit-inner-spin-button, #mnMines::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+#mnMineQuick button { min-height: 44px; font: 700 16px/1 var(--cz-num); }
+#mn-screen .mn-go { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; margin: 0; line-height: 1.1; } .mn-go span { display: inline-flex; align-items: center; gap: 6px; } .mn-go small { display: inline-flex; align-items: center; gap: 4px; font: 600 13px/1.2 var(--cz-font); opacity: .8; }
+.mn-jouer { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; } .mn-jouer.hidden { display: none; }
+#mn-screen .mn-hasard { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: auto; min-height: 56px; margin: 0; padding: 0; border: 0; border-radius: 999px; color: #fff; background: linear-gradient(180deg, rgb(255 255 255 / .16), rgb(255 255 255 / .06)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16); transition: transform .3s var(--ressort); } #mn-screen .mn-hasard:active { transform: scale(.92); transition-duration: .06s; } .mn-hasard small { font: 600 11.5px/1 var(--cz-font); opacity: .85; }
+#mn-screen #mnCashBtn { color: #1b1408; background: linear-gradient(180deg, #fffaf0, #ffd694 55%, #f7ae57); box-shadow: 0 0 0 1px rgb(255 226 178 / .5), 0 10px 34px -6px rgb(255 160 70 / .75), inset 0 1px 0 #fff; text-shadow: none; }
+#mn-screen #mnCashBtn.attend { color: rgb(var(--ac1) / .8); background: rgb(255 255 255 / .07); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .09); opacity: 1; filter: none; }
+@media (max-width: 999px) { #mn-screen.en-partie .cz-controls { opacity: .45; } #mnMineQuick { order: 3; } .mn-nb small { display: none; } }
+@media (max-width: 999px) and (max-height: 700px) { .mn-tete { min-height: 46px; } .mn-tete strong { font-size: 40px; } .mn-echelle { padding: 4px 4px 6px; } .mn-echelle i { padding: 5px 2px 6px; } }
+@media (min-width: 1000px) { .mn-boite { width: min(100%, calc((100dvh - 290px) * 1.0746)); min-width: 420px; } .mn-tete, .mn-echelle { width: min(100%, calc((100dvh - 290px) * 1.0746)); min-width: 420px; margin: 0 auto; } .mn-tete strong { font-size: 64px; } .mn-echelle i { font-size: 15px; } }
+@media (prefers-reduced-motion: reduce) { #mn-screen * { animation: none !important; } } html.leger #mn-screen * { animation: none; } html.leger .mn-boite { filter: none; }
+/* ---------- Tutoriel : une petite grille avec les vraies images ---------- */
+.tu-dalles { display: grid; grid-template-columns: repeat(4, 58px); gap: 4px; justify-content: center; padding: 9px; border-radius: 14px; background: linear-gradient(180deg, #2b2119, #14100e); box-shadow: inset 0 0 0 1px rgb(255 190 110 / .22), 0 14px 26px -10px #000; }
+.tu-dalles i { position: relative; height: 53px; overflow: hidden; border-radius: 5px; background: url(/img/mn/fosses.webp) calc(var(--q) * 20%) 50% / 600% 100%; }
+.tu-dalles i::after { content: ""; position: absolute; left: -3%; width: 106%; bottom: -7.6%; aspect-ratio: 1.06 / 1.42; background: url(/img/mn/dalles.webp) 0 calc(var(--v) * 50%) / 1300% 300%; }
+.tu-dalles i.la::after { animation: mnTuto .42s calc(.5s + var(--i) * .75s) steps(12) both; } @keyframes mnTuto { to { background-position-x: 100%; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tu-dalles i.la::after { animation-duration: .01s; } }
