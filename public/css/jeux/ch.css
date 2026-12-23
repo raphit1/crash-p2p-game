@@ -3,7 +3,7 @@
    ===================================================================== */
 html[data-monde="ch"] { --ac: 255 214 150; --ac1: 246 236 216; --m1: 30 44 58; --m2: 9 16 20; --on-ac: #2a1a05; --f1: #2c5a3a; --f2: #0d2417; }
 
-html[data-monde="ch"] #ciel { background: linear-gradient(180deg, #131b2e 0%, #232338 30%, #2c2630 52%, #13201f 78%, #0a1412 100%); } html[data-monde="ch"] #ciel > svg { opacity: 0; }
+html[data-monde="ch"] #ciel { background: linear-gradient(180deg, #131b2e 0%, #232338 30%, #2c2630 52%, #13201f 78%, #0a1412 100%); }
 
 /* ---------- La piste ---------- */
 .ch-scene { height: clamp(210px, 34vh, 300px); background: #141a26; touch-action: manipulation; user-select: none; -webkit-user-select: none; box-shadow: 0 30px 60px -28px rgb(0 0 0 / .85), 0 0 0 1px rgb(255 255 255 / .09); transition: height .7s var(--glisse); }
@@ -12,7 +12,7 @@ html[data-monde="ch"] #ciel { background: linear-gradient(180deg, #131b2e 0%, #2
 .ch-voile { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgb(6 9 16 / .62) 0, rgb(6 9 16 / 0) 34%, rgb(6 9 16 / 0) 74%, rgb(4 8 8 / .62) 100%), radial-gradient(120% 95% at 50% 46%, transparent 58%, rgb(4 6 10 / .55) 100%); }
 .ch-scene::after { content: ""; position: absolute; inset: 0; background: #070b10; opacity: 0; pointer-events: none; } .ch-scene.coupe::after { animation: chCoupe .8s ease-out; } @keyframes chCoupe { 0%, 25% { opacity: 1; } 100% { opacity: 0; } }
 .ch-haut { position: absolute; left: 14px; right: 14px; top: 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; pointer-events: none; }
-.ch-etat b { display: block; font: 650 19px/1.15 var(--cz-display); color: #fff; text-shadow: 0 1px 10px rgb(0 0 0 / .6); } .ch-etat span { display: block; margin-top: 3px; font: 500 13px/1.3 var(--cz-font); color: rgb(var(--ac1) / .82); text-shadow: 0 1px 6px rgb(0 0 0 / .7); }
+.ch-etat { text-align: left; } .ch-etat b { display: block; font: 650 19px/1.15 var(--cz-display); color: #fff; text-shadow: 0 1px 10px rgb(0 0 0 / .6); } .ch-etat span { display: block; margin-top: 3px; font: 500 13px/1.3 var(--cz-font); color: rgb(var(--ac1) / .82); text-shadow: 0 1px 6px rgb(0 0 0 / .7); }
 .ch-chrono { position: relative; flex: none; min-width: 58px; padding: 7px 11px 10px; border-radius: 14px; background: rgb(6 11 14 / .62); color: #fff; text-align: center; overflow: hidden; transition: opacity .3s, transform .4s var(--glisse); }
 .ch-chrono b { font: 400 25px/1 Anton, var(--cz-num); font-variant-numeric: tabular-nums; } .ch-chrono small { margin-left: 2px; font: 600 12px/1 var(--cz-font); opacity: .7; }
 .ch-chrono i { position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; background: rgb(var(--ac)); transform-origin: 0 50%; } .ch-scene.presse .ch-chrono b { color: #ffb08a; } .ch-scene.presse .ch-chrono i { background: #ff8a5c; }
@@ -40,7 +40,7 @@ html[data-monde="ch"] #ciel { background: linear-gradient(180deg, #131b2e 0%, #2
 .ch-ph { display: block; width: 100%; height: auto; max-height: 34vh; object-fit: cover; } .ch-photo-finish > i { position: absolute; left: 74%; top: 0; bottom: 0; width: 1.500px; background: #e0262b; }
 .ch-photo-finish figcaption { position: absolute; left: 10px; right: 10px; top: 8px; display: flex; justify-content: space-between; align-items: baseline; font: 600 13px/1 var(--cz-font); color: #1a1a1c; font-variant-numeric: tabular-nums; } .ch-photo-finish b { font: 700 16px/1 var(--cz-display); }
 .ch-tableau ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, auto); grid-auto-flow: column; gap: 5px 12px; }
-.ch-tableau li { display: flex; align-items: center; gap: 8px; min-height: 30px; font: 600 14px/1.1 var(--cz-font); color: rgb(255 255 255 / .8); animation: chLigne .5s var(--glisse) backwards; animation-delay: calc(var(--i) * 70ms + .1s); } @keyframes chLigne { from { opacity: 0; transform: translateY(10px); } }
+.ch-tableau li { text-align: left; display: flex; align-items: center; gap: 8px; min-height: 30px; font: 600 14px/1.1 var(--cz-font); color: rgb(255 255 255 / .8); animation: chLigne .5s var(--glisse) backwards; animation-delay: calc(var(--i) * 70ms + .1s); } @keyframes chLigne { from { opacity: 0; transform: translateY(10px); } }
 .ch-tableau li em { width: 13px; font: 400 17px/1 Anton, var(--cz-num); font-style: normal; color: rgb(var(--ac1) / .75); } .ch-tableau li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ch-tableau li b { font: 700 14px/1 var(--cz-num); color: rgb(var(--ac)); }
 .ch-tableau .r1 { color: #fff; font-size: 16px; } .ch-tableau .r1 em { color: rgb(var(--ac)); font-size: 21px; } .ch-tableau .mien span { text-decoration: underline; text-decoration-color: rgb(var(--ac)); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .ch-rapports { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 9px 0 0; font: 500 12.500px/1.3 var(--cz-font); color: rgb(var(--ac1) / .8); } .ch-rapports b { color: #fff; font-variant-numeric: tabular-nums; }

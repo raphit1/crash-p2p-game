@@ -50,6 +50,7 @@
   /* ------------------------------------------------------------------ 2. PISTE */
   const NF = 24, COL = 5, CADRE = 3.5, RATIO = .656, SMAX = 1.25, GMAX = 1.6;
   const G = /*GALOP>*/{sol:[0.4681,0.9605],nez:1.654,num:[[0.4021,0.4374,0.4302,0.4367,0.4035,0.4808],[0.4021,0.4374,0.4302,0.4367,0.4035,0.4808],[0.4021,0.4374,0.4302,0.4367,0.4035,0.4808],[0.4021,0.4374,0.4302,0.4367,0.4035,0.4808],[0.4042,0.4551,0.4323,0.4537,0.4061,0.4985],[0.4042,0.4551,0.4323,0.4537,0.4061,0.4985],[0.4042,0.4551,0.4323,0.4537,0.4061,0.4985],[0.4042,0.4551,0.4323,0.4537,0.4061,0.4985],[0.4042,0.4551,0.4323,0.4537,0.4061,0.4985],[0.4042,0.4551,0.4323,0.4537,0.4061,0.4985],[0.4124,0.4478,0.4405,0.45,0.412,0.4912],[0.4124,0.4478,0.4405,0.45,0.412,0.4912],[0.4124,0.4478,0.4405,0.45,0.412,0.4912],[0.4124,0.4478,0.4405,0.45,0.412,0.4912],[0.4124,0.4478,0.4405,0.45,0.412,0.4912],[0.4124,0.4478,0.4405,0.45,0.412,0.4912],[0.4104,0.4217,0.4385,0.4246,0.4094,0.4651],[0.4104,0.4217,0.4385,0.4246,0.4094,0.4651],[0.4104,0.4217,0.4385,0.4246,0.4094,0.4651],[0.4104,0.4217,0.4385,0.4246,0.4094,0.4651],[0.4104,0.4217,0.4385,0.4246,0.4094,0.4651],[0.4021,0.4374,0.4302,0.4367,0.4035,0.4808],[0.4021,0.4374,0.4302,0.4367,0.4035,0.4808],[0.4021,0.4374,0.4302,0.4367,0.4035,0.4808],[0.4104,0.4217,0.4385,0.4246,0.4094,0.4651]]}/*<GALOP*/;   // écrit par l'atelier : point au sol, bout du nez, plan du numéro pour chaque image
+  const FOND = .17;                                                           // vitesse de défilement des tribunes (elles sont loin)
   const SE = .175, PROF = 46, VOIES = i => .5 + (5 - i) * 1.42;                // hauteur de vue, profondeur, distance de chaque couloir (le 1 est au fond)
   const ech = z => PROF / (PROF + z), haut = z => z * SE * ech(z);
 
@@ -89,7 +90,7 @@
         void main(){ float h=(gl_FragCoord.y-uB)/uM, z=h*uK.y/(uK.x*uK.y-h), s=uK.y/(uK.y+z); if(z>70.||z<-20.){o=vec4(.05,.07,.06,1.);return;}
           float X=uCx+(gl_FragCoord.x-uE.x*.5)/(uM*s); float j=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)-.5; vec3 c=vec3(0.); float tonte=0.,li=0.; float lod=log2(max(1.,620./(uM*s*3.2)));
           for(int i=0;i<8;i++){ float x=X+(float(i)-3.5+j)/8.*uFl; vec3 g=textureLod(t,vec2(x/4.,-z/6.),lod+uFl*.6).rgb; float b=smoothstep(-.12,.12,sin(x*.6283)); c+=g; tonte+=b; li+=step(abs(x-uLa),.11)+step(abs(x-uLa-.42),.035); }
-          c/=8.;tonte/=8.;li/=8.; c*=mix(.80,1.16,tonte); vec3 lp=vec3(1.10,1.02,.86); float fl=.62+.46*(.5+.5*cos((X-3.)*.2244))*exp(-pow((z-4.)/9.,2.)); c*=fl*lp; c=mix(c,vec3(.86,.85,.80)*fl,clamp(li,0.,1.)*.92*smoothstep(12.8,12.2,z)*smoothstep(-4.,-3.4,z));
+          c/=8.;tonte/=8.;li/=8.; c*=mix(.87,1.11,tonte); vec3 lp=vec3(1.10,1.02,.86); float fl=.62+.46*(.5+.5*cos((X-3.)*.2244))*exp(-pow((z-4.)/9.,2.)); c*=fl*lp; c=mix(c,vec3(.86,.85,.80)*fl,clamp(li,0.,1.)*.92*smoothstep(12.8,12.2,z)*smoothstep(-4.,-3.4,z));
           c=mix(c,vec3(.115,.105,.13),smoothstep(6.,40.,z)*.75); c*=mix(.42,1.,smoothstep(-5.2,-.4,z)); o=vec4(c,1.); }`),
       cheval: prog(VS, T + `uniform sampler2D tS,tG,t1,t2; uniform vec4 uC; uniform vec2 uTa; uniform float uM2,uLu,uRe,uGr,uBr; uniform vec3 uCo[7]; uniform vec4 uB; uniform vec2 uMo; uniform vec3 uPa,uBl;
         void main(){ vec2 k=vec2(v.x,1.-v.y)*uTa, a=uC.xy+k, b=uC.zw+k; vec4 S=texture(tS,a); if(uM2>0.)S=mix(S,texture(tS,b),uM2); if(S.a<.004){discard;} vec3 G=texture(tG,a).rgb,A=texture(t1,a).rgb,B=texture(t2,a).rgb; if(uM2>0.){G=mix(G,texture(tG,b).rgb,uM2);A=mix(A,texture(t1,b).rgb,uM2);B=mix(B,texture(t2,b).rgb,uM2);}
@@ -135,8 +136,8 @@
     function particules(L, v, m, base) {
       let n = 0; const T = tampon; for (const p of L) {
         if (n >= 260) break; const u = p.t / p.d; let x, y, r, c;
-        if (p.k === 2) { x = W / 2 + (p.x - v.cx * .3) * m; y = base + (2.7 + p.h * 1.9) * m; r = p.r * m * (1 - u * .4); c = [1, .97, .9, .95 * (1 - u)]; }
-        else { const s = ech(p.z); x = W / 2 + (p.x - v.cx) * m * s; y = base + (haut(p.z) + p.y * s) * m; r = (p.k ? p.r * (1 + u * 2.4) : p.r) * m * s; if (x < -r || x > W + r) continue; if (p.k) { const a = .15 * p.c * Math.sin(Math.PI * Math.min(1, u * 1.15 + .1)) ; c = [.74, .66, .54, Math.max(0, a)]; } else { const g = .5 + p.c * .5; c = [.13 * g, .11 * g, .05 * g, -Math.min(1, (1 - u) * 3)]; } }
+        if (p.k === 2) { x = W / 2 + (p.x - v.cx * FOND) * m; y = base + (2.35 + p.h * 1.5) * m; r = p.r * m * (1 - u * .4) * .6; c = [1, .97, .9, .95 * (1 - u)]; }
+        else { const s = ech(p.z); x = W / 2 + (p.x - v.cx) * m * s; y = base + (haut(p.z) + p.y * s) * m; r = (p.k ? p.r * (1 + u * 2.4) : p.r) * m * s; if (x < -r || x > W + r) continue; if (p.k) { const a = .21 * p.c * Math.sin(Math.PI * Math.min(1, u * 1.15 + .1)) ; c = [.74, .66, .54, Math.max(0, a)]; } else { const g = .5 + p.c * .5; c = [.13 * g, .11 * g, .05 * g, -Math.min(1, (1 - u) * 3)]; } }
         const q = COINS, sd = Math.floor(p.r * 9973) % 50;
         for (let i = 0; i < 6; i++) { const o = n * 48 + i * 8, a = q[i][0], b = q[i][1]; T[o] = x + a * r; T[o + 1] = y + b * r; T[o + 2] = sd + (a > 0 ? .999 : .001); T[o + 3] = b > 0 ? .999 : .001; T[o + 4] = c[0]; T[o + 5] = c[1]; T[o + 6] = c[2]; T[o + 7] = c[3]; } n++;
       }
@@ -149,7 +150,7 @@
         gl.viewport(0, 0, W, H); const m = W / v.large, base = v.base * m, sx = (x, z) => W / 2 + (x - v.cx) * m * ech(z), sy = (y, z) => base + (haut(z) + y * ech(z)) * m, fl = v.fl;
         const yc = base + 2.2 * m; bande(X.ciel, 0, yc, W, H - yc, [v.cx * .0016 + .1, borne(1 - (H - yc) / m / 11, 0, .6), v.large / 34, 1 - borne(1 - (H - yc) / m / 11, 0, .6)]);
         use(P.sol); unite('t', X.herbe, 0); f1('uCx', v.cx); f1('uM', m); f1('uB', base); f1('uFl', fl); f1('uLa', v.L); gl.uniform2f(cur.u.uK, SE, PROF); place(0, 0, W, 0, 0, base + 2.9 * m);
-        const LF = 34, HF = I.fond ? LF * I.fond.height / I.fond.width : 8; bande(X.fond, 0, base + 2.12 * m, W, HF * m, [v.cx * .3 / LF - v.large / LF / 2, 0, v.large / LF, 1], { flou: fl * .3 / LF, lod: 0, t: [1, 1, 1], gain: v.eclat * .05 });
+        const LF = 18, HF = I.fond ? LF * I.fond.height / I.fond.width : 8; bande(X.fond, 0, base + 2.12 * m, W, HF * m, [v.cx * FOND / LF - v.large / LF / 2 + .33, 0, v.large / LF, 1], { flou: fl * FOND / LF, lod: 0, t: [1, 1, 1], gain: v.eclat * .05 });
         if (part) particules(part.P.filter(p => p.k === 2), v, m, base);
         { const z = 12.6, s = ech(z), l = v.large / s / 4; bande(X.lice, 0, sy(-.12, z), W, 1.5 * s * m, [(v.cx - v.large / s / 2) / 4, 0, l, 1], { flou: fl / 4, lod: Math.min(3, fl * 3) }); }
         const poteau = z => { if (!I.poteau) return; const s = ech(z), h = 4.6 * s * m, l = h * I.poteau.width / I.poteau.height, x = sx(v.L, z); if (x > -l && x < W + l) bande(X.poteau, x - l / 2, sy(-.05, z), l, h, [0, 0, 1, 1], { flou: 0 }); }; poteau(11.6);
@@ -160,8 +161,8 @@
           cloison(c.voie); if (part) particules(part.P.filter(p => p.k !== 2 && p.z > z - .1 && p.z <= z + 1.3), v, m, base);
           if (ox < -l || ox > W + l) return;
           use(P.ombre); unite('tS', X.s, 0); gl.uniform4f(cur.u.uC, ...cel(c.f0), 0, 0); gl.uniform2f(cur.u.uTa, 1 / COL, -1 / COL); gl.uniform4f(cur.u.uC, cel(c.f0)[0], cel(c.f0)[1] + 1 / COL, 0, 0);
-          for (const [k, sk, a] of [[.30, .34, .62], [.24, -.42, .34]]) { f1('uA', a); const hh = h * k, y1 = oy + (1 - G.sol[1]) * hh; place(ox - G.sol[0] * l - sk * (1 - G.sol[1]) * h * .5, y1, l, 0, sk * h * .5, -hh); }
-          const lum = 1.02 + .30 * Math.cos((c.x - 3) * .2244); cheval(c, ox, oy, e, { lu: lum * (c.pale ? .8 : 1), re: .8 + .5 * lum, brume: .015 * (5 - c.voie) });
+          for (const [k, sk, a] of [[.21, .30, .50], [.17, -.36, .30]]) { f1('uA', a); const hh = h * k, y1 = oy + (1 - G.sol[1]) * hh; place(ox - G.sol[0] * l - sk * (1 - G.sol[1]) * h * .5, y1, l, 0, sk * h * .5, -hh); }
+          const lum = 1.14 + .28 * Math.cos((c.x - 3) * .2244); cheval(c, ox, oy, e, { lu: lum * (c.pale ? .8 : 1), re: .8 + .5 * lum, brume: .015 * (5 - c.voie) });
         });
         cloison(-1); if (part) particules(part.P.filter(p => p.k !== 2 && p.z <= VOIES(5) - .1), v, m, base);
       },
@@ -204,7 +205,7 @@
         const bandeR = (im, x0, y, l, h) => { let x = -((x0 % l) + l) % l; for (; x < W; x += l) g.drawImage(im, x, y, l + 1, h); };
         const s2 = g.createLinearGradient(0, yc, 0, H); s2.addColorStop(0, '#2c3a26'); s2.addColorStop(.3, '#3c5226'); s2.addColorStop(1, '#22301a'); g.fillStyle = s2; g.fillRect(0, yc - m * .6, W, H - yc + m);
         for (let k = Math.floor((v.cx - v.large) / 10) - 1; k < (v.cx + v.large) / 10 + 1; k++) { g.fillStyle = 'rgb(210 230 150 / .07)'; g.beginPath(); g.moveTo(sx(k * 10, 13), sy(0, 13)); g.lineTo(sx(k * 10 + 5, 13), sy(0, 13)); g.lineTo(sx(k * 10 + 5, -7), sy(0, -7)); g.lineTo(sx(k * 10, -7), sy(0, -7)); g.fill(); }
-        if (I.fond) { const l = 34 * m; bandeR(I.fond, v.cx * .3 * m + l / 2 - W / 2, base - 2.12 * m - l * I.fond.height / I.fond.width, l, l * I.fond.height / I.fond.width); }
+        if (I.fond) { const l = 18 * m; bandeR(I.fond, v.cx * FOND * m + l * .33 - W / 2, base - 2.12 * m - l * I.fond.height / I.fond.width, l, l * I.fond.height / I.fond.width); }
         if (I.lice) { const s = ech(12.6), l = 4 * s * m; bandeR(I.lice, v.cx * s * m - W / 2, sy(-.12, 12.6) - 1.5 * s * m, l, 1.5 * s * m); }
         g.fillStyle = 'rgb(235 232 220 / .85)'; g.beginPath(); g.moveTo(sx(v.L - .11, 12), sy(0, 12)); g.lineTo(sx(v.L + .11, 12), sy(0, 12)); g.lineTo(sx(v.L + .11, -4), sy(0, -4)); g.lineTo(sx(v.L - .11, -4), sy(0, -4)); g.fill();
         if (I.poteau) { const s = ech(11.6), h = 4.6 * s * m, l = h * I.poteau.width / I.poteau.height; g.drawImage(I.poteau, sx(v.L, 11.6) - l / 2, sy(-.05, 11.6) - h, l, h); }
@@ -284,7 +285,7 @@
     const r = scene.getBoundingClientRect(); if (r.top < 40 || r.bottom > innerHeight) scrollTo({ top: Math.max(0, scrollY + r.top - 76), behavior: Kit.calme() ? 'auto' : 'smooth' }); // la course revient à l'écran
   }
   function enResultat(neuf) {
-    if (!course && E.course) { course = Course(E.course.traj, E.reglage); faits = { porte: 1, lent: 1, arrivee: 1 }; } plan('resultat'); const d = E.der, p = E.partants, g = d.gains.find(x => x.nom === moiNom()), net = g ? g.gain - g.mise : 0; dit('Arrivée', esc(p[d.arr[0]].nom) + ' gagne');
+    if (!course && E.course) { course = Course(E.course.traj, E.reglage); faits = { porte: 1, lent: 1, arrivee: 1 }; } plan('resultat'); const d = E.der, p = E.partants, g = d.gains.find(x => x.nom === moiNom()), net = g ? g.gain - g.mise : 0; dit('Arrivée', p[d.arr[0]].nom + ' gagne');
     const a = q('.ch-arrivee'); q('.ch-tableau').innerHTML = `<ol>${d.arr.map((c, k) => `<li class="r${k + 1}${mesChevauxDe(g).has(c) ? ' mien' : ''}" style="--i:${k}"><em>${k + 1}</em>${pastille(p[c], c)}<span>${esc(p[c].nom)}</span>${k === 0 ? `<b>${ct(d.rapports.g)}</b>` : ''}</li>`).join('')}</ol><p class="ch-rapports"><span>Placé <b>${ct(d.rapports.p[0])}</b> et <b>${ct(d.rapports.p[1])}</b></span><span>Couplé <b>${ct(d.rapports.c)}</b></span><span>Dans l'ordre <b>${ct(d.rapports.o)}</b></span></p>`;
     q('.ch-net').className = 'ch-net ' + (g ? (net > 0 ? 'plus' : net < 0 ? 'moins' : '') : ''); q('.ch-net').innerHTML = g ? (net > 0 ? `<small>Tu gagnes</small><b>+${nf(net)}${Kit.icone('jeton', 24)}</b>` : net === 0 ? '<small>Tu récupères ta mise</small>' : `<small>Perdu</small><b>−${nf(-net)}</b>`) : ''; a.classList.remove('photo'); a.classList.add('vu');
     if (!neuf) return; if (g && g.gain > 0) { const r = g.gain / g.mise; Sons.joue(r >= 12 ? 'gain_gros' : r >= 3 ? 'gain_moyen' : 'gain_petit', { v: .8 }); if (net > 0) plus(() => Kit.pieces(q('.ch-net'), null, borne(Math.round(4 + r * 2), 5, 22)), 350); } else if (g) Sons.joue('perte', { v: .5 });
@@ -319,14 +320,14 @@
       let large = portrait ? mel(8.6, 7.4, doux(u, .1, .3)) : mel(12.5, 11.5, doux(u, .1, .3)), vise;
       large = mel(large, portrait ? 6.0 : 9.0, doux(s, course.debutRalenti - 1.6, course.debutRalenti + .5)); vise = tete - large * .24;
       if (mc >= 0 && !fin) { const x = xs[mc], d = tete - x; if (d < large * .62) vise = Math.min(vise, x + large * .30); else if (d < large * 1.05) { large = Math.min(large * 1.3, d / .62); vise = Math.min(tete - large * .24, x + large * .32); } } // garder son cheval à l'image tant que c'est possible
-      const ligne = L - large * .10; vise = mel(vise, ligne, doux(tete, L - large * .9, L - large * .12) * (fin ? 0 : 1 - doux(s, course.finRalenti + .5, course.finRalenti + 1.6)));
+      const ligne = L - large * .22; vise = mel(vise, ligne, doux(tete, L - large * .9, L - large * .12) * (fin ? 0 : 1 - doux(s, course.finRalenti + .5, course.finRalenti + 1.6)));
       if (fin || s > course.finRalenti + .6) { const xg = xs[g[0][1]]; const w = doux(s, course.finRalenti + .6, course.finRalenti + 2); vise = mel(vise, xg - large * .1, w); large = mel(large, portrait ? 5.4 : 8, w); }
       if (!cam) cam = { cx: vise, large }; const k = 1 - Math.exp(-dt * (s < 3 ? 9 : 6)), dv = (vit * (course.temps(s) - course.temps(s - dt))) / Math.max(1e-3, vit) * 0; cam.cx += (enVie ? vit * (course.temps(s) - course.temps(s - dt)) : 0) + dv; cam.cx += (vise - cam.cx) * k; cam.large += (large - cam.large) * (1 - Math.exp(-dt * 3));
       const camV = enVie ? vit * mel(E.reglage.ralenti, 1, lent) : 0, trem = enVie && !Kit.calme() ? Math.sin(ts * .031) * .012 + Math.sin(ts * .047) * .008 : 0;
       vue = { cx: cam.cx, large: cam.large, base: (portrait ? .72 : .85) + trem, boites: t < 4 ? 0 : -1, porte: borne((s - 1.45) / .28, 0, 1), L, fl: Math.min(.42, camV * .017), eclat: doux(u, .8, 1) };
       if (piste.gl && enVie) { // mottes et poussière au poser de chaque membre
         const v = vit; chevaux.forEach((c, i) => { const p0 = phases[i], p1 = c.ph; if (p0 >= 0 && Math.abs(c.x - vue.cx) < vue.large * .75) for (const [f, dx] of [[.17, -1.5], [.29, -1.5], [.52, -.35], [.69, -.35]]) if (p1 >= p0 ? p0 < f && p1 >= f : p0 < f || p1 >= f) { const z = VOIES(i) - .1; part.motte(c.x - G.nez + dx, z, v); part.poussiere(c.x - G.nez + dx, z, v); if (Math.random() < .5) part.poussiere(c.x - G.nez + dx - .3, z, v, .8); } phases[i] = p1; });
-        if (Math.random() < dt * mel(.6, 14, doux(u, .75, 1)) * (fin ? .3 : 1)) part.flash(vue.cx * .3 + (Math.random() - .5) * vue.large);
+        if (Math.random() < dt * mel(.6, 14, doux(u, .75, 1)) * (fin ? .3 : 1)) part.flash(vue.cx * FOND + (Math.random() - .5) * vue.large);
       }
       part.avance(dt * mel(E.reglage.ralenti, 1, lent)); suivi(chevaux, s, t, L);
       if (!faits.photo && faits.serre && phase === 'course' && s > course.finRalenti + .55) photoFinish(g);
