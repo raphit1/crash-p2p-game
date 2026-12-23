@@ -59,6 +59,7 @@ html[data-monde="po"] #ciel > svg { display: none; }
 .po-ring circle { fill: none; stroke: rgb(0 0 0 / .55); stroke-width: 7; } .po-ring .t { stroke: rgb(var(--ac)); stroke-width: 6; stroke-dasharray: 100; stroke-linecap: round; filter: drop-shadow(0 0 4px rgb(var(--ac) / .8)); transition: stroke .4s; }
 .tour .po-ring { opacity: 1; } .presse .po-ring .t { stroke: #ff7a5c; }
 .po-plaque { position: relative; margin-top: calc(-7 * var(--k)); min-width: calc(66 * var(--k)); max-width: calc(88 * var(--k)); padding: calc(4 * var(--k)) calc(8 * var(--k)) calc(5 * var(--k)); border-radius: calc(11 * var(--k)); text-align: center; background: linear-gradient(180deg, rgb(20 38 45 / .96), rgb(6 16 20 / .96)); box-shadow: 0 calc(5 * var(--k)) calc(12 * var(--k)) rgb(0 0 0 / .55), inset 0 0 0 1px rgb(255 255 255 / .09), inset 0 1px 0 rgb(255 255 255 / .12); transition: box-shadow .3s; z-index: 2; }
+.po-plaque .po-nom { position: static; } /* final.css a aussi une classe « po-nom » (podium) */
 .po-nom { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 max(12px, calc(11.5 * var(--k)))/1.15 var(--cz-font); color: rgb(255 255 255 / .74); }
 .po-tap { display: block; font: 700 max(13px, calc(14 * var(--k)))/1.1 var(--cz-font); font-variant-numeric: tabular-nums; color: rgb(var(--ac1)); white-space: nowrap; }
 .tour .po-plaque { box-shadow: 0 0 0 calc(1.5 * var(--k)) rgb(var(--ac) / .95), 0 0 calc(18 * var(--k)) rgb(var(--ac) / .45); }
