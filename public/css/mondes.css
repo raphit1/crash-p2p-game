@@ -54,8 +54,8 @@ html body, html.spicy body { background: none; }
   position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; background-color: rgb(var(--m2));
   background-image:
     radial-gradient(62% 34% at 50% -4%, rgb(var(--ac) / .30), transparent 72%),
-    radial-gradient(120% 74% at 50% 0%, transparent, rgb(0 0 0 / .62) 78%),
-    linear-gradient(rgb(var(--m1) / .74), rgb(var(--m1) / .74)),
+    radial-gradient(120% 74% at 50% 0%, rgb(0 0 0 / .12), rgb(0 0 0 / .80) 82%),
+    linear-gradient(rgb(var(--m1) / .80), rgb(var(--m2) / .86)),
     url(/img/kit/velours.webp);
   background-size: auto, auto, auto, 620px; background-position: 0 0, 0 0, 0 0, 50% 0;
 }
