@@ -295,7 +295,7 @@ const Plinko = (() => {
       if (vivant || statique > 0) raf = requestAnimationFrame(boucle); else if (attente.length || fantomes.length) setTimeout(reveille, Math.max(4, Math.min(120, (attente.length ? attente[0].t0 : fantomes[0].t1) - horloge() - 12)));
     }
     const fantomes = []; // billes d'un plateau qu'on n'affiche plus (rangées changées en vol) : comptées à l'heure, sans dessin
-    function allege() { if (lent >= 2) return; lent++; dprMax = lent === 1 ? Math.min(k, 1.6) : 1.15; sale = true; }
+    function allege() { if (lent >= 2) return; lent++; dprMax = lent === 1 ? Math.min(k, 1.8) : 1.4; sale = true; }
     function reveille() { if (marche && !raf && !mort) raf = requestAnimationFrame(boucle); }
     function neuf() { // peintre : WebGL si possible, sinon canvas 2D
       if (art) art.detruit(); art = null; const veut2D = leger() || o.gl === false;
@@ -313,7 +313,7 @@ const Plinko = (() => {
       marche(v) { marche = v; if (v) reveille(); else { cancelAnimationFrame(raf); raf = 0; } }, vide() { billes = []; attente = []; fantomes.length = 0; pops = []; etins = []; boums = []; },
       solde() { const l = [...billes.filter(b => !b.pose), ...fantomes, ...attente]; this.vide(); l.forEach(b => arrivee(b, true)); }, // on quitte l'écran : tout est compté d'un coup
       enVol: () => billes.length + attente.length + fantomes.length, geo: () => g, etat: () => ({ billes: billes.length, attente: attente.length, lent, k, ms: +msJ.toFixed(2), peintre: boite.dataset.peintre }),
-      lueur() { colLueur = 1; reveille(); }, eclat(K, m) { boum(K, m, teinte(chaleur(m))); flash[K].i = 1; flash[K].c = teinte(chaleur(m)); reveille(); },
+      lueur() { colLueur = 1; reveille(); }, eclat(K, m) { der = performance.now(); boum(K, m, teinte(chaleur(m))); flash[K].i = 1; flash[K].c = teinte(chaleur(m)); reveille(); },
       detruit() { mort = true; marche = false; cancelAnimationFrame(raf); obs.disconnect(); modeObs.disconnect(); if (art) art.detruit(); cv.remove(); boite.classList.remove('pl-pret'); }
     };
   }
