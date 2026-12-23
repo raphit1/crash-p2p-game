@@ -65,7 +65,7 @@ void main() {
     c = vec3(.50, .006, .012) * (nl * v * 1.55 * j + .10 * ao * mix(.5, 1., uJ)) + monde(vP, r, 1.5) * fr * 1.5 * ao + vec3(1., .88, .70) * v * j * ggx(max(0., dot(n, normalize(L - V))), .16) * .10; c += vec3(.5, .01, .01) * .14 * pow(1. - max(0., -dot(n, V)), 2.) * j;
   } else {
     float ao = 1.; vec3 t = normalize(vT), b = cross(n, t); float or_ = 0., rug = .20;
-    if (vQ.z < .5) { vec3 m = texture(N, vec2(vQ.x, 1. - vQ.y), .35).rgb; vec2 g = (m.rg - .5) * 2.7; if (b.z < 0.) b = -b; n = normalize(n - t * g.x + b * g.y); ao = m.b; }
+    if (vQ.z < .5) { vec3 m = texture(N, vec2(vQ.x, 1. - vQ.y), .6).rgb; vec2 g = (m.rg - .5) * 2.7; if (b.z < 0.) b = -b; n = normalize(n - t * g.x + b * g.y); ao = m.b; }
     else if (vQ.z > 2.5) rug = .16; else if (vQ.z < 1.5) { or_ = 1.; rug = .18; } else { or_ = 1.; rug = .34; ao = .25 + .35 * vQ.y; }
     float large = vQ.z > 2.5 ? .34 : .85; vec3 r = reflect(V, n); if (dot(r, normalize(vN) * -sign(dot(vN, V))) < 0.) r = reflect(r, -normalize(vN)); // un reflet ne traverse pas le métal
     vec3 f = mix(vec3(.95, .93, .90), vec3(1., .66, .26), or_), pat = mix(vec3(.30, .20, .13), vec3(.34, .16, .06), or_); float v = jour(vP + normalize(vN) * .02 * -sign(dot(vN, V)), uK), k = smoothstep(.12, .92, ao);
@@ -115,7 +115,7 @@ void main() {
     }
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); perdu = true; montre(); });
     function mesure() {
-      const r = boite.getBoundingClientRect(); if (!r.width) return false; W = r.width; H = r.height; const e = Math.max(W / IW, H / IH, W < H * 1.02 ? W / (IW * .655) : 0), w = Math.min(1, W / (IW * e)), h = Math.min(1, H / (IH * e)); vue = { x: (1 - w) / 2, y: borne(.545 - h * .54, 0, 1 - h), w, h }; return true;
+      const r = boite.getBoundingClientRect(); if (!r.width) return false; W = r.width; H = r.height; const e = Math.max(W / IW, H / IH, Math.min(W / (IW * .665), H / (IH * .77))), w = Math.min(1, W / (IW * e)), h = Math.min(1, H / (IH * e)); vue = { x: (1 - w) / 2, y: borne(.545 - h * .54, 0, 1 - h), w, h }; return true;
     }
     const projette = (x, y, z) => { const vx = x - CAM[0], vy = y - CAM[1], vz = z - CAM[2], zf = vy * CE - vz * SE, yu = vy * SE + vz * CE; return { x: (.5 + .5 * vx / (zf * TX) - vue.x) / vue.w * W, y: (.5 - .5 * yu / (zf * TY) - vue.y) / vue.h * H, k: D / zf }; };
     const mat = o => { const cz = Math.cos(o.r), sz = Math.sin(o.r), cx = Math.cos(o.ax), sx = Math.sin(o.ax), cy = Math.cos(o.ay), sy = Math.sin(o.ay); const r = (a, b) => { const m = []; for (let c = 0; c < 3; c++) for (let l = 0; l < 3; l++) m.push(a[l] * b[c * 3] + a[l + 3] * b[c * 3 + 1] + a[l + 6] * b[c * 3 + 2]); return m; }; const X = [1, 0, 0, 0, cx, sx, 0, -sx, cx], Y = [cy, 0, -sy, 0, 1, 0, sy, 0, cy], Z = [cz, sz, 0, -sz, cz, 0, 0, 0, 1], pen = r(X, Y); return [pen, r(pen, Z)]; };
@@ -151,7 +151,7 @@ void main() {
     const piste = (ms, f, delai = 0) => new Promise(ok => { const t0 = performance.now() + delai; if (!vivant || document.hidden || ms <= 1) { setTimeout(() => { f(1); if (vivant) go(); ok(); }, document.hidden ? ms + delai : delai); return; } pistes.push({ t0, d: ms, f, ok }); go(); });
     function image(t) {
       raf = 0; if (!vivant) return; const dt = Math.min(34, avant ? t - avant : 16); avant = t; joue(t); trace(t, dt); const finies = pistes.filter(p => t >= p.t0 + p.d); if (finies.length) { pistes = pistes.filter(p => !finies.includes(p)); finies.forEach(p => { p.f(1); p.ok(); }); }
-      if (pistes.length && !deux()) { if (dt > 26) { if (++lent > 6 && qual > .5) { qual *= .82; lent = 0; } } else if (lent) lent -= .5; }
+      if (pistes.length && !deux()) { if (dt > 26) { if (++lent > 6 && qual > .62) { qual *= .85; lent = 0; } } else if (lent) lent -= .5; }
       if (pistes.length) raf = requestAnimationFrame(image); else if (!deux() && !document.hidden) dernier = setTimeout(() => { if (!raf && vivant) raf = requestAnimationFrame(image); }, 60); else avant = 0; // au repos : la fumée seule, 16 images par seconde
     }
     const go = () => { clearTimeout(dernier); if (!raf && vivant) raf = requestAnimationFrame(image); };
