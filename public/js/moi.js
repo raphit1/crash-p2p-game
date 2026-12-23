@@ -53,7 +53,7 @@ function meRender() {
   let h = `<div class="me-wrap"><div class="me-bar"><span>Mon profil</span><button class="me-x" data-a="close" aria-label="Fermer">${Kit.icone('fermer', 22)}</button></div>`;
   if (!meD) h += '<div class="feed-empty">Chargement…</div>';
   else {
-    h += meHero() + `<div class="me-tabs">${tabs.map(([k, n]) => `<button data-a="tab" data-t="${k}" class="${meTab === k ? 'on' : ''}">${n}${k === 'q' && qS ? claimable() ? ' <b class="dot">' + claimable() + '</b>' : '' : ''}</button>`).join('')}</div><div class="me-body">`;
+    h += meHero() + Skins.carteProfil() + `<div class="me-tabs">${tabs.map(([k, n]) => `<button data-a="tab" data-t="${k}" class="${meTab === k ? 'on' : ''}">${n}${k === 'q' && qS ? claimable() ? ' <b class="dot">' + claimable() + '</b>' : '' : ''}</button>`).join('')}</div><div class="me-body">`;
     if (meTab === 'ov') h += `<div class="ch-note">Membre depuis le ${new Date(meD.since).toLocaleDateString('fr-FR')}</div>` + profBody(meD.prof);
     else if (meTab === 'q') h += '<div id="qBox"></div>';
     else if (meTab === 'ap') h += apRender();
@@ -145,6 +145,7 @@ meEl.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b) { const c = e.target.closest('.pf-col'); if (c) { genSel = genSel === +c.dataset.s ? -1 : +c.dataset.s; meRender(); } return; }
   const a = b.dataset.a;
   if (a === 'close') closeMe();
+  else if (a === 'boutique') ouvreBoutique();
   else if (a === 'tab') { meTab = b.dataset.t; meRender(); if (meTab === 'q') socket.emit('q-get'); }
   else if (a === 'qmode') { qLife = b.dataset.m === '1'; qRender(); }
   else if (a === 'claim') socket.emit('q-claim', { id: b.dataset.id });

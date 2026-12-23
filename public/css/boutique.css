@@ -20,6 +20,7 @@
 /* ---------- la scène ---------- */
 .bq-scene { position: relative; flex: 0 0 min(51dvh, 460px); overflow: hidden; isolation: isolate; transition: flex-basis .6s var(--glisse); background: radial-gradient(70% 50% at 50% 42%, #2a201b, #0c0a0a 78%); }
 .bq-hote, .bq-plein { position: absolute; inset: 0; width: 100%; height: 100%; display: block; } .bq-3d { touch-action: pan-x; cursor: grab; } .bq-3d:active { cursor: grabbing; }
+.bq-3d.dort { visibility: hidden; }
 #boutique canvas, .bq-roue, .bq-table { animation: bqVient .5s ease both; } @keyframes bqVient { from { opacity: 0; } }
 .bq-avion { inset: -4% 0 auto !important; height: 92% !important; }
 .bq-roue { inset: 0 0 auto !important; height: 86% !important; } .bq-roue .rr-toile { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 1; }
@@ -64,8 +65,7 @@
 .bq-aide { margin: 14px 2px 0; font: 450 13.5px/1.5 var(--cz-font); color: rgb(255 255 255 / .58); }
 
 /* ---------- pendant un essai ou l'ouverture du coffret ---------- */
-#boutique.essaie .bq-choix { flex: 0 0 0; opacity: 0; visibility: hidden; } #boutique.essaie .bq-scene { flex: 1 1 100%; } #boutique.essaie .bq-nuit { opacity: .55; }
-#boutique.essaie[data-scene="avion"] .bq-nuit, #boutique.essaie[data-scene="piece"] .bq-nuit { opacity: .4; } #boutique.essaie .bq-titre { bottom: 6px; } #boutique.essaie .bq-titre p { display: none; } #boutique.essaie .bq-titre h3 { font-size: 24px; margin: 1px 0 2px; }
+#boutique.essaie .bq-choix { flex: 0 0 0; opacity: 0; visibility: hidden; } #boutique.essaie .bq-scene { flex: 1 1 100%; } #boutique.essaie .bq-nuit { background: linear-gradient(180deg, rgb(11 9 9 / .62), transparent 15%), linear-gradient(0deg, var(--bq-fond) 1%, rgb(11 9 9 / .80) 8%, transparent 21%); } #boutique.essaie .bq-titre { bottom: 6px; } #boutique.essaie .bq-titre p { display: none; } #boutique.essaie .bq-titre h3 { font-size: 24px; margin: 1px 0 2px; }
 #boutique.essaie .bq-roue { inset: 12% 0 auto !important; height: 62% !important; } #boutique.essaie .bq-plinko { inset: 11% 6% 14% !important; width: 88%; height: 75%; } .bq-table { bottom: 0; } #boutique.essaie .bq-essayer { flex: 1 1 0; }
 #boutique.deballe .bq-choix, #boutique.deballe .bq-act { opacity: .16; pointer-events: none; transition: opacity .5s; } .bq-choix, .bq-act { transition: opacity .5s; }
 
@@ -77,8 +77,8 @@
   .bq-scene { grid-area: 1 / 1 / 3 / 2; } .bq-nuit { background: linear-gradient(90deg, transparent 82%, rgb(11 9 9 / .5)), linear-gradient(0deg, rgb(11 9 9 / .96) 2%, rgb(11 9 9 / .62) 20%, transparent 46%), radial-gradient(50% 30% at 28% 104%, rgb(var(--r) / .22), transparent); }
   .bq-titre { left: 44px; right: 44px; bottom: 126px; text-align: left; } .bq-titre h3 { font-size: 60px; margin: 6px 0 8px; } .bq-titre p { font-size: 18px; } .bq-rar { font-size: 16px; }
   .bq-act { grid-area: 2 / 1; padding: 0 44px 44px; background: none; max-width: 620px; } #boutique .bq-act .cz-btn { min-height: 60px; }
-  .bq-choix { grid-area: 1 / 2 / 3 / 3; padding: 20px 0 0; border-left: 1px solid rgb(255 255 255 / .07); background: #100d0d; } .bq-cats { flex-wrap: wrap; padding: 0 22px 8px; -webkit-mask: none; mask: none; } .bq-liste { padding: 6px 26px 36px; } .bq-grille { gap: 22px 14px; } .bq-mot { font-size: 14.5px; margin-bottom: 16px; }
-  #boutique.essaie .bq-choix { opacity: .25; visibility: visible; pointer-events: none; } #boutique.essaie .bq-titre { bottom: 116px; } #boutique.essaie .bq-titre h3 { font-size: 34px; } #boutique.essaie .bq-plinko { inset: 9% 24% 20% !important; width: 52%; height: 71%; }
+  .bq-choix { grid-area: 1 / 2 / 3 / 3; padding: 20px 0 0; border-left: 1px solid rgb(255 255 255 / .07); background: #100d0d; } .bq-cats { flex-wrap: wrap; padding: 0 22px 8px; -webkit-mask: none; mask: none; } #boutique .bq-cats button { padding: 0 11px; font-size: 14.5px; } .bq-liste { padding: 6px 26px 36px; } .bq-grille { gap: 22px 14px; } .bq-mot { font-size: 14.5px; margin-bottom: 16px; }
+  #boutique.essaie .bq-choix { opacity: .25; visibility: visible; pointer-events: none; } #boutique.essaie .bq-nuit { background: linear-gradient(180deg, rgb(11 9 9 / .60), transparent 16%), linear-gradient(0deg, rgb(11 9 9 / .97) 2%, rgb(11 9 9 / .80) 17%, rgb(11 9 9 / .35) 27%, transparent 38%); } #boutique.essaie .bq-titre { bottom: 116px; } #boutique.essaie .bq-titre h3 { font-size: 34px; } #boutique.essaie .bq-plinko { inset: 9% 24% 20% !important; width: 52%; height: 71%; }
   .bq-avion { height: 88% !important; } .bq-photo { top: 42%; } .bq-gain b { font-size: 96px; }
 }
 @media (min-width: 1500px) { .bq-grille { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

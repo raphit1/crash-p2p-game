@@ -149,6 +149,10 @@ const Skins = typeof document === 'undefined' ? null : (() => {
   let boutP = null;
   window.ouvreBoutique = (cat, id) => { const css = '/css/boutique.css'; if (!boutP) boutP = Promise.all([new Promise((ok, ko) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = css + (V ? '?' + V : ''); l.onload = ok; l.onerror = ko; document.head.append(l); }), script('/js/boutique.js')]).catch(e => { boutP = null; throw e; }); return boutP.then(() => Boutique.ouvre(cat, id)).catch(e => { console.error(e); czToast('La boutique n\'a pas pu s\'ouvrir. Réessaie.'); }); };
   socket.on('auth-ok', () => socket.emit('bout-get'));
-  socket.on('bout-etat', d => { etat = d; porte(d.e); if (typeof Bus !== 'undefined') Bus.dit('bout', d); });
-  return { essaie(o) { essai = o; applique(); }, mien, de, dos, jetons, tapis, photo, effets, traine, script, porte, applique, IMG, DEPART, PAR_ID, get etat() { return etat; } };
+  socket.on('bout-etat', d => { etat = d; porte(d.e); entree(); if (typeof Bus !== 'undefined') Bus.dit('bout', d); });
+  // entrées de la boutique : accueil et profil
+  const gemmes = () => etat ? (etat.tout ? 'Tout est à toi' : `${etat.g.toLocaleString('fr-FR')} gemme${etat.g > 1 ? 's' : ''}`) : '', vues = n => ['dos', 'jetons', 'avion', 'piece', 'bille', 'feutre', 'roulette', 'effet'].slice(0, n).map(c => `<img src="${IMG}apercus/${mien(c)}.webp" alt="" loading="lazy">`).join('');
+  const entree = () => { const e = document.getElementById('boutAccueil'); if (e && etat) e.innerHTML = `<img class="bt-gem" src="${IMG}gemme.webp" alt=""><span class="am-txt"><strong>Boutique</strong><small>${gemmes()}</small></span><span class="bt-tas">${vues(3)}</span>`; };
+  const carteProfil = () => etat ? `<button type="button" class="bt-profil" data-a="boutique"><span class="bt-tas">${vues(5)}</span><span class="am-txt"><strong>Boutique et collection</strong><small>${etat.p.length} objets sur ${SKINS.length}, ${gemmes().toLowerCase()}</small></span>${Kit.icone('droite', 20)}</button>` : '';
+  return { entree, carteProfil, essaie(o) { essai = o; applique(); }, mien, de, dos, jetons, tapis, photo, effets, traine, script, porte, applique, IMG, DEPART, PAR_ID, get etat() { return etat; } };
 })();
