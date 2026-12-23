@@ -94,7 +94,7 @@ void main() { vec3 c = vec3(0.); vec2 d = vU - uC; if (uB > .002) { float g = h(
       } catch (e) { console.warn('Arrows X : images à la place du WebGL.', e); G = null; }
     }
     const tex = n => { if (!tx[n] && im[n]) { G.gl.activeTexture(G.gl.TEXTURE7); if (n === 'arc') G.gl.pixelStorei(G.gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); tx[n] = G.texture(im[n]); G.gl.pixelStorei(G.gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); } return tx[n]; };
-    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); perdu = true; montre(); });
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); perdu = true; montre(); }); cv.addEventListener('webglcontextrestored', () => { perdu = essai = false; tx = {}; cib = null; prepare(); montre(); go(); });
     const mesure = () => { const r = bo.getBoundingClientRect(); if (!r.width) return false; W = r.width; H = r.height; return true; };
     const repos = (m = mode) => ({ o: [0, AR_CADRE[m].y, 1.55], b: [0, 0, 1.35 + AR_CADRE[m].y * .012], f: 28 });
     const projette = p => { if (!MV) return null; const w = MV[3] * p[0] + MV[7] * p[1] + MV[11] * p[2] + MV[15]; if (w < .05) return null; return { x: (.5 + .5 * (MV[0] * p[0] + MV[4] * p[1] + MV[8] * p[2] + MV[12]) / w) * W, y: (.5 - .5 * (MV[1] * p[0] + MV[5] * p[1] + MV[9] * p[2] + MV[13]) / w) * H, w }; };
@@ -152,10 +152,11 @@ void main() { vec3 c = vec3(0.); vec2 d = vU - uC; if (uB > .002) { float g = h(
     const api = {
       E, piste, go, projette, deux, repos, gerbe, RF, ZC, YF, get mode() { return mode; }, _qual: () => qual,
       choisis(m) { // change de distance : on charge les images du mode puis la caméra recule ou avance
-        mode = m; const r = repos(); return Promise.all([charge(nomPlan(m)), charge('cible-' + m)]).catch(() => {}).then(() => { if (mode !== m) return; const o = E.o.slice(), b = E.b.slice(); if (!vivant || Math.abs(o[1] - r.o[1]) < .01) { E.o = r.o; E.b = r.b; return go(); } return piste(deux() ? 1 : 900, k => { if (mode !== m) return; const e = doux(k); E.o = mele(o, r.o, e); E.b = mele(b, r.b, e); }); });
+        mode = m; const r = repos(); return Promise.all([charge(nomPlan(m)), charge('cible-' + m)]).catch(() => {}).then(() => { if (mode !== m) return; const o = E.o.slice(), b = E.b.slice(), a = E.arc, v0 = [E.f, E.libre, E.flou, a.op, a.y, a.x]; a.v = a.d = 0; a.s = 1; E.lueur = 0;
+          return piste(!vivant || deux() || (Math.abs(o[1] - r.o[1]) < .01 && a.op > .99) ? 1 : 900, k => { if (mode !== m) return; const e = doux(k); E.o = mele(o, r.o, e); E.b = mele(b, r.b, e); E.f = lerp(v0[0], 28, e); E.libre = lerp(v0[1], 0, e); E.flou = lerp(v0[2], 0, e); a.op = lerp(v0[3], 1, e); a.y = lerp(v0[4], 0, e); a.x = lerp(v0[5], 0, e); }); });
       },
       ouvre(m) { vivant = true; mode = m; mesure(); const r = repos(); E.o = r.o; E.b = r.b; E.f = r.f; Object.assign(E.arc, { d: 0, op: 1, x: 0, y: 0, s: 1, v: 0 }); E.libre = E.blur = E.flou = E.lueur = E.secoue = E.sec = 0; Promise.all([charge(nomPlan(m)), charge('cible-' + m), charge('arc'), charge('pied')]).then(() => { if (!Kit.calme()) prepare(); montre(); bo.classList.add('pret'); go(); charge('salle-d').then(go).catch(() => {}); }).catch(() => bo.classList.add('secours')); },
-      ferme() { vivant = false; cancelAnimationFrame(raf); clearTimeout(veille); raf = 0; avant = 0; vide(); E.brins = []; }, vide, bascule() { if (!Kit.calme() && im.arc) prepare(); montre(); go(); }
+      ferme() { vivant = false; cancelAnimationFrame(raf); clearTimeout(veille); raf = 0; avant = 0; vide(); E.brins = []; if (cib && !perdu) cib.detruit(); cib = null; }, vide, bascule() { if (!Kit.calme() && im.arc) prepare(); montre(); go(); }
     };
     return api;
   }
@@ -185,7 +186,7 @@ function arInit() { // à chaque ouverture de l'écran
   if (!AR.scene) {
     AR.scene = ArcScene.monte($('arScene')); AR.mise = Kit.mise($('arMise'), { id: 'arBetAmount', defaut: 50, etiquette: 'Mise par flèche', onChange: () => arControls() });
     $('arModes').innerHTML = Object.entries(AR_MODES).map(([id, m]) => `<button type="button" class="ar-mode" data-m="${id}"><b>${m.name}</b><small>jusqu'à ${arX(m.max)}</small><small>touche à ${arPc(arHit(id))}</small></button>`).join('');
-    $('arModes').addEventListener('click', e => { const b = e.target.closest('.ar-mode'); if (!b || b.disabled || b.dataset.m === S.arMode) return; S.arMode = b.dataset.m; AR.scene.E.fl = []; AR.scene.E.lueur = 0; arInfo(); arRepos(); arControls(); AR.scene.choisis(S.arMode); Sons.joue('whoosh_leger', { v: .5 }); });
+    $('arModes').addEventListener('click', e => { const b = e.target.closest('.ar-mode'); if (!b || b.disabled || b.dataset.m === S.arMode) return; S.arMode = b.dataset.m; AR.part++; AR.scene.E.fl = []; AR.scene.E.lueur = 0; arInfo(); arRepos(); arControls(); AR.scene.choisis(S.arMode); Sons.joue('whoosh_leger', { v: .5 }); });
     $('arDartQuick').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) { $('arDarts').value = b.dataset.n; arControls(); } }); $('arDarts').addEventListener('input', arControls); $('arDarts').addEventListener('change', () => { $('arDarts').value = arDartsVal(); arControls(); }); $('arDarts').addEventListener('focus', e => e.target.select());
     const suite = window.soldeVers; if (suite) window.soldeVers = v => { if (AR.vol && S.view === 'ar') AR.solde = v; else suite(v); }; AR.suite = suite; // le gain n'apparaît qu'une fois la flèche plantée
     Bus.sur('vue', v => { if (v === 'ar') return; AR.passe = true; AR.scene.ferme(); arSolde(); }); Bus.sur('leger', () => { if (S.view === 'ar') AR.scene.bascule(); });

@@ -113,7 +113,7 @@ void main() {
         const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) { gl.activeTexture(gl.TEXTURE1); gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4); gl.activeTexture(gl.TEXTURE3); }
       } catch (e) { console.warn('Just Mixed : images à la place du WebGL.', e); G = null; }
     }
-    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); perdu = true; montre(); });
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); perdu = true; montre(); }); cv.addEventListener('webglcontextrestored', () => { perdu = essai = false; cib = null; prepare(); montre(); go(); });
     function mesure() {
       const r = boite.getBoundingClientRect(); if (!r.width) return false; W = r.width; H = r.height; const e = Math.max(W / IW, H / IH, Math.min(W / (IW * .665), H / (IH * .77))), w = Math.min(1, W / (IW * e)), h = Math.min(1, H / (IH * e)); vue = { x: (1 - w) / 2, y: borne(.545 - h * .54, 0, 1 - h), w, h }; return true;
     }
@@ -162,7 +162,7 @@ void main() {
     return {
       E, PX, RP, ATTENTE, piste, go, projette, pret, deux, calme: () => Kit.calme(),
       ouvre() { vivant = true; mesure(); pret.then(() => { if (!Kit.calme()) prepare(); montre(); boite.classList.add('pret'); if (vivant) { mesure(); go(); } }).catch(() => boite.classList.add('secours')); },
-      ferme() { vivant = false; cancelAnimationFrame(raf); clearTimeout(dernier); raf = 0; avant = 0; const l = pistes; pistes = []; l.forEach(p => { p.f(1); p.ok(); }); },
+      ferme() { vivant = false; cancelAnimationFrame(raf); clearTimeout(dernier); raf = 0; avant = 0; const l = pistes; pistes = []; l.forEach(p => { p.f(1); p.ok(); }); if (cib && !perdu) cib.detruit(); cib = null; },
       bascule() { if (!Kit.calme() && im.fond) prepare(); montre(); go(); }, get vue() { return vue; }, _qual: () => qual
     };
   }
@@ -239,7 +239,7 @@ function jmPick(id) { // id = numéro du gobelet ; le serveur reçoit sa place (
   clearTimeout(GB.t); GB.t = setTimeout(() => { if (S.jmPhase === 'wait' && part === GB.part) { S.jmPhase = 'idle'; E.foyer = 0; jmSolde(); jmReprise(); jmPeint(); s.go(); } }, 5000); // coupure réseau : on ne reste jamais bloqué
 }
 socket.on('jm-result', async d => {
-  if (!GB.scene || S.jmPhase !== 'wait') return jmSolde(); S.jmPhase = 'reveal'; clearTimeout(GB.t); jmPeint();
+  const moi = Jeux.moi(); if (moi && moi.jm) moi.jm.active = false; if (!GB.scene || S.jmPhase !== 'wait') return jmSolde(); S.jmPhase = 'reveal'; clearTimeout(GB.t); jmPeint();
   const s = GB.scene, E = s.E, part = GB.part, ici = () => part === GB.part, { lerp, doux, mord } = GobScene, deux = s.deux(), attente = Math.max(0, (deux ? 220 : 900) - (performance.now() - GB.t0)); await s.piste(attente, () => {}); if (!ici()) return jmSolde();
   [0, 1, 2].filter(i => i !== d.empty).forEach((i, n) => { Object.assign(E.p[n], { x: s.PX[i], y: 0, z: s.RP, r: s.RP }); });
   const haut = (g, ms, z, dl = 0) => { const x0 = g.x, a0 = g.ax, b0 = g.ay; return s.piste(ms, k => { const e = k < .5 ? doux(k) : lerp(doux(k), mord(k), (k - .5) * 2); g.z = z * e; g.y = .62 * e * e; g.x = x0 + .20 * e * e; g.ax = lerp(a0, -.16, e); g.ay = lerp(b0, .13, e); }, dl); };
