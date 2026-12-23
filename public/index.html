@@ -33,6 +33,7 @@
     <link rel="stylesheet" href="/css/leger.css?v=1">
     <link rel="stylesheet" href="/css/roulette.css?v=1">
     <link rel="stylesheet" href="/css/plinko.css?v=1">
+    <link rel="stylesheet" href="/css/crash.css?v=1">
     <link rel="preload" href="/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
@@ -122,72 +123,21 @@
                 <button class="musicBtn cz-btn cz-btn--ghost cz-btn--icon" onclick="toggleMusic()" title="Musique on/off">🎵</button>
             </div>
 
-            <section class="cz-stage ja-frame ja-crash">
-                <div class="ja-head history-container">
-                    <span class="ja-name">Crash</span>
-                    <div class="history-bar" id="historyBar"></div>
-                    <button class="btn-history-more ja-histmore" onclick="openHistoryModal()" aria-label="Tout l'historique">•••</button>
-                </div>
-                <div class="game-canvas-container" id="stage">
-                    <svg id="moAlt" viewBox="0 0 500 1300" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="altG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#07051c"/><stop offset=".3" stop-color="#140d42"/><stop offset=".55" stop-color="#3a2280"/><stop offset=".76" stop-color="#8b3a86"/><stop offset=".9" stop-color="#ee7a5c"/><stop offset="1" stop-color="#ffd48c"/></linearGradient><radialGradient id="altS"><stop offset="0" stop-color="#fff2c2"/><stop offset="1" stop-color="#ffd07a" stop-opacity="0"/></radialGradient><linearGradient id="altP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb98a"/><stop offset="1" stop-color="#7a2f8a"/></linearGradient></defs><rect width="500" height="1300" fill="url(#altG)"/><g fill="#fff"><circle cx="13" cy="8" r="1.2" opacity="0.93"/><circle cx="488" cy="124" r="1.1" opacity="0.53"/><circle cx="165" cy="126" r="1.5" opacity="0.84"/><circle cx="210" cy="584" r="1.4" opacity="0.78"/><circle cx="39" cy="129" r="0.6" opacity="0.61"/><circle cx="69" cy="103" r="1.1" opacity="0.41"/><circle cx="293" cy="1" r="0.4" opacity="0.42"/><circle cx="401" cy="530" r="1.5" opacity="0.70"/><circle cx="224" cy="701" r="0.9" opacity="0.45"/><circle cx="30" cy="14" r="1.2" opacity="0.72"/><circle cx="496" cy="50" r="0.4" opacity="0.64"/><circle cx="127" cy="146" r="0.4" opacity="0.88"/><circle cx="149" cy="502" r="0.9" opacity="0.99"/><circle cx="244" cy="76" r="0.9" opacity="0.64"/><circle cx="112" cy="214" r="0.7" opacity="0.92"/><circle cx="425" cy="84" r="0.6" opacity="0.33"/><circle cx="129" cy="99" r="0.6" opacity="0.46"/><circle cx="445" cy="110" r="0.8" opacity="0.92"/><circle cx="161" cy="324" r="1.5" opacity="0.58"/><circle cx="461" cy="396" r="1.4" opacity="0.80"/><circle cx="20" cy="268" r="0.5" opacity="0.45"/><circle cx="447" cy="329" r="1.4" opacity="0.42"/><circle cx="151" cy="399" r="1.3" opacity="0.75"/><circle cx="417" cy="213" r="0.6" opacity="0.86"/><circle cx="410" cy="114" r="1.4" opacity="0.97"/><circle cx="38" cy="581" r="0.7" opacity="0.74"/><circle cx="97" cy="9" r="1.4" opacity="0.39"/><circle cx="495" cy="114" r="1.3" opacity="0.91"/><circle cx="352" cy="381" r="1.0" opacity="0.82"/><circle cx="474" cy="192" r="1.3" opacity="0.45"/><circle cx="80" cy="1" r="1.4" opacity="0.38"/><circle cx="414" cy="499" r="0.8" opacity="0.46"/><circle cx="27" cy="600" r="0.6" opacity="0.77"/><circle cx="169" cy="543" r="1.0" opacity="0.85"/><circle cx="468" cy="293" r="0.4" opacity="0.32"/><circle cx="304" cy="33" r="1.0" opacity="0.48"/><circle cx="396" cy="45" r="0.8" opacity="0.84"/><circle cx="267" cy="626" r="0.7" opacity="0.54"/><circle cx="38" cy="22" r="1.0" opacity="0.57"/><circle cx="403" cy="696" r="0.8" opacity="0.83"/><circle cx="438" cy="686" r="0.5" opacity="0.38"/><circle cx="317" cy="525" r="0.8" opacity="1.00"/><circle cx="212" cy="580" r="1.3" opacity="0.35"/><circle cx="451" cy="660" r="1.1" opacity="0.95"/><circle cx="245" cy="215" r="1.3" opacity="0.42"/><circle cx="447" cy="56" r="1.2" opacity="0.53"/><circle cx="440" cy="158" r="1.0" opacity="0.93"/><circle cx="363" cy="59" r="1.1" opacity="0.38"/><circle cx="56" cy="262" r="1.2" opacity="0.64"/><circle cx="38" cy="288" r="0.9" opacity="0.51"/><circle cx="117" cy="496" r="1.5" opacity="0.74"/><circle cx="346" cy="11" r="1.4" opacity="0.68"/><circle cx="465" cy="247" r="1.4" opacity="0.51"/><circle cx="444" cy="277" r="0.9" opacity="0.73"/><circle cx="200" cy="46" r="1.2" opacity="0.55"/><circle cx="338" cy="159" r="0.9" opacity="0.72"/><circle cx="345" cy="535" r="0.6" opacity="0.93"/><circle cx="190" cy="74" r="1.3" opacity="0.77"/><circle cx="452" cy="26" r="0.8" opacity="0.96"/><circle cx="91" cy="152" r="0.8" opacity="0.42"/><circle cx="452" cy="3" r="0.4" opacity="0.96"/><circle cx="424" cy="24" r="0.8" opacity="0.87"/><circle cx="50" cy="54" r="1.0" opacity="0.65"/><circle cx="293" cy="712" r="0.5" opacity="0.95"/><circle cx="59" cy="61" r="0.9" opacity="0.92"/><circle cx="113" cy="366" r="1.3" opacity="0.51"/><circle cx="475" cy="426" r="1.4" opacity="0.47"/><circle cx="250" cy="440" r="0.7" opacity="0.46"/><circle cx="167" cy="301" r="1.0" opacity="0.62"/><circle cx="411" cy="199" r="0.8" opacity="0.87"/><circle cx="145" cy="226" r="1.0" opacity="0.48"/><circle cx="459" cy="304" r="1.2" opacity="0.73"/><circle cx="186" cy="202" r="0.8" opacity="0.32"/><circle cx="261" cy="16" r="1.5" opacity="0.99"/><circle cx="471" cy="163" r="1.3" opacity="0.94"/><circle cx="386" cy="107" r="0.6" opacity="0.95"/><circle cx="456" cy="355" r="0.5" opacity="0.95"/><circle cx="35" cy="132" r="1.4" opacity="0.41"/><circle cx="404" cy="337" r="1.1" opacity="0.80"/><circle cx="275" cy="110" r="1.0" opacity="0.41"/><circle cx="49" cy="78" r="1.4" opacity="0.36"/><circle cx="138" cy="14" r="1.5" opacity="0.50"/><circle cx="455" cy="378" r="0.6" opacity="0.40"/><circle cx="212" cy="672" r="1.4" opacity="0.80"/><circle cx="286" cy="175" r="0.4" opacity="0.92"/><circle cx="79" cy="274" r="0.6" opacity="0.89"/><circle cx="247" cy="278" r="0.8" opacity="0.41"/><circle cx="455" cy="106" r="0.8" opacity="0.78"/><circle cx="441" cy="200" r="0.6" opacity="0.34"/><circle cx="14" cy="120" r="1.1" opacity="0.51"/><circle cx="404" cy="51" r="0.6" opacity="0.89"/><circle cx="421" cy="2" r="0.7" opacity="0.31"/><circle cx="466" cy="453" r="0.6" opacity="0.88"/><circle cx="374" cy="442" r="1.4" opacity="0.96"/><circle cx="194" cy="156" r="0.6" opacity="0.67"/><circle cx="96" cy="31" r="1.1" opacity="0.94"/><circle cx="156" cy="650" r="1.3" opacity="0.59"/><circle cx="377" cy="7" r="1.1" opacity="0.48"/><circle cx="439" cy="528" r="1.1" opacity="0.85"/><circle cx="244" cy="372" r="0.8" opacity="0.88"/><circle cx="456" cy="95" r="0.7" opacity="0.37"/><circle cx="499" cy="435" r="1.1" opacity="0.67"/><circle cx="489" cy="167" r="0.5" opacity="0.80"/><circle cx="255" cy="287" r="1.3" opacity="0.80"/><circle cx="19" cy="76" r="0.5" opacity="0.85"/><circle cx="465" cy="44" r="0.7" opacity="0.66"/><circle cx="455" cy="551" r="1.0" opacity="0.30"/><circle cx="432" cy="89" r="0.7" opacity="0.97"/><circle cx="455" cy="466" r="0.4" opacity="0.63"/><circle cx="74" cy="82" r="0.7" opacity="0.82"/><circle cx="176" cy="541" r="0.7" opacity="0.57"/><circle cx="309" cy="201" r="0.6" opacity="0.65"/><circle cx="32" cy="484" r="1.3" opacity="0.51"/><circle cx="353" cy="122" r="0.6" opacity="0.79"/><circle cx="164" cy="62" r="0.4" opacity="0.92"/><circle cx="477" cy="691" r="0.8" opacity="0.94"/><circle cx="486" cy="374" r="1.3" opacity="0.52"/><circle cx="317" cy="81" r="0.7" opacity="0.36"/><circle cx="206" cy="111" r="0.7" opacity="0.94"/><circle cx="67" cy="362" r="0.7" opacity="0.95"/><circle cx="400" cy="58" r="0.5" opacity="0.45"/><circle cx="477" cy="105" r="0.6" opacity="0.75"/><circle cx="391" cy="34" r="0.8" opacity="0.62"/><circle cx="104" cy="58" r="0.7" opacity="0.89"/><circle cx="58" cy="524" r="0.7" opacity="0.91"/><circle cx="297" cy="402" r="1.4" opacity="0.35"/><circle cx="433" cy="713" r="1.4" opacity="0.82"/><circle cx="387" cy="496" r="0.6" opacity="0.44"/><circle cx="17" cy="346" r="1.1" opacity="0.82"/><circle cx="394" cy="357" r="0.8" opacity="0.99"/><circle cx="87" cy="486" r="0.5" opacity="0.34"/><circle cx="82" cy="423" r="1.5" opacity="0.34"/><circle cx="462" cy="110" r="1.4" opacity="0.77"/><circle cx="252" cy="30" r="0.6" opacity="0.40"/><circle cx="245" cy="353" r="0.9" opacity="0.53"/><circle cx="220" cy="475" r="1.3" opacity="0.83"/><circle cx="19" cy="65" r="0.8" opacity="0.51"/><circle cx="186" cy="330" r="0.6" opacity="0.74"/><circle cx="176" cy="188" r="1.0" opacity="0.38"/><circle cx="114" cy="70" r="0.8" opacity="0.99"/><circle cx="108" cy="3" r="0.5" opacity="0.51"/><circle cx="353" cy="464" r="1.4" opacity="0.65"/><circle cx="21" cy="670" r="1.3" opacity="0.86"/><circle cx="83" cy="45" r="0.8" opacity="0.62"/><circle cx="182" cy="0" r="1.2" opacity="0.61"/><circle cx="380" cy="511" r="1.2" opacity="0.59"/><circle cx="58" cy="152" r="1.1" opacity="0.34"/><circle cx="40" cy="258" r="1.5" opacity="0.67"/><circle cx="92" cy="559" r="0.7" opacity="0.53"/><circle cx="10" cy="458" r="0.4" opacity="0.61"/><circle cx="409" cy="340" r="1.1" opacity="0.39"/><circle cx="309" cy="124" r="0.9" opacity="0.52"/><circle cx="324" cy="180" r="1.2" opacity="0.95"/><circle cx="428" cy="307" r="1.5" opacity="0.96"/><circle cx="132" cy="349" r="1.5" opacity="0.32"/><circle cx="77" cy="176" r="1.3" opacity="0.44"/><circle cx="241" cy="553" r="0.5" opacity="0.74"/><circle cx="100" cy="707" r="0.6" opacity="0.80"/><circle cx="305" cy="562" r="1.0" opacity="0.54"/><circle cx="480" cy="21" r="1.4" opacity="0.85"/><circle cx="309" cy="50" r="0.6" opacity="0.74"/><circle cx="151" cy="254" r="1.4" opacity="0.45"/><circle cx="241" cy="490" r="1.0" opacity="0.83"/><circle cx="31" cy="609" r="0.7" opacity="0.59"/><circle cx="1" cy="163" r="1.1" opacity="0.94"/><circle cx="184" cy="18" r="0.9" opacity="0.36"/><circle cx="217" cy="516" r="0.4" opacity="0.44"/><circle cx="346" cy="675" r="1.3" opacity="0.44"/><circle cx="470" cy="477" r="0.5" opacity="0.37"/><circle cx="454" cy="0" r="0.7" opacity="0.66"/></g><g transform="translate(395 105)"><circle r="46" fill="url(#altP)"/><path d="M-40 -22Q0 -6 44 -14M-46 2Q0 20 45 8M-36 28Q0 38 34 30" stroke="#fff" stroke-opacity=".22" stroke-width="5" fill="none"/><ellipse rx="82" ry="15" transform="rotate(-18)" fill="none" stroke="#ffe0b8" stroke-width="5" stroke-opacity=".8"/><path d="M-45 -9A46 46 0 0 1 45 -9L42 -18A46 46 0 0 0 -42 -14Z" fill="url(#altP)"/></g><g transform="translate(90 330)"><circle r="24" fill="#e9e6ff"/><circle cx="-7" cy="-5" r="5" fill="#c6c0ec"/><circle cx="8" cy="7" r="7" fill="#c6c0ec"/></g><g transform="translate(110 880) scale(1.2)" fill="#ffd9c0" opacity="0.28"><ellipse rx="80" ry="11"/><ellipse cx="-24" cy="-9" rx="33" ry="16"/><ellipse cx="18" cy="-13" rx="40" ry="21"/></g><g transform="translate(390 960) scale(1.5)" fill="#ffd9c0" opacity="0.34"><ellipse rx="80" ry="11"/><ellipse cx="-24" cy="-9" rx="33" ry="16"/><ellipse cx="18" cy="-13" rx="40" ry="21"/></g><g transform="translate(70 1060) scale(1.3)" fill="#ffd9c0" opacity="0.4"><ellipse rx="80" ry="11"/><ellipse cx="-24" cy="-9" rx="33" ry="16"/><ellipse cx="18" cy="-13" rx="40" ry="21"/></g><g transform="translate(300 1110) scale(1)" fill="#ffd9c0" opacity="0.45"><ellipse rx="80" ry="11"/><ellipse cx="-24" cy="-9" rx="33" ry="16"/><ellipse cx="18" cy="-13" rx="40" ry="21"/></g><circle cx="345" cy="1215" r="120" fill="url(#altS)"/><circle cx="345" cy="1222" r="26" fill="#fff6d8"/><g transform="translate(150 1165) scale(0.8)" fill="#ffd9c0" opacity="0.55"><ellipse rx="80" ry="11"/><ellipse cx="-24" cy="-9" rx="33" ry="16"/><ellipse cx="18" cy="-13" rx="40" ry="21"/></g><rect x="0" y="1246" width="22" height="56" fill="#2b1450"/><rect x="24" y="1228" width="16" height="74" fill="#2b1450"/><rect x="42" y="1240" width="26" height="62" fill="#2b1450"/><rect x="70" y="1214" width="12" height="88" fill="#2b1450"/><rect x="84" y="1234" width="24" height="68" fill="#2b1450"/><rect x="110" y="1244" width="30" height="58" fill="#2b1450"/><rect x="142" y="1222" width="14" height="80" fill="#2b1450"/><rect x="158" y="1236" width="22" height="66" fill="#2b1450"/><rect x="182" y="1248" width="34" height="54" fill="#2b1450"/><rect x="218" y="1226" width="18" height="76" fill="#2b1450"/><rect x="238" y="1238" width="26" height="64" fill="#2b1450"/><rect x="266" y="1208" width="12" height="94" fill="#2b1450"/><rect x="280" y="1232" width="28" height="70" fill="#2b1450"/><rect x="310" y="1244" width="22" height="58" fill="#2b1450"/><rect x="334" y="1218" width="16" height="84" fill="#2b1450"/><rect x="352" y="1236" width="30" height="66" fill="#2b1450"/><rect x="384" y="1246" width="20" height="56" fill="#2b1450"/><rect x="406" y="1224" width="14" height="78" fill="#2b1450"/><rect x="422" y="1240" width="28" height="62" fill="#2b1450"/><rect x="452" y="1216" width="16" height="86" fill="#2b1450"/><rect x="470" y="1242" width="30" height="60" fill="#2b1450"/><g fill="#ffd27a"><rect x="122" y="1245" width="2" height="2.6"/><rect x="54" y="1248" width="2" height="2.6"/><rect x="247" y="1240" width="2" height="2.6"/><rect x="48" y="1238" width="2" height="2.6"/><rect x="12" y="1248" width="2" height="2.6"/><rect x="283" y="1245" width="2" height="2.6"/><rect x="411" y="1237" width="2" height="2.6"/><rect x="115" y="1252" width="2" height="2.6"/><rect x="276" y="1247" width="2" height="2.6"/><rect x="143" y="1241" width="2" height="2.6"/><rect x="425" y="1239" width="2" height="2.6"/><rect x="136" y="1242" width="2" height="2.6"/><rect x="484" y="1236" width="2" height="2.6"/><rect x="426" y="1256" width="2" height="2.6"/><rect x="415" y="1244" width="2" height="2.6"/><rect x="411" y="1244" width="2" height="2.6"/><rect x="101" y="1241" width="2" height="2.6"/><rect x="160" y="1245" width="2" height="2.6"/><rect x="323" y="1247" width="2" height="2.6"/><rect x="46" y="1255" width="2" height="2.6"/><rect x="174" y="1257" width="2" height="2.6"/><rect x="200" y="1252" width="2" height="2.6"/><rect x="129" y="1241" width="2" height="2.6"/><rect x="128" y="1251" width="2" height="2.6"/><rect x="145" y="1238" width="2" height="2.6"/><rect x="485" y="1253" width="2" height="2.6"/><rect x="432" y="1245" width="2" height="2.6"/><rect x="5" y="1245" width="2" height="2.6"/><rect x="295" y="1258" width="2" height="2.6"/><rect x="453" y="1245" width="2" height="2.6"/><rect x="436" y="1252" width="2" height="2.6"/><rect x="101" y="1249" width="2" height="2.6"/><rect x="218" y="1255" width="2" height="2.6"/><rect x="149" y="1249" width="2" height="2.6"/><rect x="233" y="1241" width="2" height="2.6"/><rect x="121" y="1245" width="2" height="2.6"/><rect x="134" y="1237" width="2" height="2.6"/><rect x="43" y="1237" width="2" height="2.6"/><rect x="238" y="1256" width="2" height="2.6"/><rect x="145" y="1252" width="2" height="2.6"/><rect x="275" y="1256" width="2" height="2.6"/><rect x="243" y="1258" width="2" height="2.6"/><rect x="177" y="1240" width="2" height="2.6"/><rect x="346" y="1242" width="2" height="2.6"/><rect x="36" y="1249" width="2" height="2.6"/><rect x="469" y="1242" width="2" height="2.6"/><rect x="327" y="1256" width="2" height="2.6"/><rect x="227" y="1244" width="2" height="2.6"/><rect x="96" y="1247" width="2" height="2.6"/><rect x="225" y="1254" width="2" height="2.6"/><rect x="166" y="1256" width="2" height="2.6"/><rect x="287" y="1242" width="2" height="2.6"/><rect x="465" y="1246" width="2" height="2.6"/><rect x="53" y="1237" width="2" height="2.6"/><rect x="364" y="1243" width="2" height="2.6"/><rect x="144" y="1254" width="2" height="2.6"/><rect x="317" y="1243" width="2" height="2.6"/><rect x="64" y="1246" width="2" height="2.6"/><rect x="480" y="1241" width="2" height="2.6"/><rect x="150" y="1250" width="2" height="2.6"/></g></svg>
-                    <p id="gameStatusText" class="ja-crash-status">En attente de la prochaine manche...</p>
-                    <div id="multiplierBox" class="multiplier-display">1.00x</div>
-                    <div id="liveCashoutPreview" class="ja-live"></div>
-                    <svg class="game-svg" viewBox="0 0 500 260">
-                    <defs>
-                        <linearGradient id="gBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#dfe6f1"/><stop offset="1" stop-color="#7b8ba5"/></linearGradient>
-                        <linearGradient id="gWing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3cfe2"/><stop offset="1" stop-color="#4d5f78"/></linearGradient>
-                        <linearGradient id="gCanopy" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9e6ff"/><stop offset="1" stop-color="#2b6cb0"/></linearGradient>
-                        <linearGradient id="gCurve" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="500" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".15"/><stop offset=".7" stop-color="#fff2d0"/><stop offset="1" stop-color="#fff"/></linearGradient>
-                        <linearGradient id="gArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-                        <radialGradient id="gFlame"><stop offset="0" stop-color="#fffbc4"/><stop offset=".45" stop-color="#ff9d3c"/><stop offset="1" stop-color="#ff3c2f" stop-opacity="0"/></radialGradient>
-                        <radialGradient id="gBoom"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#ffd24d"/><stop offset=".7" stop-color="#ff4d2f"/><stop offset="1" stop-color="#ff4d2f" stop-opacity="0"/></radialGradient>
-                        <filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-                    </defs>
-                    <g id="clouds"></g>
-                    <g stroke="rgba(255,255,255,.05)"><path d="M0 60H500M0 120H500M0 180H500M0 240H500M100 0V260M200 0V260M300 0V260M400 0V260"/></g>
-                    <g id="axis" font-size="9" fill="rgba(255,255,255,.4)"></g>
-                    <path id="curveArea" fill="url(#gArea)"/>
-                    <path id="flightCurve" fill="none" stroke="url(#gCurve)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"/>
-                    <g id="trail"></g><g id="smoke"></g>
-                    <g id="planeGroup" transform="translate(24 236)">
-                        <g transform="scale(1.1)">
-                            <ellipse id="flame" cx="-48" cy="0" rx="4" ry="3.4" fill="url(#gFlame)"/>
-                            <path d="M-34 -4L-50 -28L-40 -28L-18 -6Z" fill="#b3122f"/>
-                            <path d="M-36 2L-52 12L-44 14L-22 5Z" fill="#8f0f27"/>
-                            <path d="M-2 -4L-18 -22L-8 -23L16 -6Z" fill="#a8b4c8"/>
-                            <path d="M-42 -3Q-38 -11 -14 -12L22 -11Q44 -9 52 0Q44 9 22 10L-14 10Q-38 9 -42 3Z" fill="url(#gBody)" stroke="#7d8da6" stroke-width=".6"/>
-                            <path d="M-40 1L48 1" stroke="#d6283f" stroke-width="3"/>
-                            <g fill="#4aa3df"><circle cx="-24" cy="-3" r="1.8"/><circle cx="-16" cy="-3" r="1.8"/><circle cx="-8" cy="-3" r="1.8"/><circle cx="0" cy="-3" r="1.8"/></g>
-                            <path d="M8 -11Q22 -23 35 -9L8 -9Z" fill="url(#gCanopy)" stroke="#5b7aa8" stroke-width=".7"/>
-                            <path d="M12 -12Q20 -19 28 -12" stroke="rgba(255,255,255,.75)" stroke-width="1.2" fill="none"/>
-                            <path d="M0 3L-24 30L-12 31L22 5Z" fill="url(#gWing)"/>
-                            <path d="M-24 30L-12 31L-14 33.5L-26 32.5Z" fill="#c81e3a"/>
-                            <rect x="-2" y="9" width="18" height="6" rx="3" fill="#5b6b82"/>
-                            <ellipse cx="53" cy="0" rx="4" ry="5.5" fill="#c81e3a"/>
-                            <ellipse id="prop" cx="56" cy="0" rx="2.2" ry="19" fill="rgba(215,228,246,.6)"/>
-                        </g>
-                    </g>
-                    <circle id="boom" cx="0" cy="0" r="30" fill="url(#gBoom)"/>
-                </svg>
-                </div>
+            <section class="cz-stage ck-scene" id="stage" data-phase="waiting" data-niveau="0" aria-label="Le vol en cours">
+                <div class="ck-fixe" id="ckFixe" aria-hidden="true"></div>
+                <div class="ck-voile" aria-hidden="true"></div>
+                <div class="ck-axe" id="ckAxe" aria-hidden="true"></div>
+                <div class="ck-sauts" id="ckSauts" aria-hidden="true"></div>
+                <div class="ck-histo"><div class="history-bar" id="historyBar"></div><button type="button" class="btn-history-more" onclick="openHistoryModal()" aria-label="Tous les vols de la partie"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button></div>
+                <div class="ck-centre"><p id="gameStatusText" class="ck-etat" role="status">Le prochain vol se prépare</p><div id="multiplierBox" class="multiplier-display"></div><div id="liveCashoutPreview" class="ck-gain" aria-live="polite"></div></div>
+                <div class="ck-jauge" aria-hidden="true"><i id="ckJauge"></i></div>
+                <div class="ck-nuit" id="ckNuit" aria-hidden="true"></div>
             </section>
-            <div class="provably-fair-box ja-hash" id="provablyFairBox" onclick="this.classList.toggle('open')" title="Toucher pour afficher le hash en entier">
-                🔒 <b>Hash SHA-256</b> <span id="currentHashDisplay">En attente...</span>
-            </div>
-
-            <div id="betPanels" class="bet-grid ja-bets"></div>
-
-            <div class="card rank-card ja-rank"><h4>🏆 Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
-            <div class="card ja-players">
-                <h4>👥 Mises en direct</h4>
-                <ul id="gamePlayersList"></ul>
-                <div class="stats-badge" id="myStatsBadge">
-                    <span>📊 <b>Mes Stats :</b> 0 parties</span>
-                    <span>Victoires : 0</span>
-                    <span>Profit : <span class="text-green">0 🪙</span></span>
-                </div>
-            </div>
+            <div class="cz-controls ck-regl"><div class="cz-panel" id="betPanels"></div></div>
+            <div class="cz-cta ck-cta" id="ckCta"></div>
+            <section class="card ck-bord"><h4>À bord <small id="ckABord"></small></h4><ul id="gamePlayersList"></ul><div class="ck-stats" id="myStatsBadge"></div></section>
+            <div class="card rank-card ja-rank"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
+            <details class="ja-fair ck-fair"><summary>Équité du vol</summary><div class="ck-preuve"><p>Empreinte du vol en cours, publiée avant les mises<code id="currentHashDisplay">En attente</code></p><div id="ckPreuve"></div><p>La graine est révélée à la fin de chaque vol. Son SHA-256 redonne l'empreinte : le résultat ne peut donc pas changer après les mises.</p></div></details>
         </div>
 
         <!-- 5. ÉCRAN ICEFIELD -->
@@ -523,7 +473,7 @@
             <details class="ja-fair"><summary>🔒 Équité prouvable (hash SHA-256)</summary><div id="hlProof" class="ja-proof"></div></details>
             <div class="card rank-card ja-rank"><h4>🏆 Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
         </div>
-        <div id="cf-screen" class="hidden cz-game ja-game">
+        <div id="cf-screen" class="hidden cz-game cf-jeu">
             <div class="cz-topbar">
                 <button class="cz-btn cz-btn--ghost cz-btn--icon cz-back" onclick="returnToHub()" aria-label="Retour aux jeux">‹</button>
                 <span class="cz-tb-timer">⏳ <span class="sessionTimerDisplay">--:--</span></span>
@@ -531,27 +481,22 @@
                 <button class="musicBtn cz-btn cz-btn--ghost cz-btn--icon" onclick="toggleMusic()" title="Musique on/off">🎵</button>
             </div>
 
-            <section class="cz-stage ja-frame cz-felt ja-cf">
-                <div class="ja-head"><span class="ja-name">Pile ou Face</span><div class="history-bar" id="cfHist"></div></div>
-                <div class="cf-stage"><div class="cf-coin" id="cfCoin"><div class="cf-face">€</div><div class="cf-face back">👑</div></div></div>
+            <section class="cz-stage cf-scene" id="cfScene">
+                <canvas id="cfCanvas" aria-hidden="true"></canvas>
+                <div class="cf-plat" id="cfPlat" aria-hidden="true"><i><img src="/img/cf/pile.webp" alt="" loading="lazy"><img src="/img/cf/face.webp" alt="" loading="lazy"></i></div>
+                <div class="cf-haut"><div class="cf-hist" id="cfHist" aria-label="Derniers lancers"></div><div class="cf-serie"><small>Série</small><b id="cfStreak">0</b></div></div>
+                <p id="cfStatus" class="cf-dit" role="status">Choisis ton côté</p>
             </section>
-            <p id="cfStatus" class="ja-status">50 / 50, gain ×1,97. Choisis ton côté et lance la pièce !</p>
-            <div class="ja-stats"><div class="cz-stat"><small>Multiplicateur</small><b>x1.97</b></div><div class="cz-stat"><small>Gain si gagné</small><b id="cfGain">0 🪙</b></div><div class="cz-stat"><small>Série</small><b id="cfStreak">0</b></div></div>
             <div class="cz-controls">
-            <div class="cz-panel ja-panel">
-                <div class="ja-bet" id="cfQuick">
-                    <div class="ja-amt-row">
-                        <label class="ja-amt"><small>Mise</small><span class="ja-amt-in"><input type="number" id="cfBet" value="50" min="1" inputmode="numeric"><i>🪙</i></span></label>
-                        <button type="button" class="cz-btn cz-btn--ghost" data-f=".5">÷2</button><button type="button" class="cz-btn cz-btn--ghost" data-f="2">×2</button><button type="button" class="cz-btn cz-btn--ghost" data-f="max">Max</button>
-                    </div>
-                    <div class="ja-chips"><button type="button" class="cz-chip cz-chip--10" data-a="10">10</button><button type="button" class="cz-chip cz-chip--50" data-a="50">50</button><button type="button" class="cz-chip cz-chip--100" data-a="100">100</button><button type="button" class="cz-chip cz-chip--500" data-a="500">500</button></div>
+                <div class="cf-cotes" role="group" aria-label="Ton côté">
+                    <button id="cfPile" type="button" aria-pressed="true"><img src="/img/cf/pile.webp" alt="" loading="lazy"><span>Pile</span></button>
+                    <button id="cfFace" type="button" aria-pressed="false"><img src="/img/cf/face.webp" alt="" loading="lazy"><span>Face</span></button>
                 </div>
+                <div class="cz-panel cf-mise"><div id="cfMise"></div></div>
             </div>
-            <div class="cz-seg ja-seg ja-side"><button id="cfPile" class="on" type="button">€ Pile</button><button id="cfFace" type="button">👑 Face</button></div>
-            </div>
-            <div class="cz-cta"><button id="cfFlipBtn" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block" onclick="cfFlip()">Lancer la pièce 🪙</button></div>
-            <details class="ja-fair"><summary>🔒 Équité prouvable (hash SHA-256)</summary><div id="cfProof" class="ja-proof"></div></details>
-            <div class="card rank-card ja-rank"><h4>🏆 Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
+            <div class="cz-cta"><button id="cfFlipBtn" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block" data-son="" onclick="cfFlip()"><span>Lancer la pièce</span><small>×1,97 · gain <b id="cfGain">98</b></small></button></div>
+            <details class="ja-fair"><summary>Équité</summary><div id="cfProof" class="ja-proof"></div></details>
+            <div class="card rank-card ja-rank"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
         </div>
         <div id="cr-screen" class="hidden cz-game jb-game">
             <div class="cz-topbar">
@@ -688,57 +633,20 @@
                 <span class="cz-tb-bal"><span class="playerBalance">1000</span> 🪙</span>
                 <button class="musicBtn cz-btn cz-btn--ghost cz-btn--icon" onclick="toggleMusic()" title="Musique on/off">🎵</button>
             </div>
-            <div class="cz-stage bj-felt cz-felt czc-bj-table">
-                <div class="bj-shoe" id="bjShoe" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
-                <div class="bj-zone czc-bj-dealer">
-                    <div class="czc-bj-zonehead"><span class="bj-label">Croupier</span><div class="bj-scorebox" id="bjDealerScore"></div></div>
-                    <div class="bj-cards" id="bjDealer"></div>
-                </div>
-                <div class="bj-banner"><b>Blackjack paye 3 contre 2</b><span>Le croupier tire à 16 et reste sur 17 · Égalité = mise rendue</span></div>
-                <div class="bj-zone czc-bj-player">
-                    <div class="bj-hands" id="bjPlayer"></div>
-                    <div class="bj-label czc-bj-you">Toi</div>
-                </div>
-                <div id="bjMsg" class="czc-bj-msg"></div>
-            </div>
-            <p id="bjStatus" class="czc-status">Blackjack classique : 52 cartes, mélangées à chaque main. Approche 21 sans le dépasser et bats le croupier.</p>
-            <div class="history-bar czc-hist" id="bjHist"></div>
-            <div class="cz-controls">
-                <div class="cz-panel czc-bet" id="bjBetBox">
-                    <div class="czc-bet-head"><label class="cz-label" for="bjBetAmount">Mise</label></div>
-                    <div class="czc-quick" id="bjQuick">
-                        <div class="czc-amt">
-                            <input type="number" id="bjBetAmount" value="50" min="1" inputmode="numeric">
-                            <button class="cz-btn cz-btn--ghost" data-f=".5">÷2</button><button class="cz-btn cz-btn--ghost" data-f="2">×2</button><button class="cz-btn cz-btn--ghost" data-f="max">Max</button>
-                        </div>
-                        <div class="czc-chips">
-                            <button class="cz-chip cz-chip--10" data-a="10">10</button><button class="cz-chip cz-chip--50" data-a="50">50</button><button class="cz-chip cz-chip--100" data-a="100">100</button><button class="cz-chip cz-chip--500" data-a="500">500</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="cz-cta bj-actions czc-bj-actions">
-                <button id="bjDealBtn" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block" onclick="bjDeal()">Distribuer 🂠</button>
-                <button id="bjHitBtn" class="hidden cz-btn cz-btn--green czc-act" onclick="bjHit()"><span class="czc-ico">➕</span>Tirer</button>
-                <button id="bjStandBtn" class="hidden cz-btn cz-btn--ruby czc-act" onclick="bjStand()"><span class="czc-ico">✋</span>Rester</button>
-                <button id="bjDoubleBtn" class="hidden cz-btn cz-btn--gold czc-act" onclick="bjDouble()"><span class="czc-ico">×2</span>Doubler</button>
-                <button id="bjSplitBtn" class="hidden cz-btn czc-act czc-act--blue" onclick="bjSplit()"><span class="czc-ico">✂️</span>Séparer</button>
-                <button id="bjInsBtn" class="hidden cz-btn cz-btn--green czc-act czc-act--wide" onclick="bjInsurance(true)">Assurance 🛡️</button>
-                <button id="bjNoInsBtn" class="hidden cz-btn cz-btn--ghost czc-act czc-act--wide" onclick="bjInsurance(false)">Non merci</button>
-            </div>
-            <details class="bj-rules czc-fold"><summary>📖 Règles du blackjack</summary><ul>
-                <li><b>But :</b> avoir un total plus proche de 21 que le croupier, sans dépasser 21 (sinon tu « sautes » et tu perds).</li>
-                <li><b>Cartes :</b> 2 à 10 = leur valeur, Valet/Dame/Roi = 10, <b>As = 11 ou 1</b> (le meilleur choix pour toi). « 7/17 » = main souple (l'As vaut 1 ou 11).</li>
-                <li><b>Blackjack :</b> As + carte de 10 sur les 2 premières cartes → payé <b>3 pour 2</b> (mise 100 → +150).</li>
-                <li><b>Croupier :</b> tire jusqu'à 16, <b>reste sur tous les 17</b> (même souple). Il regarde sa carte cachée s'il montre un As ou un 10 : en cas de blackjack, la main s'arrête.</li>
-                <li><b>Doubler :</b> sur tes 2 premières cartes, tu doubles ta mise et tu reçois <b>une seule</b> carte.</li>
-                <li><b>Séparer :</b> 2 cartes de même valeur (ex. 8+8, ou Roi+10) → 2 mains, 1 mise chacune. Tu peux re-séparer jusqu'à 4 mains et doubler après un split. Un As séparé ne reçoit qu'une carte et ne se re-sépare pas ; 21 après split = paiement 1:1 (pas un blackjack).</li>
-                <li><b>Assurance :</b> si le croupier montre un As, tu peux miser la moitié de ta mise : payée 2:1 s'il a blackjack.</li>
-                <li><b>Égalité :</b> mise rendue. Paiements : victoire 1:1, blackjack 3:2.</li></ul></details>
-            <details class="czc-fold">
-                <summary>🔒 Équité de la main (graine de mélange)</summary>
-                <div class="provably-fair-box"><b>Graine de mélange (révélée en fin de main) :</b> <span id="bjSeed" class="czc-hash">—</span></div>
-            </details>
+            <div class="cz-stage bj-scene"><div class="bj-table"></div><div class="tc-resultat" role="status"></div></div>
+            <div class="cz-controls"><div class="cz-panel bj-mise"></div></div>
+            <div class="cz-cta tc-barre"><div class="tc-info"><span class="bj-phrase" role="status">Choisis ta mise et lance la donne</span></div><div class="tc-rapide"></div><div class="tc-cmd"></div></div>
+            <div class="cz-panel tc-carte"><h4>Tes dernières mains</h4><div class="tc-histo" id="bjHist"><em>Aucune main jouée pour le moment</em></div></div>
+            <details class="tc-pli"><summary>Règles du blackjack</summary><ul>
+                <li><b>But :</b> t'approcher de 21 plus que le croupier, sans dépasser. Au-dessus de 21, c'est perdu tout de suite.</li>
+                <li><b>Cartes :</b> Valet, Dame et Roi valent 10. L'As vaut 1 ou 11, au mieux pour toi : « 7 / 17 » veut dire les deux.</li>
+                <li><b>Blackjack :</b> un As et une carte de 10 dès le départ, payé 3 pour 2 (100 misés rapportent 150).</li>
+                <li><b>Croupier :</b> il tire jusqu'à 16 et reste dès 17. S'il montre un As ou un 10, il regarde sa carte cachée : en cas de blackjack, la main s'arrête.</li>
+                <li><b>Doubler :</b> sur tes deux premières cartes, tu doubles ta mise et tu reçois une seule carte.</li>
+                <li><b>Séparer :</b> deux cartes de même valeur font deux mains, une mise chacune, quatre mains au plus. Un As séparé ne reçoit qu'une carte ; 21 après séparation est payé 1 pour 1.</li>
+                <li><b>Assurance :</b> si le croupier montre un As, la moitié de ta mise te protège, payée 2 pour 1 s'il a blackjack.</li>
+                <li><b>Égalité :</b> ta mise est rendue.</li></ul></details>
+            <details class="tc-pli"><summary>Équité de la main</summary><div class="tc-preuve"><p>Le paquet est mélangé avant la donne à partir d'une graine secrète. Son empreinte SHA-256 :</p><code id="bjHash">—</code><p>La graine, révélée à la fin de la main :</p><code id="bjSeed">—</code></div></details>
             <div class="card rank-card czc-rank"><h4>🏆 Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
         </div>
     </div>
@@ -750,8 +658,8 @@
     <div id="historyModal" class="modal-overlay hidden sh-modal">
         <div class="modal-content sh-modal-box">
             <div class="sh-modal-body">
-                <h3 class="sh-h">Historique des tours</h3>
-                <p class="sh-note">Touche un tour pour voir la preuve de son tirage.</p>
+                <h3 class="sh-h">Tous les vols</h3>
+                <p class="sh-note">Touche un vol pour voir sa preuve d'équité.</p>
                 <div class="full-history-grid" id="fullHistoryGrid"></div>
                 <div id="hmProof" class="sh-proof-box hidden"></div>
             </div>
@@ -823,10 +731,14 @@
     <script src="/js/table-cartes.js?v=1"></script>
     <script src="/js/catalogue.js?v=1"></script>
     <script src="/js/jeux.js?v=1"></script>
+    <script src="/js/piece3d.js?v=1"></script>
+    <script src="/js/duel-appel.js?v=1"></script>
     <script src="/shared-constants.js?v=1"></script>
     <script src="/js/roulette-roue.js?v=1"></script>
     <script src="/js/roulette-tapis.js?v=1"></script>
     <script src="/js/app.js?v=1"></script>
+    <script src="/js/skins-crash.js?v=1"></script>
+    <script src="/js/crash.js?v=1"></script>
     <script src="/js/jeux1.js?v=1"></script>
     <script src="/js/jeux2.js?v=1"></script>
     <script src="/js/jeux3.js?v=1"></script>
