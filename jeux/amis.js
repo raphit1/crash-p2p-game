@@ -91,7 +91,7 @@ module.exports = ctx => {
         return x;
     }
     function invite(de, vers) {
-        const r = salleDe(de); if (!r) return 'Ouvre d\'abord une room pour inviter quelqu\'un.';
+        const r = salleDe(de); if (!r) return 'Crée d\'abord une partie pour inviter quelqu\'un.';
         const nom = (carte(vers) || {}).n;
         if (!nom || !amis(de, vers)) return 'Ce joueur n\'est pas dans tes amis.';
         if (joueurDe(r, vers)) return nom + ' est déjà avec toi.';
@@ -202,7 +202,7 @@ module.exports = ctx => {
 
             sur('am-invite', (k, { nom, tous }) => {
                 if (!tous) { const err = invite(k, cle(nom)); bouge(); return err ? { err } : { ok: true, n: 1 }; }
-                const r = salleDe(k); if (!r) return { err: 'Ouvre d\'abord une room pour inviter tes amis.' };
+                const r = salleDe(k); if (!r) return { err: 'Crée d\'abord une partie pour inviter tes amis.' };
                 const qui = lire(k).a.filter(a => presents.has(a) && !joueurDe(r, a)); let n = 0;
                 qui.forEach(a => { if (!invite(k, a)) n++; }); bouge();
                 return n ? { ok: true, n } : { err: 'Aucun ami en ligne à inviter pour le moment.' };

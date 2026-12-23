@@ -36,7 +36,7 @@
     <div class="du-main" role="group" aria-label="Ton choix">${[0, 1, 2].map(i => `<button type="button" data-c="${i}" data-son=""><img src="/img/du/${IMG[i]}.webp" alt=""><span>${NOMS[i]}</span></button>`).join('')}</div>
   </div>
   <div class="cz-cta du-cta"><button type="button" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block du-go"></button><button type="button" class="cz-btn cz-btn--ghost cz-btn--xl du-non"></button></div>
-  <details class="ja-fair du-equite"><summary>Équité</summary><div class="ja-proof"></div></details>
+  <details class="ja-fair du-equite"><summary>Tirage vérifiable</summary><div class="ja-proof"></div></details>
   <div class="rank-card card"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>`;
 
   /* ---------- La scène 3D (ou les photos en mode léger) ---------- */
@@ -61,14 +61,14 @@
     [['jeu', O.jeu], ['cote', O.cote], ['format', O.format]].forEach(([k, v]) => qa(`[data-${k}]`).forEach(b => { const on = b.dataset[k] === String(v); if (b.classList.contains('on') !== on) b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }));
     q('.du-cote').hidden = O.jeu !== 'pf'; q('.du-titre p').textContent = O.jeu === 'pf' ? 'Un côté chacun, la pièce décide' : 'Choisis en secret, le choc fait le reste';
     const puce = (v, ic, n, s) => `<button type="button" data-vers="${esc(v)}" aria-pressed="${O.vers === v}">${ic}<span>${n}</span>${s ? `<small>${s}</small>` : ''}</button>`;
-    setH(q('.du-contre'), (autres.length ? puce('', `<i class="du-tous">${ico('amis', 24)}</i>`, 'Toute la room') : '') + autres.map(p => puce(p.name, avHTML(p.name, p.cos, 40), nm(p.name), p.connected === false ? 'absent' : p.x.du && p.x.du.q ? 'en duel' : '')).join('') + puce('#robot', avatar({ robot: 1 }, 40), 'Robot'));
+    setH(q('.du-contre'), (autres.length ? puce('', `<i class="du-tous">${ico('amis', 24)}</i>`, 'Toute la table') : '') + autres.map(p => puce(p.name, avHTML(p.name, p.cos, 40), nm(p.name), p.connected === false ? 'absent' : p.x.du && p.x.du.q ? 'en duel' : '')).join('') + puce('#robot', avatar({ robot: 1 }, 40), 'Robot'));
     const mien = L.defis.find(d => d.de === S.myName), visibles = L.defis.filter(d => d !== mien && (!d.vers || d.vers === S.myName)), cos = n => (room && room.players.find(p => p.name === n) || {}).cos;
     const texte = d => `${d.jeu === 'pf' ? `Pile ou face${d.cote ? ', tu aurais pile' : ', tu aurais face'}` : 'Pierre-feuille-ciseaux'}, ${DuelAppel.FORMAT[d.format]}`;
     setH(q('.du-liste'), visibles.map(d => `<div class="du-defi">${avHTML(d.de, cos(d.de), 46)}<p><b>${nm(d.de)} propose ${nf(d.mise)} ${ico('jeton')}</b>${texte(d)}</p><button type="button" class="cz-btn cz-btn--gold" data-accepte="${d.id}"${S.balance < d.mise ? ' disabled' : ''}>${S.balance < d.mise ? 'Trop cher' : 'Accepter'}</button></div>`).join('') +
       L.duels.filter(d => !d.noms.includes(S.myName)).map(d => `<div class="du-defi vu">${ico(d.jeu === 'pf' ? 'pile' : 'ciseaux', 26)}<p><b>${nm(d.noms[0])} ${d.score[0]} – ${d.score[1]} ${nm(d.noms[1])}</b>Duel en cours, ${nf(d.mise)} jetons</p><button type="button" class="cz-btn cz-btn--ghost" data-regarde="${d.id}">Regarder</button></div>`).join(''));
     const go = q('.du-go'), non = q('.du-non'), v = mise.valeur(); non.hidden = !mien; go.disabled = false; mise.actif(!mien); q('.du-reg').classList.toggle('attend', !!mien); go.dataset.a = 'defie';
     if (mien) { go.disabled = true; go.dataset.a = ''; go.innerHTML = `<span>${mien.vers ? `Défi envoyé à ${esc(mien.vers)}` : 'Défi lancé'}</span><small>${nf(mien.mise)} jetons bloqués, encore <b class="du-reste"></b></small>`; non.textContent = 'Annuler'; non.dataset.a = 'annule'; el._fin = performance.now() + mien.reste - (performance.now() - (L.t || 0)); }
-    else { const m = O.vers === '#robot' ? Math.floor(v * 1.97) : v * 2; go.innerHTML = `<span>${O.vers === '#robot' ? 'Affronter le robot' : O.vers ? `Défier ${esc(O.vers)}` : 'Défier la room'}</span><small>Le gagnant prend ${nf(m)}</small>`; }
+    else { const m = O.vers === '#robot' ? Math.floor(v * 1.97) : v * 2; go.innerHTML = `<span>${O.vers === '#robot' ? 'Affronter le robot' : O.vers ? `Défier ${esc(O.vers)}` : 'Défier la table'}</span><small>Le gagnant prend ${nf(m)}</small>`; }
   }
   const garde = () => { try { localStorage.setItem('duOptions', JSON.stringify({ jeu: O.jeu, format: O.format, cote: O.cote })); } catch (e) {} };
 

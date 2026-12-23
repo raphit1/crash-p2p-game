@@ -15,7 +15,7 @@ const CATALOGUE = [
   { id: 'ch', nom: 'Course de chevaux', titre: 'Course de chevaux', phrase: 'Choisis ton cheval, la course part toute seule', famille: 'direct', pret: true },
   { id: 'pd', nom: 'Plinko en direct', titre: 'Plinko en direct', phrase: 'Les billes de tout le monde sur le même plateau', famille: 'direct', pret: true },
   { id: 'bt', nom: 'Blackjack entre amis', titre: 'Blackjack entre amis', phrase: 'Tous assis face au même croupier', famille: 'table', pret: true },
-  { id: 'po', nom: 'Poker', titre: 'Poker', phrase: 'Texas Hold\'em entre joueurs de la room', famille: 'table', pret: true },
+  { id: 'po', nom: 'Poker', titre: 'Poker', phrase: 'Texas Hold\'em entre joueurs de la table', famille: 'table', pret: true },
   { id: 'du', nom: 'Duels', titre: 'Duels', phrase: 'Pierre-feuille-ciseaux ou pile ou face, à deux', famille: 'table', pret: true },
   { id: 'bj', nom: 'Blackjack', titre: 'Blackjack', phrase: 'Seul face au croupier', famille: 'table', ecran: 'bj-screen', pret: true },
   { id: 'rl', nom: 'Roulette', titre: 'Roulette', phrase: 'Tu lances la bille quand tu veux', famille: 'table', ecran: 'rl-screen', pret: true },

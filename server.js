@@ -605,7 +605,7 @@ io.on('connection', (socket) => {
         const k = A.key(name), old = room.players.find(p => p.account === k);
         if (!old) return;
         let nr = room.nextCode && rooms[room.nextCode];
-        if (nr && nr.status !== 'waiting') return socket.emit('error-message', 'La nouvelle partie a déjà commencé : crée une room ou rejoins-la avec son code.');
+        if (nr && nr.status !== 'waiting') return socket.emit('error-message', 'La nouvelle partie a déjà commencé : crée une autre partie ou rejoins-la avec son code.');
         if (accountRooms(k).some(r => r.status !== 'ended')) return resumeRoom(socket, name); // déjà dans une room en cours
         if (!nr) {
             const code = generateRoomCode();
@@ -700,9 +700,9 @@ io.on('connection', (socket) => {
         const name = socket.data.user;
 
         if (!name) return socket.emit('error-message', 'Connecte-toi d\'abord !');
-        if (!room) return socket.emit('error-message', "Cette room n'existe pas !");
+        if (!room) return socket.emit('error-message', "Cette partie n'existe pas. Vérifie le code.");
         if (room.players.some(p => p.account === A.key(name))) return resumeRoom(socket, name); // déjà dans cette room : on reprend
-        if (accountRooms(A.key(name)).some(r => r.status !== 'ended')) return socket.emit('error-message', 'Tu es déjà dans une autre room en cours.');
+        if (accountRooms(A.key(name)).some(r => r.status !== 'ended')) return socket.emit('error-message', 'Tu es déjà dans une autre partie en cours.');
         const myStake = parseStake(stake);
         if (myStake === null) return socket.emit('error-message', STAKE_ERR);
         if (room.status === 'ended') return socket.emit('error-message', 'La session est terminée !');
