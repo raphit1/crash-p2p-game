@@ -158,7 +158,7 @@ const DuArene = (() => {
       R.rend(v);
     }
     function boucle() {
-      if (!on) return; raf = requestAnimationFrame(boucle); if (document.hidden || !m) return; const now = performance.now(), dt = now - der, vif = E.mode === 'duel' && E.phase === 'revele'; if (!vif && dt < 30) return; der = now;
+      if (!on) return; raf = requestAnimationFrame(boucle); if (document.hidden || !m) return; const now = performance.now(), dt = now - der, vif = E.mode === 'duel' && E.phase === 'revele'; if (dt < (vif ? 9 : 30)) return; der = now;
       nb++; if (nb > 8 && dt < 400) { lent = lent * .92 + dt * .08; if (nb % 40 === 0 && lent > (vif ? 27 : 46) && R.finesse_ > .42) { R.finesse(R.finesse_ * .82); lent = vif ? 18 : 33; } } dessine(now);
     }
     return {

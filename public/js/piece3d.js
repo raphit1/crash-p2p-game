@@ -264,7 +264,7 @@ const Piece3D = (() => {
     }
     const repos = () => suite(place(0, 0, EP / 2), tourne(0, 0, 1, lac), face ? tourne(1, 0, 0, PI) : id());
     function boucle(t) {
-      if (!on) return; raf = requestAnimationFrame(boucle); if (document.hidden || !pret) return; const dt = Math.min(60, t - der); if (!lance && dt < 30) return; der = t;
+      if (!on) return; raf = requestAnimationFrame(boucle); if (document.hidden || !pret) return; const dt = Math.min(60, t - der); if (dt < (lance ? 9 : 30)) return; der = t;
       nb++; if (lance && nb > 4) { lent = lent * .9 + dt * .1; if (nb % 30 === 0 && lent > 27 && R.finesse_ > .45) { R.finesse(R.finesse_ * .8); lent = 18; } }
       if (lance) { // tant que le résultat n'est pas arrivé, la pièce flotte au sommet
         const i0 = tl, lim = lance.vol * .52; tl += dt / 1000 * (attendu === null && tl > lim * .55 ? Math.max(.02, 1 - (tl - lim * .55) / (lim * .45)) : 1);
