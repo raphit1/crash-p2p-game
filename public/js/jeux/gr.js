@@ -118,12 +118,12 @@
     if(zo>.003){
       float e=(n2(q*1.5)-.5)*.62+(n2(q*4.7)-.5)*.38,f=smoothstep(.36,.60,m+e*.8*(1.-abs(m*2.-1.)));
       // traces d'argent restées dans le papier, et ombre portée par l'épaisseur de la couche
-      float tr=(1.-f)*zo*(.05+.16*smoothstep(.42,.75,n2(q*.45)*n2(q*2.1+4.)*1.9));vec3 gris=uA*uA*.42;col=mix(col,gris,tr);
+      float tr=(1.-f)*zo*(.006+.055*smoothstep(.5,.85,n2(q*.45)*n2(q*1.6+4.)*1.9));vec3 gris=uA*uA*.42;col=mix(col,gris,tr);
       float so=max(M(u-px*vec2(1.1,1.7)),M(u-px*vec2(2.,3.)));col*=1.-.5*(1.-f)*zo*smoothstep(.35,.9,so);
       vec2 g=vec2(M(u+vec2(px.x,0.)*1.1)-M(u-vec2(px.x,0.)*1.1),M(u+vec2(0.,px.y)*1.1)-M(u-vec2(0.,px.y)*1.1));
-      vec2 c=floor(q*2.6);vec2 Na=uT+(vec2(h1(c),h1(c+17.))-.5)*.11+(vec2(n2(q*.16),n2(q*.16+7.))-.5)*.12-g*.42;vec2 ra=Na*2.+p;float ea=env(ra,.15);
+      vec2 c=floor(q*2.6);vec2 Na=uT+(vec2(h1(c),h1(c+17.))-.5)*.045+(vec2(n2(q*.07),n2(q*.07+7.))-.5)*.05-g*.42;vec2 ra=Na*2.+p;float ea=env(ra,.15);
       float ec=pow(h1(c+3.),22.)*smoothstep(.25,.0,abs(fract(h1(c+5.)+dot(ra,vec2(1.9,2.7)))-.5));
-      vec3 me=uA*uA*(.09+.80*ea+.55*gl)+uA*ec*(.9+1.6*gl);float k=enc*2.;me=mix(me*.34+.012,me,smoothstep(.25,1.,k))*mix(1.,1.18,clamp(k-1.,0.,1.));
+      vec3 me=uA*uA*(.13+1.08*ea+.55*gl)+uA*ec*(.9+1.6*gl);float k=enc*2.;me=mix(me*.20+.006,me,smoothstep(.45,1.,k))*mix(1.,1.18,clamp(k-1.,0.,1.));
       float bord=f*(1.-smoothstep(.55,.97,m));me=mix(me,vec3(.60,.59,.57)*(.5+.6*ea),bord*.55);col=mix(col,me,f);
     }
     col=col/(1.+.16*col)*1.12;o=vec4(pow(clamp(col,0.,1.),vec3(1./2.2)),1.);}`;
@@ -149,9 +149,9 @@
         masque(); gl.colorMask(true, true, true, true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(Z.p); gl.blendFunc(gl.ONE, gl.ONE);
         TK[t].zones.forEach(z => { gl.uniform4f(Z.u('z'), z.x, z.y, z.w, z.h); gl.uniform1f(Z.u('r'), z.r); rect(Z, z.x - 2, z.y - 2, z.x + z.w + 2, z.y + z.h + 2, 1); });
       },
-      trait(x0, y0, x1, y1, r, gr, force) {
-        masque(); gl.colorMask(true, false, false, false); gl.useProgram(T.p); gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_COLOR); gl.uniform4f(T.u('s'), x0, y0, x1, y1); gl.uniform3f(T.u('k'), r, gr, force); const m = r * 1.6;
-        rect(T, Math.min(x0, x1) - m, Math.min(y0, y1) - m, Math.max(x0, x1) + m, Math.max(y0, y1) + m, 1); gl.colorMask(true, true, true, true);
+      trait(x0, y0, x1, y1, r, gr, force, z) { // z : rester dans cette case
+        masque(); if (z) { gl.enable(gl.SCISSOR_TEST); gl.scissor(z.x * 2 - 4, z.y * 2 - 4, z.w * 2 + 8, z.h * 2 + 8); } gl.colorMask(true, false, false, false); gl.useProgram(T.p); gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_COLOR); gl.uniform4f(T.u('s'), x0, y0, x1, y1); gl.uniform3f(T.u('k'), r, gr, force); const m = r * 1.6;
+        rect(T, Math.min(x0, x1) - m, Math.min(y0, y1) - m, Math.max(x0, x1) + m, Math.max(y0, y1) + m, 1); gl.colorMask(true, true, true, true); gl.disable(gl.SCISSOR_TEST);
       },
       dessine(o) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); gl.disable(gl.BLEND); gl.useProgram(A.p);
@@ -169,7 +169,8 @@
         const c = TK[t].encre.map(v => v * 255), d = k.createLinearGradient(0, 90, W, 480); [.62, .92, .70, 1, .66, .88].forEach((v, i) => d.addColorStop(i / 5, `rgb(${c.map(x => x * v | 0)})`)); k.fillStyle = d; k.fillRect(0, 0, W, H);
         k.globalCompositeOperation = 'hard-light'; k.drawImage(plan, 0, plan.height / 2, plan.width, plan.height / 2, 0, 0, W, H); k.restore();
       },
-      trait(x0, y0, x1, y1, r) {
+      trait(x0, y0, x1, y1, r, gr, force, z) {
+        if (z) { k.clearRect(z.x - 1, z.y - 1, z.w + 2, z.h + 2); return; }
         k.globalCompositeOperation = 'destination-out'; k.lineCap = 'round'; k.strokeStyle = '#000'; const a = Math.atan2(y1 - y0, x1 - x0) + Math.PI / 2, n = Math.ceil(r / 1.6);
         for (let i = -n; i <= n; i++) { const v = i / n; if (Math.abs(v) > .7 && Math.random() < .5) continue; const d = v * r; k.lineWidth = 2.6 + Math.random(); k.beginPath(); k.moveTo(x0 + Math.cos(a) * d, y0 + Math.sin(a) * d); k.lineTo(x1 + Math.cos(a) * d + .1, y1 + Math.sin(a) * d); k.stroke(); }
       },
@@ -213,7 +214,7 @@
   }
   function finitZone(z) { // le reste de la case se décolle tout seul
     if (z.ok) return; z.ok = true; const g = J.gen, n = Math.ceil(z.h / 15), dur = calme() ? 0 : 150, t0 = performance.now(); let fait = 0;
-    const pas = t => { if (g !== J.gen) return; const vise = dur ? Math.min(n, Math.ceil((t - t0) / dur * n)) : n; while (fait < vise) { const y = z.y + (fait + .5) * z.h / n; for (let k = 0; k < 2; k++) sup.trait(z.x - 6, y, z.x + z.w + 6, y, 15, (z.i * 7 + fait) % 50 / 50, 1); fait++; } J.sale = true; if (fait < n) requestAnimationFrame(pas); else sup.trait(cx(z), cy(z), cx(z), cy(z), Math.hypot(z.w, z.h), .3, 1); };
+    const pas = t => { if (g !== J.gen) return; const vise = dur ? Math.min(n, Math.ceil((t - t0) / dur * n)) : n; while (fait < vise) { const y = z.y + (fait + .5) * z.h / n; for (let k = 0; k < 2; k++) sup.trait(z.x - 6, y, z.x + z.w + 6, y, 15, (z.i * 7 + fait) % 50 / 50, 1, sup.gl && z); fait++; } J.sale = true; if (fait < n) requestAnimationFrame(pas); else sup.trait(cx(z), cy(z), cx(z), cy(z), Math.hypot(z.w, z.h), .3, 1, z); };
     pas(t0 + 1); copeaux(cx(z), cy(z), 0, 0, 9, z); retiens(); revele(z);
   }
   // les cases déjà grattées survivent à une actualisation de la page
@@ -286,7 +287,7 @@
     if (t.t === 'ho') g.n.forEach((n, i) => { const k = g.g.indexOf(n); if (k < 0 || J.vus.has(i) || !ok(i + 2) || !ok(k)) return; J.vus.add(i); bravo(); entoure(J.zones[k]); entoure(J.zones[i + 2], 140); });
     if (t.t === 'co') { const n = {}; J.zones.forEach(c => { if (c.ok && c.i < 6) (n[g.c[c.i]] = n[g.c[c.i]] || []).push(c); }); const M = Object.values(n).find(x => x.length === 3); if (M && !J.vus.has('m')) { J.vus.add('m'); bravo(); M.forEach((c, k) => entoure(c, k * 90)); } if (M && ok(6) && !J.vus.has('k')) { J.vus.add('k'); entoure(J.zones[6], 260); } }
     if (t.t === 'ex') {
-      const l = g.lettres[z.i]; g.mots.forEach((mot, k) => { const [x, y] = PLACE_MOTS[k]; [...mot].forEach((c, i) => { if (c === l) fx(x + i * LB, y, LB, HB, 0, 'gr-lettre', l, i * 28); }); if (!J.vus.has(k) && [...mot].every(c => ok(g.lettres.indexOf(c)) && g.lettres.includes(c))) { J.vus.add(k); fx(x, y, mot.length * LB, HB, 3, 'gr-anneau', '', 260); son('gemme', { v: .5, demi: J.vus.size * 2 }); q('.gr-fx').querySelectorAll('.gr-lot').forEach(e => e.remove()); if (J.vus.size >= 2) fx(21 + (J.vus.size - 2) * 68.2, 392, 65, 48, 5, 'gr-anneau gr-lot', '', 200); } });
+      const l = g.lettres[z.i]; g.mots.forEach((mot, k) => { const [x, y] = PLACE_MOTS[k]; [...mot].forEach((c, i) => { if (c === l) fx(x + i * LB, y, LB, HB, 0, 'gr-lettre', l, i * 28); }); if (!J.vus.has(k) && [...mot].every(c => g.lettres.includes(c) && ok(g.lettres.indexOf(c)))) { J.vus.add(k); fx(x, y, mot.length * LB, HB, 3, 'gr-anneau', '', 260); son('gemme', { v: .5, demi: J.vus.size * 2 }); q('.gr-fx').querySelectorAll('.gr-lot').forEach(e => e.remove()); if (J.vus.size >= 2) fx(21 + (J.vus.size - 2) * 68.2, 392, 65, 48, 5, 'gr-anneau gr-lot', '', 200); } });
     }
     if (J.zones.every(c => c.ok)) finitTicket();
   }
@@ -294,9 +295,10 @@
   /* ---------- 4. La partie ---------- */
   const mise = () => m.valeur(), choix = () => ORDRE[J.choix], prix = () => mise() * J.nb;
   const envoie = (ev, o) => Jeux.envoie('gr-' + ev, o || {});
-  function phase(p) { J.phase = p; el.dataset.phase = p; if (p === 'gratte') { demarre(); if (el.getBoundingClientRect().top < -40) scrollTo({ top: 0, behavior: 'smooth' }); } else { arrete(); coupeSon(); J.copeaux = []; q('.gr-piece').classList.remove('la'); } bouton(); }
+  function phase(p) { J.phase = p; el.dataset.phase = p; if (p === 'gratte') { demarre(); if (scrollY > 4) scrollTo(0, 0); } else { arrete(); coupeSon(); J.copeaux = []; q('.gr-piece').classList.remove('la'); } bouton(); }
   function bouton() {
     const b = q('.gr-b1'), s = q('.gr-b2'), n = J.nb, met = (e, h, off) => { if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; } e.disabled = !!off; };
+    s.dataset.garde = 'non'; b.dataset.garde = J.phase === 'gratte' && J.fini && J.k >= J.lot.length - 1 ? 'oui' : 'non'; // seul le rachat est protégé des appuis trop rapides (garde-tap.js)
     if (J.phase === 'etal') { const p = prix(), trop = p > S.balance || !mise(); met(b, `<span>${n > 1 ? `Acheter ${n} tickets` : 'Acheter ce ticket'}</span><small>${mise() ? Kit.montant(p) : 'Choisis un prix'}</small>`, trop || J.occupe); s.classList.add('hidden'); return; }
     const reste = J.lot ? J.lot.length - J.k - 1 : 0; s.classList.remove('hidden');
     if (!J.fini) { met(b, '<span>Tout gratter</span>', J.occupe); if (reste > 0) met(s, `<span>Ouvrir les ${reste + 1}</span>`, J.occupe); else s.classList.add('hidden'); }
@@ -340,8 +342,8 @@
     const g = ++J.gen, t = J.lot[k]; J.k = k; J.tk = t; J.fini = false; J.bravo = false; J.muet = false; J.nRev = 0; J.vus = new Set(); J.occupe = true; J.doigt = null; J.copeaux = []; J.graineTrait = Math.random();
     bouton(); pastilles(); lots(); el.style.setProperty('--fond', TK[t.t].fond); document.documentElement.dataset.ticket = t.t; q('.gr-fx').innerHTML = ''; q('.gr-astuce').classList.add('parti'); dit('');
     let im; try { im = await matiere(t.t); } catch (e) { if (g !== J.gen) return; czToast('Une image n\'a pas pu se charger, réessaie.'); J.occupe = false; return retourEtal(); } if (g !== J.gen) return;
-    mesure(); prepareZones(); sup.pose(t.t, imprime(t, im), im['plan-' + t.t]); q('.gr-serie').textContent = 'N° ' + String(t.serie).replace(/(\d{3})$/, ' $1') + '-' + String(t.i + 1).padStart(2, '0');
-    let avantRef = ''; try { avantRef = localStorage.getItem(cleTk()) || ''; } catch (e) {} J.muet = true; J.zones.forEach((z, i) => { if (avantRef[i] === '1') { z.ok = true; sup.trait(cx(z), cy(z), cx(z), cy(z), Math.hypot(z.w, z.h), .3, 1); } });
+    mesure(); prepareZones(); sup.pose(t.t, imprime(t, im), im['plan-' + t.t]); q('.gr-serie').className = 'gr-serie s-' + t.t; q('.gr-serie').textContent = 'N° ' + String(t.serie).replace(/(\d{3})$/, ' $1') + '-' + String(t.i + 1).padStart(2, '0');
+    let avantRef = ''; try { avantRef = localStorage.getItem(cleTk()) || ''; } catch (e) {} J.muet = true; J.zones.forEach((z, i) => { if (avantRef[i] === '1') { z.ok = true; sup.trait(cx(z), cy(z), cx(z), cy(z), Math.hypot(z.w, z.h), .3, 1, z); } });
     J.tx = 0; J.ty = .05; sup.dessine({ tx: J.tx, ty: J.ty, lx: 0, ly: 0, lf: 0 }); J.sale = true; await sortie(J.vite || reprise);
     if (g !== J.gen) return; J.rect = J.origine = J.boite = null; J.occupe = false; const vues = J.zones.filter(z => z.ok); if (vues.length) vues.forEach(z => { if (!J.fini) revele(z); }); J.muet = false; bouton();
     if (!J.fini && !J.vite) { q('.gr-astuce').classList.toggle('parti', vues.length > 0 || J.dejaGratte); dit(`<small>${TK[t.t].phrase}</small>`); }
