@@ -106,7 +106,7 @@ html[data-monde="gr"] #ciel > svg { display: none; }
 .gr-hist { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 2px 14px; } .gr-hist p { margin: 0; font: 500 13.5px/1.4 var(--cz-font); color: rgb(var(--ac1) / .62); }
 .gr-hist span { flex: none; display: grid; justify-items: center; gap: 5px; width: 46px; font: 600 12.5px/1 var(--cz-font); color: rgb(var(--ac1) / .55); font-variant-numeric: tabular-nums; } .gr-hist img { width: 40px; aspect-ratio: 5 / 7; border-radius: 3px; opacity: .55; } .gr-hist .g { color: #ffdf9a; } .gr-hist .g img { opacity: 1; box-shadow: 0 0 0 1.5px rgb(255 214 140 / .8); }
 .gr-equite { padding: 0 2px 6px; } .gr-equite p { margin: 0 0 10px; font: 500 13px/1.5 var(--cz-font); color: rgb(var(--ac1) / .74); } .gr-equite dl { margin: 0 0 10px; } .gr-equite dt { font: 600 12.5px/1.3 var(--cz-font); color: #fff; margin-top: 8px; } .gr-equite dd { margin: 2px 0 0; font: 500 12px/1.4 ui-monospace, monospace; overflow-wrap: anywhere; color: rgb(var(--ac1) / .8); }
-#gr-screen .ja-fair { margin: 0; border-radius: 18px; border: 1px solid var(--cz-line); background: rgb(0 0 0 / .24); padding: 0 14px; } #gr-screen .ja-fair summary { display: flex; align-items: center; gap: 8px; min-height: 48px; font: 600 14.5px/1 var(--cz-font); color: #fff; cursor: pointer; list-style: none; } #gr-screen .ja-fair summary::-webkit-details-marker { display: none; }
+
 
 @media (max-width: 380px) { .gr-nom { font-size: 22px; } .gr-infos { font-size: 12.5px; gap: 4px 11px; } }
 @media (max-width: 999px) and (max-height: 720px) { .gr-table { height: calc(100dvh - 196px); min-height: 400px; } }

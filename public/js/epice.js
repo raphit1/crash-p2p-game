@@ -31,7 +31,7 @@
       <h3>Durée</h3><div class="sp-seg sp-duree" id="spDuree" role="group" aria-label="Durée de la partie"></div>
       <h3>Mise d'entrée</h3><label class="sp-mise"><input type="number" id="spMise" min="0.1" step="0.1" inputmode="decimal" aria-label="Mise d'entrée en euros"><i aria-hidden="true">€</i></label>
       <div class="sp-btns"><button class="hot" id="speCreer">Créer la partie</button></div>
-      <h3>Rejoindre une partie</h3><div class="sp-rejoindre"><input type="text" id="spCode" placeholder="CODE" aria-label="Code de la room" maxlength="10" autocapitalize="characters" autocomplete="off" spellcheck="false"><button id="speJoin">Rejoindre</button></div>
+      <h3>Rejoindre une partie</h3><div class="sp-rejoindre"><input type="text" id="spCode" placeholder="CODE" aria-label="Code de la partie" maxlength="10" autocapitalize="characters" autocomplete="off" spellcheck="false"><button id="speJoin">Rejoindre</button></div>
     </div></div>
     <div class="sp-ov" id="spConsent"><div class="sp-box">
       <h2 id="spcT">🔥 Mode Épicé</h2>
@@ -91,7 +91,7 @@
   const RULES = 'Réservé aux <b>adultes</b>, entre personnes <b>toutes d\'accord</b>. On peut <b>barrer</b> un défi à tout moment, sans se justifier : il ne retombera plus. On s\'arrête dès que quelqu\'un n\'est plus à l\'aise.';
   socket.on('joined-success', room => {
     if (!room || !room.spicy) return;
-    consent(`Cette room est Épicée`, `${LV[room.spicy].e} <b>${LV[room.spicy].n}</b><br>${LV[room.spicy].d}<br><br>À la fin, le perdant tire une roue et doit un défi au gagnant.<br><br>${RULES}`, null, () => leaveRoom());
+    consent(`Cette partie est Épicée`, `${LV[room.spicy].e} <b>${LV[room.spicy].n}</b><br>${LV[room.spicy].d}<br><br>À la fin, le perdant tire une roue et doit un défi au gagnant.<br><br>${RULES}`, null, () => leaveRoom());
   });
 
   // ---------- roue ----------

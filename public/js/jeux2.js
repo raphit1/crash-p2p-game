@@ -34,7 +34,7 @@ function cfInit() {
   if (CF.piece) CF.piece.go(); $('cfScene').classList.toggle('vif', !!(CF.piece && CF.piece.pret));
 }
 function cfFlip() {
-  if (CF.vol) return; const a = CF.mise.valeur(); if (!a) return czToast('Entre une mise valide.'); if (a > S.balance) return czToast('Solde insuffisant.');
+  if (CF.vol) return; const a = CF.mise.valeur(); if (!a) return czToast('Entre une mise valide.'); if (a > S.balance) return czToast('Pas assez de jetons.');
   CF.vol = true; CF.res = null; CF.solde = null; $('cfFlipBtn').disabled = true; $('cfStatus').className = 'cf-dit'; $('cfStatus').textContent = ''; Sons.joue('piece_lancee', { vitesse: .92 });
   if (CF.piece && CF.piece.pret && !document.documentElement.classList.contains('leger')) CF.piece.lance(); else { CF.plat = true; $('cfScene').classList.remove('vif'); }
   socket.emit('cf-flip', { roomCode: S.code, amount: a, side: S.cfSide }); clearTimeout(CF.t); CF.t = setTimeout(() => { if (!CF.res) { if (CF.piece) CF.piece.resultat(0); cfAtterrit(true); } }, 6000); // coupure réseau : on ne reste jamais bloqué

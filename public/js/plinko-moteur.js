@@ -81,9 +81,9 @@ const Plinko = (() => {
      2. TEXTES ET COULEURS
      ===================================================================== */
   const virg = s => String(s).replace('.', ',');
-  const texte = (m, court) => { // 0,27 · 4,4 · 33 · 1 024 · 16k (court = gravé sur la case)
+  const texte = (m, court) => { // 0,27 · 4,4 · 33 · 1 024 · 16k (court = gravé sur la case ; 0,96 reste 0,96 : écrire « 1 » ferait croire que la mise est rendue)
     if (m >= 10000) return Math.round(m / 1000) + 'k'; if (court && m >= 1000) return virg((m / 1000).toFixed(1).replace('.0', '')) + 'k'; if (m >= 1000) return Math.round(m).toLocaleString('fr-FR');
-    if (m >= 100 || court && m >= 9.95) return String(Math.round(m)); if (m >= 10) return virg(m.toFixed(1).replace('.0', '')); return virg(court ? (m >= .995 || m >= .1 ? m.toFixed(1).replace('.0', '') : m.toFixed(2)) : m.toFixed(2).replace(/\.?0+$/, ''));
+    if (m >= 100 || court && m >= 9.95) return String(Math.round(m)); if (m >= 10) return virg(m.toFixed(1).replace('.0', '')); return virg(court ? (m >= .1 && !(m >= .95 && m < .995) ? m.toFixed(1).replace('.0', '') : m.toFixed(2)) : m.toFixed(2).replace(/\.?0+$/, ''));
   };
   const chaleur = m => clamp((Math.log10(Math.max(m, .1)) + .55) / 2.75, 0, 1);
   const CHAUD = [[0, 150, 192, 238], [.2, 206, 220, 236], [.34, 255, 226, 176], [.55, 255, 172, 84], [.8, 255, 104, 34], [1, 255, 74, 22]]; // de l'acier froid à la braise

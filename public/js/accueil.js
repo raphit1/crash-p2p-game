@@ -20,6 +20,7 @@
   /* ---------- 2. connexion ---------- */
   const carte = $('loginCard'), oeil = $('acOeil');
   const mode = m => { carte.dataset.mode = m; const c = m === 'register'; $('acTitre').textContent = c ? 'Prends ta place' : 'Entre au salon'; $('acEntrer').textContent = c ? 'Créer mon compte' : 'Entrer'; $('acQuestion').textContent = c ? 'Déjà un compte ?' : 'Première visite ?'; $('acMode').textContent = c ? 'Se connecter' : 'Créer un compte'; $('authPass').autocomplete = c ? 'new-password' : 'current-password'; $('authPass').placeholder = c ? '6 caractères minimum' : ''; };
+  window.modeConnexion = mode;
   $('acMode').onclick = () => { mode(carte.dataset.mode === 'login' ? 'register' : 'login'); $('authUser').focus(); };
   const oeille = v => { $('authPass').type = v ? 'text' : 'password'; oeil.innerHTML = Kit.icone(v ? 'oeil-barre' : 'oeil', 22); oeil.setAttribute('aria-pressed', v); };
   oeil.onclick = () => oeille($('authPass').type === 'password'); oeille(false);

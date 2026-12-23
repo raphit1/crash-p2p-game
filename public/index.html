@@ -157,7 +157,7 @@
             <div class="cz-cta ck-cta" id="ckCta"></div>
             <section class="card ck-bord"><h4>À bord <small id="ckABord"></small></h4><ul id="gamePlayersList"></ul><div class="ck-stats" id="myStatsBadge"></div></section>
             <div class="card rank-card ja-rank"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
-            <details class="ja-fair ck-fair"><summary>Équité du vol</summary><div class="ck-preuve"><p>Empreinte du vol en cours, publiée avant les mises<code id="currentHashDisplay">En attente</code></p><div id="ckPreuve"></div><p>La graine est révélée à la fin de chaque vol. Son SHA-256 redonne l'empreinte : le résultat ne peut donc pas changer après les mises.</p></div></details>
+            <details class="ja-fair ck-fair"><summary>Tirage vérifiable</summary><div class="ck-preuve"><p>Empreinte du vol en cours, publiée avant les mises<code id="currentHashDisplay">En attente</code></p><div id="ckPreuve"></div><p>La graine est révélée à la fin de chaque vol. Son SHA-256 redonne l'empreinte : le résultat ne peut donc pas changer après les mises.</p></div></details>
         </div>
 
         <!-- 5. ÉCRAN ICEFIELD -->
@@ -228,7 +228,7 @@
                 <div class="pl-boite" id="pkBoite"></div>
             </div>
             <div class="cz-controls">
-                <details class="pl-equite"><summary>🔒 Tirage vérifiable</summary><div>Empreinte de ton prochain lancer : <code id="pkEmpreinte">…</code><p id="pkProof">La graine sera révélée quand ta dernière bille sera arrivée.</p></div></details>
+                <details class="pl-equite"><summary>Tirage vérifiable</summary><div>Empreinte de ton prochain lancer : <code id="pkEmpreinte">…</code><p id="pkProof">La graine sera révélée quand ta dernière bille sera arrivée.</p></div></details>
                 <div class="card rank-card ja-rank"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
             </div>
             <div class="cz-cta" id="pkCmd"></div>
@@ -396,7 +396,7 @@
             </div>
             <div class="history-bar ph-hist" id="phHist"></div>
             <details class="ja-fair ph-regles"><summary>Gains et règles</summary><div id="phRegles"></div></details>
-            <details class="ja-fair"><summary>🔒 Équité prouvable (hash SHA-256)</summary><div id="phProof" class="ja-proof"></div></details>
+            <details class="ja-fair"><summary>Tirage vérifiable</summary><div id="phProof" class="ja-proof"></div></details>
             <div class="card rank-card ja-rank"><h4>🏆 Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
             <div class="ph-fond hidden" id="phFond" onclick="if(event.target===this)phAchatFermer()"><div class="ph-achat" id="phAchatBox" role="dialog" aria-label="Acheter la Fusion"></div></div>
         </div>
@@ -418,7 +418,7 @@
             <div class="cz-controls"><div class="cz-panel" id="hlMise"></div></div>
             <div class="cz-cta tc-barre hl-barre"><div class="tc-rapide" id="hlRapide"></div><div class="hl-cmd" id="hlCmd"></div></div>
             <details class="tc-pli"><summary>Les règles en trois lignes</summary><ul><li><b>Devine :</b> la prochaine carte sera-t-elle plus haute ou plus basse ? L'As est la plus petite, le Roi la plus grande.</li><li><b>Même valeur :</b> c'est perdu. Le pourcentage affiché en tient compte.</li><li><b>Encaisse quand tu veux :</b> chaque bonne réponse multiplie ta mise, une erreur te fait tout perdre. Retour moyen : 98,5 %, quel que soit le moment où tu t'arrêtes.</li></ul></details>
-            <details class="tc-pli"><summary>Équité du tirage</summary><div class="tc-preuve" id="hlProof"><p>L'empreinte du tirage s'affiche ici dès que tu distribues.</p></div></details>
+            <details class="tc-pli"><summary>Tirage vérifiable</summary><div class="tc-preuve" id="hlProof"><p>L'empreinte du tirage s'affiche ici dès que tu distribues.</p></div></details>
             <div class="card rank-card ja-rank"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
         </div>
         <div id="cf-screen" class="hidden cz-game cf-jeu">
@@ -443,7 +443,7 @@
                 <div class="cz-panel cf-mise"><div id="cfMise"></div></div>
             </div>
             <div class="cz-cta"><button id="cfFlipBtn" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block" data-son="" onclick="cfFlip()"><span>Lancer la pièce</span><small>×1,97 · gain <b id="cfGain">98</b></small></button></div>
-            <details class="ja-fair"><summary>Équité</summary><div id="cfProof" class="ja-proof"></div></details>
+            <details class="ja-fair"><summary>Tirage vérifiable</summary><div id="cfProof" class="ja-proof"></div></details>
             <div class="card rank-card ja-rank"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
         </div>
         <!-- 7. ÉCRAN CHICKEN ROAD -->
@@ -474,7 +474,7 @@
                 <button id="crGoBtn" data-garde="non" data-son="" class="cz-btn cz-btn--gold cz-btn--xl hidden" onclick="crGo()"></button>
             </div>
             <div class="card rank-card"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
-            <details class="ja-fair rt-fair"><summary>Équité de la partie</summary><div class="rt-preuve"><p>Empreinte de la partie, publiée avant ton premier pas<code id="crHash">Lance une traversée pour la voir</code></p><p id="crProof"></p></div></details>
+            <details class="ja-fair rt-fair"><summary>Tirage vérifiable</summary><div class="rt-preuve"><p>Empreinte de la partie, publiée avant ton premier pas<code id="crHash">Lance une traversée pour la voir</code></p><p id="crProof"></p></div></details>
         </div>
 
         <!-- 8. ÉCRAN ARROWS X -->
@@ -555,7 +555,7 @@
                 <li><b>Séparer :</b> deux cartes de même valeur font deux mains, une mise chacune, quatre mains au plus. Un As séparé ne reçoit qu'une carte ; 21 après séparation est payé 1 pour 1.</li>
                 <li><b>Assurance :</b> si le croupier montre un As, la moitié de ta mise te protège, payée 2 pour 1 s'il a blackjack.</li>
                 <li><b>Égalité :</b> ta mise est rendue.</li></ul></details>
-            <details class="tc-pli"><summary>Équité de la main</summary><div class="tc-preuve"><p>Le paquet est mélangé avant la donne à partir d'une graine secrète. Son empreinte SHA-256 :</p><code id="bjHash">—</code><p>La graine, révélée à la fin de la main :</p><code id="bjSeed">—</code><p>Empreinte de la prochaine main, déjà fixée avant ta mise :</p><code id="bjSuite">—</code></div></details>
+            <details class="tc-pli"><summary>Tirage vérifiable</summary><div class="tc-preuve"><p>Le paquet est mélangé avant la donne à partir d'une graine secrète. Son empreinte SHA-256 :</p><code id="bjHash">—</code><p>La graine, révélée à la fin de la main :</p><code id="bjSeed">—</code><p>Empreinte de la prochaine main, déjà fixée avant ta mise :</p><code id="bjSuite">—</code></div></details>
             <div class="card rank-card czc-rank"><h4>🏆 Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
         </div>
     </div>
@@ -669,6 +669,7 @@
     <script src="/js/qr.js?v=1"></script>
     <script src="/js/amis.js?v=1"></script>
     <script src="/js/reactions.js?v=1"></script>
+    <script src="/js/retour.js?v=1"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 let _ip = null; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); _ip = e; const b = document.getElementById('installApp'); if (b) b.classList.remove('hidden'); });

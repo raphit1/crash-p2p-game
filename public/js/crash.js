@@ -34,7 +34,7 @@ const Crash = (() => {
     if (ph === 'playing' && s.bet > 0 && !s.cashed) return socket.emit('cash-out', { roomCode: S.code, slot: i });
     if (ph === 'betting' ? s.bet > 0 : s.next > 0) { if (ph === 'crashed' && !(s.next > 0)) return; Sons.joue('jetons_ramasse', { v: .6 }); return socket.emit('cancel-next-bet', { roomCode: S.code, slot: i }); }
     const amount = mises[i].valeur(); if (!amount) return czToast('Entre un montant valide.');
-    if (amount > S.balance) return czToast('Tu n\'as pas assez de jetons.');
+    if (amount > S.balance) return czToast('Pas assez de jetons.');
     Sons.joue(amount >= 500 ? 'jetons_pile' : 'jeton_pose');
     socket.emit('place-bet', { roomCode: S.code, slot: i, amount, autoCashOut: cote(i) || '' });
   }

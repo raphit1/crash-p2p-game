@@ -72,7 +72,7 @@
       </div>
       <div class="cz-controls">
         <div class="cz-panel pl-panneau"><h4>La manche <small class="pd-nb"></small></h4><ul class="pd-table"></ul><p class="pd-regle">Une manche dure 60 secondes. Celui qui a gagné le plus de jetons à la fin est couronné. Seules les billes arrivées à temps comptent.</p></div>
-        <details class="pl-equite"><summary>${Kit.icone('cadenas', 20)} Tirage vérifiable</summary><div>Empreinte de ton prochain lancer : <code class="pd-hash"></code><p class="pd-preuve">La graine sera révélée quand ta dernière bille sera arrivée.</p></div></details>
+        <details class="pl-equite"><summary>Tirage vérifiable</summary><div>Empreinte de ton prochain lancer : <code class="pd-hash"></code><p class="pd-preuve">La graine sera révélée quand ta dernière bille sera arrivée.</p></div></details>
         <div class="rank-card card"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
       </div>
       <div class="cz-cta"></div>`,

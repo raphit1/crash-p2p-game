@@ -111,7 +111,7 @@
   font: 700 14px/1.15 var(--cz-font); color: var(--cz-muted);
 }
 .ja-game .ja-seg > button::after { display: none; }
-.ja-game .ja-seg > button small { display: block; font-size: 10px; font-weight: 600; opacity: .85; }
+.ja-game .ja-seg > button small { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; opacity: .85; }
 .ja-game .ja-seg > button:not(:disabled):hover { box-shadow: none; transform: none; color: var(--cz-gold-1); filter: none; }
 .ja-game .ja-seg > button.on,
 .ja-game .ja-seg > button.on:not(:disabled):hover { background: var(--cz-gold-grad); color: var(--on-ac); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6); }

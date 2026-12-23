@@ -28,7 +28,7 @@ const Jeux = (() => {
   const moteurs = id => Promise.all((MOTEURS[id] || []).map(moteur));
   function squelette(j) {
     const el = document.createElement('div'); el.id = j.id + '-screen'; el.className = 'hidden cz-game jx-game'; el.dataset.jeu = j.id;
-    el.innerHTML = `<div class="cz-topbar"><button class="cz-btn cz-btn--ghost cz-btn--icon cz-back" onclick="returnToHub()" aria-label="Retour aux jeux">‹</button><span class="cz-tb-timer">⏳ <span class="sessionTimerDisplay">${(document.querySelector('.sessionTimerDisplay') || {}).textContent || '--:--'}</span></span><span class="cz-tb-bal"><span class="playerBalance">${S.balance}</span> 🪙</span><button class="musicBtn cz-btn cz-btn--ghost cz-btn--icon" onclick="toggleMusic()" aria-label="Musique">🎵</button></div><div class="jx-attente" role="status">Installation de la table…</div>`;
+    el.innerHTML = `<div class="cz-topbar"><button class="cz-btn cz-btn--ghost cz-btn--icon cz-back" onclick="returnToHub()" aria-label="Retour aux jeux">‹</button><span class="cz-tb-timer">⏳ <span class="sessionTimerDisplay">${(document.querySelector('.sessionTimerDisplay') || {}).textContent || '--:--'}</span></span><span class="cz-tb-bal"><span class="playerBalance">${(document.querySelector('.playerBalance') || {}).textContent || S.balance}</span> 🪙</span><button class="musicBtn cz-btn cz-btn--ghost cz-btn--icon" onclick="toggleMusic()" aria-label="Musique">🎵</button></div><div class="jx-attente" role="status">Installation de la table…</div>`;
     document.querySelector('#game-hub').after(el); return el;
   }
   // télécharge le jeu, crée son écran, le prépare (une seule fois)
@@ -39,7 +39,7 @@ const Jeux = (() => {
       const d = defs[j.id]; if (!d) throw new Error('Jeu ' + j.id + ' : Jeux.monte() n\'a pas été appelé');
       el.querySelector('.jx-attente').remove(); el.insertAdjacentHTML('beforeend', d.html || '');
       if (window.moColonnes) moColonnes(el); if (window.moSegs) moSegs(el);
-      if (d.init) d.init(el); prets[j.id] = el; return el;
+      if (d.init) d.init(el); prets[j.id] = el; if (room) renderRank(room); return el; // le classement vient d'être créé : on le remplit sans attendre la prochaine mise à jour
     }).catch(e => { console.error(e); delete charge[j.id]; el.remove(); throw e; });
   }
   const moi = () => room && room.players.find(p => p.id === socket.id);

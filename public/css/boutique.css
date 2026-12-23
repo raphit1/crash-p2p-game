@@ -67,7 +67,7 @@
 /* ---------- pendant un essai ou l'ouverture du coffret ---------- */
 #boutique.essaie .bq-choix { flex: 0 0 0; opacity: 0; visibility: hidden; } #boutique.essaie .bq-scene { flex: 1 1 100%; } #boutique.essaie .bq-nuit { background: linear-gradient(180deg, rgb(11 9 9 / .62), transparent 15%), linear-gradient(0deg, var(--bq-fond) 1%, rgb(11 9 9 / .80) 8%, transparent 21%); } #boutique.essaie .bq-titre { bottom: 6px; } #boutique.essaie .bq-titre p { display: none; } #boutique.essaie .bq-titre h3 { font-size: 24px; margin: 1px 0 2px; }
 #boutique.essaie .bq-roue { inset: 12% 0 auto !important; height: 62% !important; } #boutique.essaie .bq-plinko { inset: 11% 6% 14% !important; width: 88%; height: 75%; } .bq-table { bottom: 0; } #boutique.essaie .bq-essayer { flex: 1 1 0; }
-#boutique.deballe .bq-choix, #boutique.deballe .bq-act { opacity: .16; pointer-events: none; transition: opacity .5s; } .bq-choix, .bq-act { transition: opacity .5s; }
+#boutique.deballe .bq-choix, #boutique.deballe .bq-essayer { opacity: .16; pointer-events: none; transition: opacity .5s; } .bq-choix, .bq-essayer { transition: opacity .5s; } /* « Équiper » reste touchable pendant que le coffret s'ouvre */
 
 @media (max-height: 700px) and (max-width: 999px) { .bq-scene { flex-basis: 47dvh; } .bq-titre h3 { font-size: 26px; } .bq-titre p { font-size: 14px; } .bq-act { padding-top: 6px; } #boutique .bq-act .cz-btn { min-height: 50px; } }
 @media (min-width: 560px) and (max-width: 999px) { .bq-grille { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
