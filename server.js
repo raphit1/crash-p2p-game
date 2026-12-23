@@ -214,7 +214,7 @@ function publicRoom(room, full = false) {
             isAdmin: p.isAdmin,
             inGame: p.inGame,
             connected: p.connected,
-            slots: p.slots,
+            slots: p.slots.map(({ bet, next, auto, nextAuto, cashed, win }) => ({ bet, next, auto, nextAuto, cashed, win })), // sans les numéros de ligne, inutiles à l'écran
             iceState: p.iceState ? {
                 cols: p.iceState.cols, bet: p.iceState.bet, active: p.iceState.active,
                 currentStep: p.iceState.currentStep, path: p.iceState.path, lost: !!p.iceState.lost,
@@ -286,12 +286,12 @@ function noteMult(room, it) { // meilleur multiplicateur gagné (badges)
 /* Quêtes + XP : tout tour réglé passe par le flux « Paris en direct » → un seul point d'entrée pour toutes les quêtes */
 const qTimers = new Map();
 function qState(u) { const xp = XPL.levelInfo(u.xp || 0); return Object.assign(Q.view(u), { xp }); }
-function qPush(account, socketId) { // renvoie l'état des quêtes au joueur (au plus toutes les 3 s)
+function qPush(account, socketId) { // renvoie l'état des quêtes au joueur (14 Ko : au plus toutes les 8 s ; le panneau le demande lui-même à l'ouverture)
     if (qTimers.has(account)) return;
     qTimers.set(account, setTimeout(() => {
         qTimers.delete(account);
         const u = A.userRec(account); if (u) io.to(socketId).emit('q-state', qState(u));
-    }, 3000));
+    }, 8000));
 }
 function qEvent(pl, ev) {
     const u = pl && pl.account && A.userRec(pl.account); if (!u) return;
