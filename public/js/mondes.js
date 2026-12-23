@@ -103,7 +103,7 @@
   moSegs(document);
   // solde : les chiffres défilent, et le gain s'affiche à côté
   let vu = null, but = null, anim = 0;
-  const ecrire = v => document.querySelectorAll('.playerBalance').forEach(e => { e.textContent = v; });
+  const ecrire = v => { const t = Math.abs(v) >= 10000 ? v.toLocaleString('fr-FR') : v; document.querySelectorAll('.playerBalance').forEach(e => { e.textContent = t; }); }; // 1 250 000 se lit, 1250000 non
   window.soldeVers = v => {
     if (v === but) return; const de = vu === null ? v : vu, d = v - (but === null ? v : but); but = v;
     cancelAnimationFrame(anim);
