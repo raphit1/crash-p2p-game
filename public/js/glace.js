@@ -11,7 +11,7 @@ const Glace = (() => {
   const mult = (c, k) => parseFloat((.985 / Math.pow((c - 1) / c, k)).toFixed(2)); // même formule que le serveur
   const fr = (n, d = 2) => n.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }), x_ = m => '×' + (m >= 1000 ? fr(m, 0) : m >= 100 ? fr(m, 0) : m >= 10 ? fr(m, 1) : fr(m));
   const ent = n => Math.floor(n).toLocaleString('fr-FR'), borne = (v, a, b) => v < a ? a : v > b ? b : v, doux = k => k * k * (3 - 2 * k), dors = ms => new Promise(r => setTimeout(r, ms)), hasard = (a, b) => a + Math.random() * (b - a);
-  const calme = () => Leger.actif() || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const rm = matchMedia('(prefers-reduced-motion: reduce)'), calme = () => Leger.actif() || rm.matches;
   const son = (n, o) => { if (typeof Sons !== 'undefined') try { Sons.joue(n, o); } catch (e) {} };
 
   /* ---------- Images ---------- */
