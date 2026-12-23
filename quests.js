@@ -8,6 +8,7 @@
 
 const GEM = require('./boutique-regles'); // chaque récompense récupérée rapporte aussi des gemmes
 const GN = { crash: 'Crash', ice: 'Icefield', jm: 'Just mixed', cr: 'Chicken Road', ar: 'Arrows X', rl: 'Roulette', bj: 'Blackjack', mn: 'Mines', pk: 'Plinko', dc: 'Dés', hl: 'Hi-Lo', cf: 'Pile ou Face', sl: 'La Nuit du Loup', ph: 'Supernova', rd: 'Roulette en direct', bt: 'Blackjack entre amis', du: 'Duels', pd: 'Plinko en direct', po: 'Poker', ch: 'Course de chevaux', gr: 'Tickets à gratter', ba: 'Baccara', ke: 'Keno' };
+require('./public/js/catalogue.js').forEach(j => { if (GN[j.id]) GN[j.id] = j.titre; }); // mêmes noms que dans le menu (l'ordre de GN ne doit pas changer : les quêtes en cours gardent leur numéro)
 const OFF = new Set(require('./public/js/catalogue.js').filter(j => !j.pret).map(j => j.id)); // jeux pas encore disponibles : leurs quêtes ne sont pas proposées
 const GAMES = Object.keys(GN).filter(g => !OFF.has(g));
 const ANCIENS = new Set(['crash', 'ice', 'jm', 'cr', 'ar', 'rl', 'bj', 'mn', 'pk', 'dc', 'hl', 'cf', 'sl']);
@@ -20,15 +21,15 @@ const nf = n => n.toLocaleString('fr-FR');
 function text(spec, t) {
     const [m, g] = spec.split(':');
     const gm = g ? (GN[g] || g) : '';
-    if (m === 'b') return g ? `Joue ${t} round${t > 1 ? 's' : ''} de ${gm}` : `Joue ${t} round${t > 1 ? 's' : ''}`;
-    if (m === 'w') return g ? `Gagne ${t} fois à ${gm}` : `Gagne ${t} fois`;
-    if (/^m\d+$/.test(m)) return `Fais ${t > 1 ? t + ' gains' : 'un gain'} à x${m.slice(1)} ou plus`;
+    if (m === 'b') return `${g ? gm + ' : joue' : 'Joue'} ${t} manche${t > 1 ? 's' : ''}`;
+    if (m === 'w') return `${g ? gm + ' : gagne' : 'Gagne'} ${t} fois`;
+    if (/^m\d+$/.test(m)) return `Fais ${t > 1 ? t + ' gains' : 'un gain'} à ×${m.slice(1)} ou plus`;
     if (m === 'wg') return `Mise ${nf(t)} jetons au total`;
     if (m === 'gn') return `Gagne ${nf(t)} jetons au total`;
     if (m === 'msg') return t > 1 ? `Envoie ${t} messages dans le chat` : 'Envoie un message dans le chat';
     if (m === 'sess') return `Termine ${t} session${t > 1 ? 's' : ''}`;
     if (m === 'su') return `Termine ${t} session${t > 1 ? 's' : ''} en positif`;
-    if (m === 'ch') return t > 1 ? `Finis 1er de ${t} rooms à plusieurs` : 'Finis 1er d’une room à plusieurs';
+    if (m === 'ch') return t > 1 ? `Finis 1er de ${t} parties à plusieurs` : 'Finis 1er d’une partie à plusieurs';
     if (m === 'dist') return `Essaie ${t} jeux différents`;
     return spec;
 }
