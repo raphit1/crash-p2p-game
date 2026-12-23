@@ -22,7 +22,9 @@ const io = new Server(server, { perMessageDeflate: false });
 // index.html doit être dans le dossier "public/"
 // La page d'accueil : chaque « ?v=1 » y est remplacé par un numéro propre à ce démarrage du serveur → après une mise en ligne, tout le monde reçoit les nouveaux fichiers, sans rien changer à la main
 const VERSION = Date.now().toString(36);
-const PAGE = require('fs').readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8').replace(/\?v=1\b/g, '?v=' + VERSION);
+// … et « IMAGES_JEUX » devient la liste des photos de jeux présentes (tuile.webp, banniere.webp) : le menu ne demande jamais une image qui n'existe pas
+const imagesJeux = q => { const f = require('fs'), d = path.join(__dirname, 'public', 'img'); return f.readdirSync(d).filter(x => f.existsSync(path.join(d, x, q + '.webp'))); };
+const PAGE = require('fs').readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8').replace(/\?v=1\b/g, '?v=' + VERSION).replace('/*IMAGES*/null', JSON.stringify({ tuile: imagesJeux('tuile'), banniere: imagesJeux('banniere') }));
 const accueil = (req, res) => res.set('Cache-Control', 'no-cache').type('html').send(PAGE);
 app.get(['/', '/index.html'], accueil);
 app.use(express.static(path.join(__dirname, 'public'), { index: false, setHeaders: (res, f) => { if (/\.(webp|woff2|mp3|m4a|png|svg)$/.test(f)) res.set('Cache-Control', 'public, max-age=3600'); } }));
