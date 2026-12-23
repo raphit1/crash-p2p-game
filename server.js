@@ -271,8 +271,8 @@ function broadcast(room) {
 /*  Chaque entry : { id, game, icon, name, bet, mult, win, net, status } */
 /*   - status 'pending' : mise en cours (encore jouable)               */
 /*   - status 'won'/'lost' : tour réglé                                */
-/*  On émet le flux complet (30 dernières lignes) à chaque changement : */
-/*  c'est peu de données et ça reste toujours cohérent côté client.     */
+/*  On émet le flux complet (40 dernières lignes), changements regroupés : */
+/*  ça reste toujours cohérent côté client.                              */
 /* ------------------------------------------------------------------ */
 function noteMult(room, it) { // meilleur multiplicateur gagné (badges)
     if (it.status !== 'won' || !(it.mult > 0)) return;
@@ -306,18 +306,23 @@ function feedAdd(room, entry) {
     if (!room.feed) room.feed = [];
     room.feed.unshift(entry);
     if (room.feed.length > 80) room.feed.length = 80;
+    if (entry.status === 'pending') (room.ouvertes = room.ouvertes || new Map()).set(entry.id, entry); // mise en cours : gardée jusqu'au résultat, même si la ligne est sortie du flux
     const pl = room.players.find(p => p.name === entry.name); // journal personnel (même objet : il suit les mises à jour de la ligne)
     if (pl) { (pl.betLog = pl.betLog || []).unshift(entry); if (pl.betLog.length > 150) pl.betLog.length = 150; (pl.gamesSeen = pl.gamesSeen || new Set()).add(entry.game); noteMult(room, entry); questRound(room, entry); }
-    io.to(room.code).emit('bet-feed', room.feed.slice(0, 60));
+    feedEnvoie(room);
 }
 function feedUpdate(room, id, patch) { // met à jour une ligne existante (ex. poulet qui avance, crash en vol)
-    if (!room.feed) return;
-    const it = room.feed.find(x => x.id === id);
+    const it = room.ouvertes && room.ouvertes.get(id);
     if (!it) return;
     Object.assign(it, patch);
+    if (it.status !== 'pending') room.ouvertes.delete(id);
     noteMult(room, it); questRound(room, it);
-    io.to(room.code).emit('bet-feed', room.feed.slice(0, 60));
+    feedEnvoie(room);
 }
+// Le flux part au plus 4 fois par seconde (une pluie de billes changeait 30 lignes par seconde, renvoyées en entier à chaque fois à tout le monde)
+function feedEnvoie(room) { if (!room._ft) room._ft = setTimeout(() => feedPart(room), 250); }
+function feedPart(room) { if (!room._ft) return; clearTimeout(room._ft); room._ft = null; io.to(room.code).emit('bet-feed', feedVue(room)); } // envoi en attente : tout de suite
+const feedVue = room => (room.feed || []).slice(0, 40); // l'écran en montre 40
 const feedId = () => crypto.randomBytes(6).toString('hex');
 const crashRoom = room => room.code + ':crash';
 
@@ -338,7 +343,7 @@ function destroyRoom(code) {
     const room = rooms[code];
     if (!room) return;
     clearRoomTimers(room);
-    clearTimeout(room._bt);
+    clearTimeout(room._bt); clearTimeout(room._ft);
     JEUX.detruire(room);
     delete rooms[code];
 }
@@ -502,7 +507,7 @@ function resumeRoom(socket, name) {
         return true;
     }
     socket.emit('resumed', { room: publicRoom(room), started: room.status !== 'waiting' });
-    socket.emit('bet-feed', (room.feed || []).slice(0, 60));
+    socket.emit('bet-feed', feedVue(room));
     socket.emit('chat-log', room.chat || []);
     broadcast(room);
     return true;
@@ -714,7 +719,7 @@ io.on('connection', (socket) => {
 
         socket.emit('joined-success', publicRoom(room));
         // le nouveau joueur reçoit tout de suite le flux des paris en cours/récents du panneau latéral
-        socket.emit('bet-feed', (room.feed || []).slice(0, 60));
+        socket.emit('bet-feed', feedVue(room));
         socket.emit('chat-log', room.chat || []);
         // si l'hôte a déjà ouvert le jeu, on envoie directement le nouveau joueur dessus
         if (room.status !== 'waiting') {
@@ -1858,6 +1863,10 @@ function endSession(room) {
         if (bjPending(p.bj)) { p.balance += p.bj.round.bet; p.bj.round.phase = 'done'; }
     });
 
+    // les mises rendues ci-dessus : leur ligne passe en « annulé » (sinon elle resterait « en cours » dans les résultats)
+    if (room.ouvertes) [...room.ouvertes.keys()].forEach(id => feedUpdate(room, id, { status: 'void', net: 0, win: 0, queued: false }));
+    feedPart(room); // avant les résultats : l'écran de fin cache ce panneau
+
     // Redistribution du pot : performance de chacun (solde final vs mise de départ), voir G.settlePot
     const settled = G.settlePot(room.players.map(p => ({ stake: p.stake, initial: p.initialBalance, final: p.balance })));
     const leaderboard = room.players.map((p, i) => ({
@@ -1930,7 +1939,7 @@ function startCrashLoop(room) {
             sl.bet = sl.next; sl.auto = sl.next > 0 ? sl.nextAuto : 0;
             sl.next = 0; sl.nextAuto = 0; sl.cashed = false; sl.win = 0;
             sl.feedId = sl.nextFeedId || null; sl.nextFeedId = null; // la ligne « manche suivante » devient la ligne « en vol »
-            if (sl.feedId) { const it = room.feed && room.feed.find(x => x.id === sl.feedId); if (it) it.queued = false; }
+            if (sl.feedId) { const it = room.ouvertes && room.ouvertes.get(sl.feedId); if (it) it.queued = false; }
         }));
 
         let countdown = 5;
