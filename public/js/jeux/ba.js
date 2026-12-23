@@ -125,7 +125,7 @@
   function perles(neuve) {
     const h = E ? E.hist : [], une = (x, i, n) => `<i class="ba-perle ${x[0]}${neuve && i === n - 1 ? ' neuve' : ''}" title="${NOM[x[0]]}, ${x[1]} contre ${x[2]}">${{ j: 'J', b: 'B', e: 'É' }[x[0]]}${x[3] ? '<u class="pj"></u>' : ''}${x[4] ? '<u class="pb"></u>' : ''}</i>`;
     const l = h.slice(-9); q('.ba-perles').innerHTML = l.length ? l.map((x, i) => une(x, i, l.length)).join('') : '<span>Nouveau sabot</span>'; q('.ba-perles').setAttribute('aria-label', l.length ? 'Derniers résultats : ' + l.map(x => NOM[x[0]]).join(', ') : 'Aucun résultat');
-    const g = q('.ba-route'), col = Math.max(12, Math.ceil(h.length / 6)); let s = ''; for (let i = 0; i < col * 6; i++) s += `<span>${h[i] ? une(h[i], i, h.length) : ''}</span>`; g.innerHTML = s; g.parentElement.scrollLeft = 1e5;
+    const g = q('.ba-route'), col = Math.max(10, Math.ceil(h.length / 6)); let s = ''; for (let i = 0; i < col * 6; i++) s += `<span>${h[i] ? une(h[i], i, h.length) : ''}</span>`; g.innerHTML = s; g.parentElement.scrollLeft = 1e5;
     const n = k => h.filter(x => x[0] === k).length; q('.ba-comptes').innerHTML = ['j', 'b', 'e'].map(k => `<span><i class="ba-perle ${k}"></i>${NOM[k]} <b>${n(k)}</b></span>`).join('');
   }
   function equite() {
@@ -247,7 +247,7 @@
       el = e; allure = ALLURE[memo('baAllure')] ? memo('baAllure') : 'main'; const IMG = '/img/ba/', lieu = (k, v) => { const P = PLAN[v], z = P[k]; return z && { x: z[0], y: z[1] + P.jeton[k], rayon: .2, depart: [z[0] * .6, -2.4], cote: k === 'b' || k === 'pb' ? -1 : 1 }; }, devant = (n, x, y, l) => [{ img: `${IMG}sabot-${n}.webp`, x, y, l }];
       T = TableCartes.cree(q('.ba-table'), { dos: 'ebene', zones: (n, v) => PLAN[v].zones[n] || null, mises: lieu, bascule: 1.05, vues: {
         v: { cadrageY: .62, ratio: 1.44, elevation: 57, focale: 60, cadre: 3, fond: IMG + 'table-v.webp', devant: devant('v', /*SV*/69.797, 0.199, 30.203/*SV*/), carte: PLAN.v.carte, jeton: .27, sabot: [1.02, 1.98, 205], defausse: [-1.16, 2.02, -10], banque: [0, 2.3] },
-        h: { cadrageY: .5, ratio: .74, elevation: 54, focale: 60, cadre: 5.2, fond: IMG + 'table-h.webp', devant: devant('h', /*SH*/78, 0, 20/*SH*/), carte: PLAN.h.carte, jeton: .31, sabot: [1.92, 1.80, 212], defausse: [-2.08, 1.80, -14], banque: [0, 2.2] } } });
+        h: { cadrageY: .5, ratio: .74, elevation: 54, focale: 60, cadre: 5.2, fond: IMG + 'table-h.webp', devant: devant('h', /*SH*/77.465, 0.000, 21.843/*SH*/), carte: PLAN.h.carte, jeton: .31, sabot: [1.92, 1.80, 212], defausse: [-2.08, 1.80, -14], banque: [0, 2.2] } } });
       MISES.forEach(k => { const b = zonesEl[k] = document.createElement('button'); b.type = 'button'; b.className = 'ba-zone ' + k; b.dataset.son = ''; b.onclick = () => pose(k); }); const d = zonesEl.dit = document.createElement('div'); d.className = 'ba-dit'; d.setAttribute('role', 'status'); placeZones();
       let v = T.vue; new ResizeObserver(() => { if (T.vue && T.vue !== v) { v = T.vue; placeZones(); } }).observe(q('.ba-table'));
       mise = Kit.mise(q('.ba-mise'), { id: 'baMise', defaut: 50, etiquette: 'Valeur du jeton' }); TableCartes.rapide(q('.tc-rapide'), mise);
