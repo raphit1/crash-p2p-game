@@ -20,7 +20,7 @@
 
   // particules : peu nombreuses, dessinées à 30 images/s, arrêtées quand l'onglet est caché
   const PART = {
-    salon: { n: 16, c: '#ffe3a6', vy: -.12, r: [.8, 2], a: .5 }, crash: { n: 10, c: '#ffe6c8', vy: -.1, vx: -.5, r: [.8, 1.8], a: .6 },
+    salon: { n: 16, c: '#ffe3a6', vy: -.12, r: [.8, 2], a: .5 }, crash: { n: 8, c: '#ffe6c8', vy: -.08, vx: -.4, r: [.6, 1.4], a: .35 },
     ice: { n: 60, c: '#ffffff', vy: .9, vx: .25, r: [1, 3.2], a: .85 }, jm: { n: 16, c: '#ffd98a', vy: -.15, r: [1, 2], a: .5 },
     cr: { n: 14, c: '#fff6c9', vy: -.12, vx: .3, r: [1, 2.2], a: .7 }, ar: { n: 26, c: '#eaff9c', vy: -.12, r: [1.2, 2.4], a: .9, luit: 1 },
     rl: { n: 12, c: '#f2d48a', vy: -.1, r: [.8, 1.8], a: .5 }, bj: { n: 12, c: '#dfe9ff', vy: -.1, r: [.8, 1.8], a: .5 },
