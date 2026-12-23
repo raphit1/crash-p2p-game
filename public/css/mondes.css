@@ -63,7 +63,7 @@ html body, html.spicy body { background: none; }
 /* la photo du salon : connexion, accueil, salon d'attente, menu */
 .ci-photo { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .9s ease, visibility 0s .9s; }
 .ci-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; transform-origin: 50% 42%; transition: transform 1.6s var(--glisse), filter .9s ease; }
-.ci-lampe { position: absolute; left: 50%; top: -6%; width: 150vmax; height: 90vmax; margin-left: -75vmax; background: radial-gradient(closest-side, rgb(255 190 104 / .34), rgb(255 170 80 / .10) 44%, transparent 72%); mix-blend-mode: screen; animation: ciLampe 7.5s ease-in-out infinite; }
+.ci-lampe { position: absolute; left: 50%; top: -6%; width: 150vmax; height: 90vmax; margin-left: -75vmax; background: radial-gradient(closest-side, rgb(255 188 104 / .24), rgb(255 160 70 / .05) 42%, transparent 66%); mix-blend-mode: screen; animation: ciLampe 7.5s ease-in-out infinite; }
 @keyframes ciLampe { 0%, 100% { opacity: .55; } 38% { opacity: .95; } 52% { opacity: .82; } 70% { opacity: 1; } }
 .ci-ombre { position: absolute; inset: 0; opacity: 0; transition: opacity .9s ease; }
 html[data-monde="salon"]:not([data-chaud]) .ci-photo { opacity: 1; visibility: visible; transition: opacity .9s ease; }
