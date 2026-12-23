@@ -437,166 +437,101 @@ socket.on('rl-result', d => {
 });
 
 /* ============================================================
-   BLACKJACK 🃏 — les règles vivent côté serveur (blackjack.js) ; le client ne fait qu'afficher l'état reçu :
-   mains du joueur (split possible), croupier (carte cachée jamais envoyée), totaux exacts, boutons autorisés.
+   BLACKJACK — seul face au croupier. Les règles vivent côté serveur (blackjack.js) ; ici on compare l'état reçu
+   avec ce qui est déjà sur le tapis (js/table-cartes.js) et on anime la différence : cartes, jetons, totaux, boutons.
    ============================================================ */
-const BJ_NAMES = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']; // r : 0 = As … 12 = Roi
-const BJ_SUITS = ['♠', '♥', '♦', '♣']; // 0=pique, 1=cœur, 2=carreau, 3=trèfle
-let bjNewN = 0; // ordre d'arrivée des nouvelles cartes : elles glissent l'une après l'autre depuis le sabot
-const bjDly = () => ''; // (l'ancien décalage CSS est remplacé par bjAnimate)
-const bjCls = (...a) => a.join(' ').split(/\s+/).filter(Boolean).join(' '); // classes propres, sans espaces en trop
-const bjCardHtml = (c, cls = '') => c === null ? `<div class="${bjCls('bj-card bj-back', cls)}"></div>`
-  : `<div class="${bjCls('bj-card', c.s === 1 || c.s === 2 ? 'red' : 'blk', cls)}"><span class="bj-ix">${BJ_NAMES[c.r]}<em>${BJ_SUITS[c.s]}</em></span><b class="bj-pip">${BJ_SUITS[c.s]}</b><i class="bj-ix">${BJ_NAMES[c.r]}<em>${BJ_SUITS[c.s]}</em></i></div>`;
-// total affiché : "7/17" pour une main souple (l'As vaut 1 ou 11), "BLACKJACK" pour un naturel
-const bjTotalText = h => h.bj ? 'BJ' : (h.soft && h.total < 21 ? `${h.total - 10}/${h.total}` : String(h.total));
-const BJ_TAG = { blackjack: 'Blackjack !', win: 'Gagné', push: 'Égalité', lose: 'Perdu', bust: 'Sauté' };
-S.bjPrev = { d: 0, h: [] }; // nb de cartes déjà affichées : seules les NOUVELLES cartes s'animent
-
-function bjSync(state) { // piloté par sync() : le client suit l'état serveur
-  if (S.view !== 'bj' || S.bjBusy) return;
-  bjPaint(state);
+let bjT = null, bjM = null, bjVu = null, bjAttente = 0, bjMisee = 0, bjDit = '', bjDonne = false; // table, contrôle de mise, dernier état affiché, états en file, mise posée sur le tapis, message de résultat, donne demandée et pas encore montrée
+const bjQ = s => $('bj-screen').querySelector(s), bjJ = i => 'j' + i;
+const bjTexte = h => h.bj ? 'Blackjack' : h.soft && h.total < 21 ? `${h.total - 10} / ${h.total}` : String(h.total);
+const bjCarte = (zone, c) => c ? { zone, r: c.r, c: c.s } : { zone };
+const bjScore = c => { let t = 0, a = 0; c.forEach(x => { t += x.r === 0 ? 11 : Math.min(x.r + 1, 10); if (!x.r) a++; }); while (t > 21 && a) { t -= 10; a--; } return { total: t, soft: a > 0, bj: c.length === 2 && t === 21 }; };
+const bjNb = () => bjVu ? Math.max(1, bjVu.hands.length) : 1;
+// place des mains : une seule au centre, ou jusqu'à quatre côte à côte après séparation
+function bjZone(nom, vue) {
+  const h = vue === 'h'; if (nom === 'c') return { x: 0, y: h ? 1.31 : 1.35, taille: h ? .92 : .98, pas: [.54, 0], serre: 4, total: [-1.5, 0] };
+  const i = +nom.slice(1), n = bjNb(), k = Math.min(bjT ? bjT.cartes(nom).length : 2, 5); if (n === 1) return { x: 0, y: h ? -.36 : -.34, taille: 1.08, pas: [.36, .02], eventail: 2.2, serre: 5, total: [-(1.02 + .36 * (Math.max(2, k) - 1) / 2), 0] };
+  const e = [0, 0, h ? 1.15 : 1.12, h ? 1.02 : .84, h ? .94 : .62][n]; return { x: (i - (n - 1) / 2) * e, y: h ? -.36 : -.34, taille: [0, 0, h ? 1 : .86, h ? .9 : .66, h ? .8 : .54][n], pas: [.34, .02], eventail: 1.5, serre: 3, niveau: i, total: [0, n > 2 && !h ? 1.02 : .96] };
 }
-function bjBusyOn() { S.bjBusy = true; clearTimeout(S.bjBusyT); S.bjBusyT = setTimeout(() => { S.bjBusy = false; }, 4000); }
-function bjPaint(st) {
-  const phase = st ? st.phase : 'idle';
-  const playing = phase === 'player' || phase === 'insurance';
-  const prev = S.bjPrev; bjNewN = 0;
-  // --- croupier
-  if (!st || !st.dealer.cards.length) { setH($('bjDealer'), ''); $('bjDealerScore').innerHTML = ''; prev.d = 0; }
-  else {
-    const d = st.dealer, flip = prev.dHidden && !d.hidden;
-    const cards = d.cards.map((c, i) => bjCardHtml(c, (i >= prev.d ? 'new ' : '') + (flip && i === 1 ? 'bj-flipface' : ''))).join('')
-      + (d.hidden ? bjCardHtml(null, prev.d >= 2 ? '' : 'new') : '');
-    setH($('bjDealer'), cards);
-    prev.d = d.cards.length + (d.hidden ? 1 : 0); prev.dHidden = d.hidden;
-    $('bjDealerScore').className = 'bj-scorebox' + (d.total > 21 ? ' bust' : d.bj ? ' bj' : '');
-    setH($('bjDealerScore'), `<small>${d.hidden ? 'VISIBLE' : 'TOTAL'}</small>${d.bj ? 'BJ' : d.total > 21 ? d.total : bjTotalText({ total: d.total, soft: d.soft })}`);
-    S.bjFlipNow = flip;
-  }
-  // --- joueur (1 ou 2 mains)
-  const hands = st ? st.hands : [];
-  if (!hands.length) prev.h = [];
-  setH($('bjPlayer'), hands.map((h, i) => {
-    const n = prev.h[i] || 0;
-    const cards = h.cards.map((c, k) => bjCardHtml(c, k >= n ? 'new' : '')).join('');
-    prev.h[i] = h.cards.length;
-    const cls = h.total > 21 ? ' bust' : h.bj ? ' bj' : '';
-    return `<div class="bj-hand${phase === 'player' && st.active === i && hands.length > 1 ? ' act' : ''}"><div class="bj-cards">${cards}</div>`
-      + `<div class="bj-scorebox${cls}"><small>MISE ${h.bet} 🪙${h.doubled ? ' ×2' : ''}</small>${bjTotalText(h)}</div>`
-      + (h.outcome ? `<span class="bj-tag ${h.outcome}">${BJ_TAG[h.outcome]}</span>` : '') + `</div>`;
-  }).join(''));
-  // --- boutons
-  bjAnimate(); // vol des cartes depuis le sabot (affichage seulement)
-  show('bjDealBtn', !playing);
-  show('bjHitBtn', phase === 'player'); show('bjStandBtn', phase === 'player');
-  show('bjDoubleBtn', phase === 'player' && !!st.can.double);
-  show('bjSplitBtn', phase === 'player' && !!st.can.split);
-  show('bjInsBtn', phase === 'insurance'); show('bjNoInsBtn', phase === 'insurance');
-  if (phase === 'insurance') $('bjInsBtn').textContent = `Assurance 🛡️ (${st.insuranceOffer} 🪙)`;
-  $('bjBetAmount').disabled = playing;
-  $('bjStatus').textContent = phase === 'insurance' ? 'Le croupier montre un As : veux-tu t\'assurer contre son blackjack ?'
-    : phase === 'player' ? (hands.length > 1 ? `Main ${st.active + 1} sur ${hands.length} : tirer, rester, doubler` + (st.can.split ? ' ou séparer.' : '.') : 'À toi : tirer, rester, doubler' + (st.can.split ? ' ou séparer.' : '.'))
-    : 'Mise, puis distribue !';
-}
-/* ---- Animation des cartes (affichage seulement) -------------------------------------------------
-   Chaque NOUVELLE carte part du sabot (en haut à droite de la table), vole en tournant jusqu'à sa place,
-   se retourne en arrivant, puis rebondit légèrement ; le tout avec un bruit de glissement, un petit "toc" à
-   l'arrivée et un claquement au retournement. Distribution dans l'ordre d'un vrai croupier :
-   toi, croupier, toi, croupier (carte cachée). Le croupier retourne sa carte puis tire les suivantes.
-   Les totaux et les étiquettes (Gagné / Perdu…) n'apparaissent qu'une fois les cartes posées. */
-const BJ_STEP = 380, BJ_FLY = 560;
-function bjAnimate() {
-  const root = $('bj-screen'); if (!root) return;
-  const shoe = $('bjShoe'), table = root.querySelector('.czc-bj-table');
-  const flip = S.bjFlipNow; S.bjFlipNow = false;
-  const dCards = [...$('bjDealer').querySelectorAll('.bj-card.new')];
-  const pCards = [...$('bjPlayer').querySelectorAll('.bj-card.new')];
-  const flipEl = flip ? $('bjDealer').querySelector('.bj-flipface') : null;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // ordre de distribution
-  const order = [];
-  if (dCards.length && pCards.length) { // distribution initiale : joueur, croupier, joueur, croupier…
-    const n = Math.max(dCards.length, pCards.length);
-    for (let i = 0; i < n; i++) { if (pCards[i]) order.push(pCards[i]); if (dCards[i]) order.push(dCards[i]); }
-  } else order.push(...pCards, ...dCards);
-  let t0 = 0;
-  if (flipEl) { // le croupier retourne sa carte cachée avant de tirer
-    flipEl.classList.remove('bj-flipface'); t0 = 520;
-    if (!reduce) { flipEl.animate([{ transform: 'perspective(500px) rotateY(90deg) translateY(-6px) scale(1.06)', filter: 'brightness(1.4)' }, { transform: 'perspective(500px) rotateY(-10deg) translateY(-8px) scale(1.08)', offset: .6 }, { transform: 'none', filter: 'none' }], { duration: 480, easing: 'cubic-bezier(.3,.7,.3,1)' }); setTimeout(() => sound('cardFlip'), 30); setTimeout(() => sound('cardLand'), 420); }
-  }
-  const tr = shoe && table ? shoe.getBoundingClientRect() : null;
-  order.forEach((el, k) => {
-    el.classList.remove('new');
-    if (reduce || !tr) return;
-    const r = el.getBoundingClientRect(), dx = tr.left + tr.width / 2 - (r.left + r.width / 2), dy = tr.top + tr.height / 2 - (r.top + r.height / 2);
-    const delay = t0 + k * BJ_STEP, faceUp = !el.classList.contains('bj-back'), rot = 18 + (k % 3) * 7;
-    let bk = null;
-    if (faceUp) { bk = document.createElement('s'); bk.className = 'bj-bk'; el.appendChild(bk); // dos de la carte pendant le vol : disparaît à mi-course (retournement)
-      bk.animate([{ opacity: 1 }, { opacity: 1, offset: .46 }, { opacity: 0, offset: .52 }, { opacity: 0 }], { duration: BJ_FLY, delay, fill: 'both' }).onfinish = () => bk.remove(); }
-    const fa = el.animate([
-      { transform: `translate(${dx}px,${dy}px) rotate(${rot}deg) scale(.5)`, opacity: 0, offset: 0 },
-      { opacity: 1, offset: .1 },
-      { transform: `translate(${dx * .5}px,${dy * .5}px) rotate(${rot * .4}deg) scale(.82)`, offset: .3 },
-      { transform: `translate(${dx * .27}px,${dy * .27}px) rotate(${rot * .15}deg) scaleX(${faceUp ? .1 : .8}) scaleY(.96)`, offset: .46 },
-      { transform: `translate(${dx * .13}px,${dy * .13}px) rotate(${-rot * .06}deg) scale(1)`, offset: .62 },
-      { transform: 'translate(0,-7px) rotate(-2deg) scale(1.07)', offset: .82 },
-      { transform: 'none', offset: 1 }
-    ], { duration: BJ_FLY, delay, easing: 'cubic-bezier(.25,.7,.3,1)', fill: 'both' });
-    fa.onfinish = () => fa.cancel(); // la carte reprend son style normal une fois posée
-    setTimeout(() => sound('cardDeal'), delay + 20);
-    if (faceUp) setTimeout(() => sound('cardFlip'), delay + BJ_FLY * .48);
-    setTimeout(() => sound('cardLand'), delay + BJ_FLY * .82);
-  });
-  [$('bjDealer'), $('bjPlayer')].forEach(e => { if (e._h) e._h = e._h.replace(/ (new|bj-flipface)\b/g, ''); }); // les repeints suivants (identiques) ne détruisent pas l'animation en cours
-  // totaux, mises et résultats : on attend que la dernière carte soit posée
-  const end = (order.length ? t0 + (order.length - 1) * BJ_STEP + BJ_FLY : t0 ? t0 + 480 : 0);
-  if (end && !reduce) root.querySelectorAll('.bj-scorebox, .bj-tag').forEach(el => el.animate([{ opacity: 0, transform: 'scale(.85)' }, { opacity: 0, transform: 'scale(.85)', offset: .01 }, { opacity: 1, transform: 'none' }], { duration: 260, delay: end - 80, fill: 'backwards' }));
-}
-function bjHistPush(net, outcomes) {
-  const bj = outcomes.includes('blackjack');
-  const cls = net > 0 ? 'cr-win' : net === 0 ? '' : 'cr-lose';
-  const txt = bj ? 'BJ!' : net > 0 ? 'Gagné' : net === 0 ? 'Nul' : outcomes.every(o => o === 'bust') ? 'Sauté' : 'Perdu';
-  S.bjHist.unshift({ cls, txt }); S.bjHist.length = Math.min(S.bjHist.length, 12);
-  setH($('bjHist'), S.bjHist.map(h => `<div class="history-pill ${h.cls}">${h.txt}</div>`).join(''));
-}
+function bjLieu(nom, vue) { const i = +nom.slice(1), n = bjNb(), e = [0, 0, .72, .58, .5][n]; return { x: n > 1 ? (i - (n - 1) / 2) * e : 0, y: -1.06, rayon: .25, depart: [0, -2.1], cote: n > 2 ? .9 : 1 }; }
 function bjInit() {
   if (!S.bjInited) {
     S.bjInited = true;
-    $('bjQuick').addEventListener('click', e => {
-      const b = e.target.closest('button'), amt = $('bjBetAmount'); if (!b || amt.disabled) return;
-      if (b.dataset.a) amt.value = b.dataset.a;
-      else if (b.dataset.f === 'max') amt.value = S.balance;
-      else amt.value = Math.max(1, Math.floor((parseFloat(amt.value) || 0) * b.dataset.f));
+    bjT = TableCartes.cree(bjQ('.bj-table'), { dos: 'bordeaux', zones: bjZone, mises: bjLieu, vues: {
+      v: { cadrageY: .5, ratio: 1.25, elevation: 62, focale: 60, cadre: 3, fond: '/img/bj/table-v.webp', devant: [{ img: '/img/bj/sabot-v.webp', x: /*SV*/70.628, y: 0, l: 29.372/*SV*/ }], carte: .56, jeton: .29, sabot: [1.22, 2.04, 208], defausse: [-1.24, 1.86, -14], banque: [0, 2.08] },
+      h: { ratio: .70, elevation: 55, focale: 60, cadre: 4.6, fond: '/img/bj/table-h.webp', devant: [{ img: '/img/bj/sabot-h.webp', x: /*SH*/0, y: 0, l: 0/*SH*/ }], carte: .62, jeton: .31, sabot: [1.71, 1.85, 220], defausse: [-1.70, 1.68, -18], banque: [0, 1.75] } } });
+    bjM = Kit.mise(bjQ('.bj-mise'), { id: 'bjBetAmount', defaut: 50, etiquette: 'Ta mise', onChange: () => bjCommandes(bjVu) });
+    TableCartes.rapide(bjQ('.tc-rapide'), bjM);
+    bjQ('.tc-cmd').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) ({ donne: bjDeal, tirer: bjHit, rester: bjStand, doubler: bjDouble, separer: bjSplit, assure: () => bjInsurance(true), non: () => bjInsurance(false) })[b.dataset.act](); });
+    document.addEventListener('keydown', e => {
+      if (S.view !== 'bj' || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT|BUTTON/.test((e.target || {}).tagName || '')) return;
+      const b = bjQ(`.tc-cmd [data-act="${{ t: 'tirer', r: 'rester', d: 'doubler', s: 'separer', enter: 'donne' }[e.key.toLowerCase()]}"]:not(:disabled)`); if (b) { e.preventDefault(); b.click(); }
     });
   }
-  bjPaint(S.meBj || null);
+  bjT.mesure(); bjVu = null; bjT.vide(); bjPose(S.meBj && S.meBj.phase !== 'idle' ? S.meBj : null);
+}
+function bjPose(st) { // arrivée ou page rechargée en pleine main : tout est posé d'un coup
+  bjVu = st; bjT.vide(); if (st) { st.hands.forEach((h, i) => { bjT.fixe(bjJ(i), h.cards.map(c => ({ r: c.r, c: c.s }))); bjT.fixeMise(bjJ(i), h.bet); }); bjT.fixe('c', st.dealer.cards.map(c => ({ r: c.r, c: c.s })).concat(st.dealer.hidden ? [null] : [])); bjTotaux(st); bjCroupier(st.dealer.cards); } bjCommandes(st);
+}
+function bjSync(state) { if (S.view !== 'bj' || !bjT) return; if (!bjVu && !bjAttente && !S.bjBusy && state && state.phase !== 'idle') bjPose(state); else if (!bjAttente && !S.bjBusy) bjCommandes(bjVu); }
+function bjBusyOn() { S.bjBusy = true; bjCommandes(bjVu); clearTimeout(S.bjBusyT); S.bjBusyT = setTimeout(() => { S.bjBusy = bjDonne = false; bjCommandes(bjVu); }, 6000); }
+function bjPaint() { if (!bjT) return; S.bjBusy = bjDonne = false; if (!bjVu && bjMisee) { bjT.fixeMise(bjJ(0), 0); bjMisee = 0; } bjCommandes(bjVu); } // appelé quand le serveur a refusé une action
+function bjTotaux(st, seul) {
+  st.hands.forEach((h, i) => { if (seul !== undefined && seul !== i) return; const o = h.outcome, act = st.phase === 'player' && st.active === i; bjT.pastille(bjJ(i), h.total > 21 ? `Sauté, ${h.total}` : bjTexte(h), o ? (o === 'push' ? 'egal' : o === 'win' || o === 'blackjack' ? 'gagne' : 'perd') : h.total > 21 ? 'perd' : h.bj ? 'fort' : act ? 'actif' : ''); if (st.hands.length > 1) bjT.halo(bjJ(i), act); });
+}
+const bjCroupier = c => { if (!c.length) return bjT.pastille('c', null); const x = bjScore(c); bjT.pastille('c', x.total > 21 ? `Sauté, ${x.total}` : bjTexte(x), x.total > 21 ? 'perd' : ''); };
+function bjCommandes(st) {
+  if (!bjM) return; const ph = st ? st.phase : 'idle', occ = S.bjBusy || bjDonne || (bjAttente > 0 && ph !== 'idle'), b = (cl, act, ico, txt, k, off, sous) => `<button type="button" class="tc-b ${cl}" data-act="${act}"${off ? ' disabled' : ''}>${ico ? Kit.icone(ico, 22) : ''}<span>${txt}${sous ? `<small>${sous}</small>` : ''}</span>${k ? `<kbd>${k}</kbd>` : ''}</button>`;
+  let h, n = '', t; const m = st && st.hands[st.active];
+  if (ph === 'player' && m) { n = 'quatre'; h = b('clair', 'tirer', 'plus', 'Tirer', 'T', occ) + b('grenat', 'rester', 'main-stop', 'Rester', 'R', occ) + b('', 'doubler', 'deux', 'Doubler', 'D', occ || !st.can.double) + b('', 'separer', 'partager-cartes', 'Séparer', 'S', occ || !st.can.split); t = `${st.hands.length > 1 ? `Main ${st.active + 1} sur ${st.hands.length} : tu as` : 'Tu as'} ${bjTexte(m)}, il montre ${st.dealer.total}`; }
+  else if (ph === 'insurance') { n = 'deux'; h = b('clair', 'assure', 'bouclier', 'S\'assurer', '', occ || S.balance < st.insuranceOffer, `${fmtN(st.insuranceOffer)} jetons`) + b('', 'non', '', 'Non merci', '', occ); t = 'Le croupier montre un As : assurance ?'; }
+  else { h = b('clair large', 'donne', 'cartes', `Distribuer <em>${fmtN(bjM.valeur())}</em>`, '↵', occ); t = occ ? 'Distribution' : bjDit || 'Choisis ta mise et lance la donne'; }
+  const c = bjQ('.tc-cmd'); if (c._h !== h) { c._h = h; c.innerHTML = h; c.dataset.n = n; } if (!(occ && ph !== 'idle')) bjQ('.bj-phrase').textContent = t; bjM.actif(ph === 'idle'); $('bj-screen').classList.toggle('a-miser', ph === 'idle' && !occ);
+}
+// met les états du serveur à la suite : chaque animation se termine avant la suivante
+function bjFile(st, res) { bjAttente++; bjT.presse(document.hidden || S.view !== 'bj'); bjT.file(async () => { try { bjDonne = false; await bjJoue(st, res); } finally { bjAttente--; bjCommandes(bjVu); } }); }
+async function bjJoue(st, res) {
+  const T = bjT, avant = bjVu, neuf = !T.cartes('c').length, d = st.dealer; bjVu = st;
+  if (neuf) { // la donne : toi, le croupier, toi, le croupier (cachée)
+    const p = st.hands[0].cards; if (T.montant(bjJ(0)) !== st.hands[0].bet) T.fixeMise(bjJ(0), st.hands[0].bet); bjMisee = 0;
+    const j = { cards: p.slice(0, 2), outcome: null }, s = bjScore(j.cards); await T.distribue([bjCarte(bjJ(0), p[0]), Object.assign(bjCarte('c', d.cards[0]), { quand: () => bjCroupier(d.cards.slice(0, 1)) }), Object.assign(bjCarte(bjJ(0), p[1]), { quand: () => T.pastille(bjJ(0), bjTexte(s), s.bj ? 'fort' : 'actif') }), bjCarte('c')], { pas: 330 });
+    if (st.phase === 'player' && bjScore([d.cards[0]]).total >= 10) T.regarde('c', 1); // il vérifie qu'il n'a pas blackjack
+  } else if (avant && st.hands.length > avant.hands.length) { // séparation : la 2e carte glisse vers une nouvelle main
+    const a = avant.active; for (let k = st.hands.length - 1; k > a + 1; k--) T.renomme(bjJ(k - 1), bjJ(k)); st.hands.forEach((h, k) => T.pastille(bjJ(k), null)); T.replace(); st.hands.forEach((h, k) => { if (k !== a && k !== a + 1) T.range(bjJ(k)); }); T.mise(bjJ(a + 1), st.hands[a + 1].bet); await T.glisse(bjJ(a), 1, bjJ(a + 1));
+  }
+  st.hands.forEach((h, i) => { if (T.montant(bjJ(i)) < h.bet) T.mise(bjJ(i), h.bet); });
+  const l = []; st.hands.forEach((h, i) => h.cards.slice(T.cartes(bjJ(i)).length).forEach(c => l.push(Object.assign(bjCarte(bjJ(i), c), { travers: h.doubled && h.cards.length === 3, quand: () => { T.replace(); bjTotaux(res ? Object.assign({}, st, { hands: st.hands.map(x => Object.assign({}, x, { outcome: null })) }) : st, i); } }))));
+  if (l.length) await T.distribue(l, { pas: 400, duree: 740 });
+  if (!d.hidden && T.cartes('c')[1] === null) { // il retourne sa carte puis tire
+    await T.revele('c', 1, d.cards[1].r, d.cards[1].s); bjCroupier(d.cards.slice(0, 2));
+    if (d.cards.length > 2) { await TableCartes.attends(200); await T.distribue(d.cards.slice(2).map((c, k) => Object.assign(bjCarte('c', c), { quand: () => bjCroupier(d.cards.slice(0, 3 + k)) })), { pas: 760, duree: 740 }); }
+  }
+  bjTotaux(st); if (res) await bjFin(st, res);
+}
+async function bjFin(st, res) {
+  const T = bjT, b = bjQ('.tc-resultat'), net = res.net, o = res.outcomes; st.hands.forEach((h, i) => T.halo(bjJ(i), false));
+  b.dataset.etat = net > 0 ? 'plus' : net < 0 ? 'moins' : 'nul'; b.innerHTML = `<small>${o.includes('blackjack') ? 'Blackjack' : net > 0 ? 'Gagné' : net === 0 ? 'Mise rendue' : o.every(x => x === 'bust') ? 'Sauté' : 'Perdu'}</small><b>0</b>`; b.classList.add('on'); Kit.compte(b.lastChild, 0, net, net > 0 ? 800 : 300, { signe: true }); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('on'), 2300);
+  if (net > 0) Sons.joue(net >= res.committed * 1.4 ? 'gain_moyen' : 'gain_petit'); else if (net < 0) Sons.joue('perte', { v: .8 });
+  bjDit = String(res.message || '').replace(/[^\p{L}\p{N}\p{P}\p{Z}+−-]/gu, '').replace(/^[^—]*— /, '').replace(/^./, c => c.toUpperCase()); bjHistPush(net, o); bjCommandes(st);
+  const g = st.hands.map((h, i) => [bjJ(i), h]), gagne = g.filter(([, h]) => h.outcome === 'win' || h.outcome === 'blackjack' || h.outcome === 'push');
+  await Promise.all(g.filter(x => !gagne.includes(x)).map(([n]) => T.prend(n))); await Promise.all(gagne.map(([n, h]) => T.paie(n, h.outcome === 'push' ? 0 : g.length === 1 ? Math.round(res.winnings - h.bet - (res.insurance.win || 0)) : Math.floor(h.bet * (h.outcome === 'blackjack' ? 1.5 : 1)))));
+  if (gagne.length) { await TableCartes.attends(420); await Promise.all(gagne.map(([n]) => T.encaisse(n))); if (net > 0) Kit.pieces(bjQ('.tc-resultat'), undefined, Math.min(14, 5 + Math.round(net / 50))); }
+}
+function bjHistPush(net, o) {
+  S.bjHist.unshift([net > 0 ? 'g' : net < 0 ? '' : 'n', o.includes('blackjack') ? 'Blackjack' : net > 0 ? '+' + fmtN(net) : net === 0 ? 'Égalité' : '−' + fmtN(-net)]); S.bjHist.length = Math.min(S.bjHist.length, 10);
+  $('bjHist').innerHTML = S.bjHist.map(([c, t]) => `<span class="${c}">${t}</span>`).join('');
 }
 function bjDeal() {
-  const amount = parseInt($('bjBetAmount').value);
-  if (!amount || amount <= 0) return (typeof czToast === 'function' ? czToast : alert)('Entre une mise valide !');
-  bjBusyOn(); sound('bet');
-  S.bjPrev = { d: 0, h: [] }; // nouvelle main : toutes les cartes s'animent
-  $('bjMsg').textContent = ''; $('bjSeed').textContent = '—';
-  czcReveal('#bj-screen .czc-bj-table');
-  socket.emit('bj-deal', { roomCode: S.code, amount });
+  const m = bjM.valeur(); if (S.bjBusy || bjDonne) return; if (!m) return czToast('Choisis d\'abord ta mise.'); if (m > S.balance) return czToast('Solde insuffisant.');
+  bjDonne = true; bjBusyOn(); bjQ('.tc-resultat').classList.remove('on'); $('bjSeed').textContent = 'révélée à la fin de la main'; bjDit = ''; const plein = bjT.cartes('c').length; bjMisee = m;
+  bjT.file(async () => { bjVu = null; if (plein) { bjT.tas().forEach(n => bjT.fixeMise(n.replace('+', ''), 0)); bjT.ramasse(); await TableCartes.attends(Kit.calme() ? 0 : 330); } if (bjMisee) await bjT.mise(bjJ(0), m); });
+  socket.emit('bj-deal', { roomCode: S.code, amount: m });
 }
-const bjAct = ev => () => { if (!S.bjBusy) { bjBusyOn(); socket.emit(ev, { roomCode: S.code }); } };
+const bjAct = ev => () => { if (!S.bjBusy && !bjAttente) { bjBusyOn(); if (ev === 'bj-stand') Sons.joue('carte_pose', { v: .4 }); socket.emit(ev, { roomCode: S.code }); } };
 const bjHit = bjAct('bj-hit'), bjStand = bjAct('bj-stand'), bjDouble = bjAct('bj-double'), bjSplit = bjAct('bj-split');
-const bjInsurance = take => { if (!S.bjBusy) { bjBusyOn(); socket.emit('bj-insurance', { roomCode: S.code, take }); } };
-socket.on('bj-state', d => {
-  S.bjBusy = false;
-  if (d.seed) $('bjSeed').textContent = d.seed;
-  bjPaint(d.state);
-  if (d.message) $('bjMsg').textContent = d.message;
-});
-socket.on('bj-result', d => {
-  S.bjBusy = false;
-  $('bjSeed').textContent = d.seed;
-  bjPaint(d.state);
-  $('bjMsg').textContent = d.message;
-  bjHistPush(d.net, d.outcomes);
-  sound(d.net > 0 ? 'win' : d.net === 0 ? 'pop' : 'miss');
-});
+const bjInsurance = take => { if (!S.bjBusy && !bjAttente) { bjBusyOn(); socket.emit('bj-insurance', { roomCode: S.code, take }); } };
+const bjPreuve = d => { if (d.hash) { $('bjHash').textContent = d.hash; $('bjSeed').textContent = 'révélée à la fin de la main'; } if (d.seed) $('bjSeed').textContent = d.seed; };
+socket.on('bj-state', d => { S.bjBusy = false; bjPreuve(d); if (bjT && S.view === 'bj' && d.state) bjFile(d.state); });
+socket.on('bj-result', d => { S.bjBusy = false; bjPreuve(d); if (bjT && S.view === 'bj' && d.state) bjFile(d.state, d); });
 
 // Boutons de mise rapide communs (10 / 50 / 100 / 500 / ÷2 / ×2 / Max) : mêmes réglages dans tous les jeux
 [['iceQuick', 'iceBetAmount'], ['jmQuick', 'jmBetAmount']].forEach(([row, input]) => $(row).addEventListener('click', e => {
@@ -617,7 +552,7 @@ function czcMark(rowId, inputId, attr) {
   const v = String(parseInt(inp.value) || 0);
   row.querySelectorAll(`[data-${attr}]`).forEach(b => b.classList.toggle('on', b.dataset[attr] === v));
 }
-[['arQuick', 'arBetAmount', 'a'], ['arDartQuick', 'arDarts', 'n'], ['bjQuick', 'bjBetAmount', 'a']].forEach(([row, inp, attr]) => {
+[['arQuick', 'arBetAmount', 'a'], ['arDartQuick', 'arDarts', 'n']].forEach(([row, inp, attr]) => {
   const f = () => czcMark(row, inp, attr);
   $(row).addEventListener('click', () => setTimeout(f)); $(inp).addEventListener('input', f); f();
 });

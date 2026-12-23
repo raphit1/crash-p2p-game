@@ -22,7 +22,9 @@ const io = new Server(server, { perMessageDeflate: false });
 // index.html doit être dans le dossier "public/"
 // La page d'accueil : chaque « ?v=1 » y est remplacé par un numéro propre à ce démarrage du serveur → après une mise en ligne, tout le monde reçoit les nouveaux fichiers, sans rien changer à la main
 const VERSION = Date.now().toString(36);
-const PAGE = require('fs').readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8').replace(/\?v=1\b/g, '?v=' + VERSION);
+// … et « IMAGES_JEUX » devient la liste des photos de jeux présentes (tuile.webp, banniere.webp) : le menu ne demande jamais une image qui n'existe pas
+const imagesJeux = q => { const f = require('fs'), d = path.join(__dirname, 'public', 'img'); return f.readdirSync(d).filter(x => f.existsSync(path.join(d, x, q + '.webp'))); };
+const PAGE = require('fs').readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8').replace(/\?v=1\b/g, '?v=' + VERSION).replace('/*IMAGES*/null', JSON.stringify({ tuile: imagesJeux('tuile'), banniere: imagesJeux('banniere') }));
 const accueil = (req, res) => res.set('Cache-Control', 'no-cache').type('html').send(PAGE);
 app.get(['/', '/index.html'], accueil);
 app.use(express.static(path.join(__dirname, 'public'), { index: false, setHeaders: (res, f) => { if (/\.(webp|woff2|mp3|m4a|png|svg)$/.test(f)) res.set('Cache-Control', 'public, max-age=3600'); } }));
@@ -1547,8 +1549,8 @@ io.on('connection', (socket) => {
         bjSend(room, player, { message: message || BJ_HINT[r.phase] || '' });
     }
 
-    function bjSend(room, player, extra = {}) { // la graine est envoyée avec chaque état : le client l'affiche dès la donne
-        socket.emit('bj-state', Object.assign({ state: bjPublic(player.bj, player.balance), seed: player.bj ? player.bj.seed : null }, extra));
+    function bjSend(room, player, extra = {}) { // pendant la main : seulement l'empreinte de la graine (la graine permettrait de deviner la carte cachée) ; elle est révélée dans bj-result
+        socket.emit('bj-state', Object.assign({ state: bjPublic(player.bj, player.balance), hash: player.bj ? sha256(player.bj.seed) : null }, extra));
     }
 
     socket.on('bj-insurance', ({ roomCode, take } = {}) => {
@@ -1618,7 +1620,7 @@ io.on('connection', (socket) => {
         const head = net > 0 ? `🎉 +${net} 🪙` : net === 0 ? '🤝 Mise rendue' : `😬 ${net} 🪙`;
         const message = `${head} — ${parts.join(' · ')}` + (res.dealerBJ ? ' (blackjack du croupier)' : ds > 21 ? ' (le croupier saute)' : ` (croupier : ${ds})`);
 
-        socket.emit('bj-result', { net, winnings, committed, message, seed: bj.seed,
+        socket.emit('bj-result', { net, winnings, committed, message, hash: sha256(bj.seed), seed: bj.seed,
             insurance: { stake: res.insuranceStake, win: res.insuranceWin },
             state: bjPublic(bj, player.balance), outcomes: res.hands.map(h => h.outcome) });
         broadcast(room);
