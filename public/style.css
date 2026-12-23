@@ -10,7 +10,7 @@ button{background:linear-gradient(180deg,#3fd68b,#17a057);color:#fff;font-weight
 button:hover{filter:brightness(1.1)}button:active{transform:scale(.97)}
 button:disabled{opacity:.5;cursor:not-allowed;filter:none}
 .hidden{display:none!important}
-#game-screen,#game-hub,#icefield-screen,#jm-screen{background:linear-gradient(180deg,#1a1026,#0c0814);border-radius:18px;padding:18px;border:1px solid rgba(212,162,76,.3);box-shadow:0 18px 50px rgba(0,0,0,.6)}
+#game-screen,#game-hub,#icefield-screen{background:linear-gradient(180deg,#1a1026,#0c0814);border-radius:18px;padding:18px;border:1px solid rgba(212,162,76,.3);box-shadow:0 18px 50px rgba(0,0,0,.6)}
 .history-container{display:flex;align-items:center;gap:8px;margin-bottom:12px}
 .history-bar{display:flex;gap:8px;overflow-x:auto;padding:4px 0;flex-grow:1;scrollbar-width:none}
 .history-bar::-webkit-scrollbar{display:none}
@@ -93,12 +93,6 @@ ul{padding-left:20px;text-align:left}
 .rankMe{color:#f6dc9a;font-weight:700;margin-left:6px}
 
 /* ---- Just mixed ---- */
-.jm-stage{position:relative;border-radius:16px;overflow:hidden;border:1px solid rgba(212,162,76,.45);box-shadow:0 14px 36px rgba(0,0,0,.55);margin-bottom:10px}
-.jm-stage svg{display:block;width:100%;height:auto}
-.cup{cursor:default}.pick .cup{cursor:pointer}
-.cup-in{transition:transform .45s cubic-bezier(.3,1.35,.5,1);transform-box:fill-box;transform-origin:50% 100%}
-.pick .cup:hover .cup-in{transform:translateY(-12px)}
-.cup-in.lift{transform:translateY(-84px) rotate(-9deg)}
 #prop{transform-box:fill-box;transform-origin:center;animation:propSpin .09s linear infinite}@keyframes propSpin{50%{transform:scaleY(.3)}}
 .ice-tile.stepping{transform:scale(.95);filter:brightness(1.15);box-shadow:0 0 0 2px #fff,0 0 18px rgba(125,211,252,.9),inset 0 0 14px #fff}
 

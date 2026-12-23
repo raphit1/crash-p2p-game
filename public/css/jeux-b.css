@@ -6,7 +6,7 @@
    ===================================================================== */
 
 /* ---------- Écran : plus de « carte » autour du jeu, le velours du fond suffit ---------- */
-#icefield-screen.jb-game, #jm-screen.jb-game, #cr-screen.jb-game {
+#icefield-screen.jb-game, #cr-screen.jb-game {
   background: none; border: 0; border-radius: 0; box-shadow: none;
   padding: 0 0 4px;
   text-align: center;
@@ -152,11 +152,6 @@
 /* =====================================================================
    JUST MIXED (gobelets sur tapis vert)
    ===================================================================== */
-#jm-screen .jm-stage { margin: 0; border: 2px solid var(--cz-gold-4); }
-#jm-screen .jm-stage .jm-bg { display: none; }
-#jm-screen .jm-stage:has(#jmSvg.pick) { box-shadow: 0 0 0 2px rgb(var(--ac) / .6), 0 0 26px rgb(var(--ac) / .35), inset 0 0 40px rgba(0, 0, 0, .55); }
-#jm-screen .jm-stage svg { display: block; width: 100%; height: auto; }
-#jm-screen:has(#jmSvg.pick) .jb-cta::before { content: "👆 Touche le gobelet de ton choix"; }
 
 /* =====================================================================
    CHICKEN ROAD
