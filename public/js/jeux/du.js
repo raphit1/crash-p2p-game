@@ -123,7 +123,7 @@
   }
 
   function action(a) {
-    if (a === 'defie') { const v = mise.valeur(); if (!v) return czToast('Entre une mise valide.'); if (v > S.balance) return czToast('Solde insuffisant.'); const o = { jeu: O.jeu, format: O.format, cote: O.cote, mise: v }; envoie(O.vers === '#robot' ? 'du-robot' : 'du-defier', O.vers && O.vers !== '#robot' ? Object.assign(o, { vers: O.vers }) : o); }
+    if (a === 'defie') { const v = mise.valeur(); if (!v) return czToast('Entre une mise valide.'); if (v > S.balance) return czToast('Pas assez de jetons.'); const o = { jeu: O.jeu, format: O.format, cote: O.cote, mise: v }; envoie(O.vers === '#robot' ? 'du-robot' : 'du-defier', O.vers && O.vers !== '#robot' ? Object.assign(o, { vers: O.vers }) : o); }
     else if (a === 'annule') envoie('du-annuler'); else if (a === 'quitte') quitte(); else if (a === 'revanche') envoie('du-revanche', { id: D.id });
   }
   Sons.banque('du', ['pfc', 'piece', 'mines', 'ticket']);

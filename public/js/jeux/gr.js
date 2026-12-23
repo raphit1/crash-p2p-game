@@ -329,7 +329,7 @@
   }
 
   function achete(t, prixU, nb) {
-    if (J.occupe) return; t = t || choix(); prixU = prixU || mise(); nb = nb || J.nb; if (!prixU) return czToast('Choisis un prix.'); if (prixU * nb > S.balance) { son('refus'); return czToast('Tu n\'as pas assez de jetons.'); }
+    if (J.occupe) return; t = t || choix(); prixU = prixU || mise(); nb = nb || J.nb; if (!prixU) return czToast('Choisis un prix.'); if (prixU * nb > S.balance) { son('refus'); return czToast('Pas assez de jetons.'); }
     J.occupe = true; J.gen++; bouton(); son('clic'); envoie('achete', { t, mise: prixU, nb }); clearTimeout(J.garde); J.garde = setTimeout(() => { if (J.occupe && J.attend) { J.occupe = J.attend = false; bouton(); } }, 5000); J.attend = true;
   }
   async function recoit(L, reprise) { // les tickets arrivent du serveur
@@ -441,7 +441,7 @@
       el = e; m = Kit.mise(q('#grMise'), { id: 'grPrix', defaut: 10, etiquette: 'Prix du ticket', onChange() { bouton(); lots(); } });
       try { const c = ORDRE.indexOf(localStorage.getItem('gr-choix')); if (c >= 0) J.choix = J.pos = c; } catch (x) {}
       q('.gr-nb').addEventListener('click', x => { const b = x.target.closest('button'); if (!b) return; J.nb = +b.dataset.n; q('.gr-nb').querySelectorAll('button').forEach(o => o.classList.toggle('on', o === b)); bouton(); });
-      q('.gr-b1').onclick = () => { if (J.phase === 'etal') achete(); else if (!J.fini) toutGratter(); else if (J.k < J.lot.length - 1) suivant(); else { const t = J.tk, n = J.lot.length; if (t.mise * n > S.balance) return czToast('Tu n\'as pas assez de jetons.'); J.occupe = true; bouton(); const g = J.gen; q('.gr-grand').classList.remove('on'); depart(J.res[J.k] > 0).then(() => { if (g !== J.gen) return; J.occupe = false; achete(t.t, t.mise, n); }); } };
+      q('.gr-b1').onclick = () => { if (J.phase === 'etal') achete(); else if (!J.fini) toutGratter(); else if (J.k < J.lot.length - 1) suivant(); else { const t = J.tk, n = J.lot.length; if (t.mise * n > S.balance) return czToast('Pas assez de jetons.'); J.occupe = true; bouton(); const g = J.gen; q('.gr-grand').classList.remove('on'); depart(J.res[J.k] > 0).then(() => { if (g !== J.gen) return; J.occupe = false; achete(t.t, t.mise, n); }); } };
       q('.gr-b2').onclick = () => { if (J.fini && J.k >= J.lot.length - 1) retourEtal(); else toutOuvrir(); };
       q('.gr-grand').onclick = () => q('.gr-grand').classList.remove('on');
       branche(); brancheEtal(); historique();

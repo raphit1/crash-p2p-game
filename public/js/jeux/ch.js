@@ -386,7 +386,7 @@
 
   /* ---------- Gestes ---------- */
   function parie(type, a, b) {
-    if (!E || E.phase !== 'paris') return Sons.joue('refus', { v: .5 }); const m = mise.valeur(); if (!m) return czToast('Choisis une mise.'); if (m > S.balance) { Sons.joue('refus', { v: .6 }); return czToast('Solde insuffisant !'); }
+    if (!E || E.phase !== 'paris') return Sons.joue('refus', { v: .5 }); const m = mise.valeur(); if (!m) return czToast('Choisis une mise.'); if (m > S.balance) { Sons.joue('refus', { v: .6 }); return czToast('Pas assez de jetons.'); }
     Sons.joue('jeton_pose', { v: .8 }); Jeux.envoie('ch-miser', { type, a, b, m });
   }
   function clic(e) {

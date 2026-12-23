@@ -527,7 +527,7 @@ function bjHistPush(net, o) {
   $('bjHist').innerHTML = S.bjHist.map(([c, t]) => `<span class="${c}">${t}</span>`).join('');
 }
 function bjDeal() {
-  const m = bjM.valeur(); if (S.bjBusy || bjDonne) return; if (!m) return czToast('Choisis d\'abord ta mise.'); if (m > S.balance) return czToast('Solde insuffisant.');
+  const m = bjM.valeur(); if (S.bjBusy || bjDonne) return; if (!m) return czToast('Choisis d\'abord ta mise.'); if (m > S.balance) return czToast('Pas assez de jetons.');
   if (window.soldeVers) soldeVers(S.balance - m); bjTient = true; // la mise part tout de suite, le reste attendra les cartes
   bjDonne = true; bjBusyOn(); bjQ('.tc-resultat').classList.remove('on'); $('bjSeed').textContent = 'révélée à la fin de la main'; bjDit = ''; const plein = bjT.cartes('c').length; bjMisee = m;
   bjT.file(async () => { bjVu = null; if (plein) { bjT.tas().forEach(n => bjT.fixeMise(n.replace('+', ''), 0)); bjT.ramasse(); await TableCartes.attends(Kit.calme() ? 0 : 330); } if (bjMisee) await bjT.mise(bjJ(0), m); });

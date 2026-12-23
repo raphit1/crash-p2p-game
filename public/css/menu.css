@@ -66,7 +66,7 @@
   .mj-rayon, .mj-perso .mj-rayon { grid-column: 1 / -1; margin-top: 44px; } .mj-rayon h3 { font-size: 30px; } .mj-perso h3 { font-size: 20px; } .mj-perso .r-fav:not(:last-child) { grid-column: 1 / 7; } .mj-perso .r-fav + .r-rec { grid-column: 7 / -1; }
   .mj-liste { margin: 0; padding: 0; gap: 20px; overflow: visible; } .mj-perso .mj-liste { gap: 14px; overflow-x: auto; } .mj-t.petite { flex-basis: 92px; }
   .r-direct .mj-liste { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); } .r-direct .mj-t.large .app-icon { aspect-ratio: auto; height: 236px; }
-  .r-table .mj-liste { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; } .r-table .mj-t.haute .app-icon { aspect-ratio: auto; height: 230px; }
+  .r-table .mj-liste { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; } @media (min-width: 1180px) { .r-table .mj-liste { grid-template-columns: repeat(7, minmax(0, 1fr)); } } /* sept tables : une seule rangée, plus de Hi-Lo tout seul en dessous */ .r-table .mj-t.haute .app-icon { aspect-ratio: auto; height: 230px; }
   .r-machine { grid-column: 1 / 6; } .r-eclair { grid-column: 6 / -1; } .r-machine .mj-t.large .app-icon { aspect-ratio: auto; height: 358px; } .r-eclair .mj-liste { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 22px 16px; } .r-machine .app-name { font-size: 24px !important; }
 }
 @media (prefers-reduced-motion: reduce) { .mj-une.la .app-icon img, .mj-points .on i::after { animation: none; } .mj-points .on i::after { transform: none; } }

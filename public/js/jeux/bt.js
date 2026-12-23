@@ -56,7 +56,7 @@
     if (!s.mise) return pose(i); Jeux.envoie('bt-miser', { siege: i, montant: 0 }); delete derniere[i];
   }
   const pose = i => { const v = mise.valeur(); if (!v) return czToast('Choisis d\'abord ta mise.'); derniere[i] = v; Jeux.envoie('bt-miser', { siege: i, montant: v }); };
-  function miseTout() { const l = moiS().filter(([s]) => !s.mise); if (!l.length) return; if (mise.valeur() * l.length > S.balance) { if (mise.valeur() > S.balance) return czToast('Solde insuffisant.'); return pose(l[0][1]); } l.forEach(([, i]) => pose(i)); }
+  function miseTout() { const l = moiS().filter(([s]) => !s.mise); if (!l.length) return; if (mise.valeur() * l.length > S.balance) { if (mise.valeur() > S.balance) return czToast('Pas assez de jetons.'); return pose(l[0][1]); } l.forEach(([, i]) => pose(i)); }
 
   /* ---------- commandes au pouce ---------- */
   function phrase(e) {
