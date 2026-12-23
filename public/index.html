@@ -32,6 +32,7 @@
     <link rel="stylesheet" href="/css/tuto.css?v=1">
     <link rel="stylesheet" href="/css/leger.css?v=1">
     <link rel="stylesheet" href="/css/roulette.css?v=1">
+    <link rel="stylesheet" href="/css/plinko.css?v=1">
     <link rel="stylesheet" href="/css/crash.css?v=1">
     <link rel="preload" href="/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 </head>
@@ -227,8 +228,8 @@
             </div>
         </div>
 
-        <!-- 7. ÉCRAN CHICKEN ROAD -->
-        <div id="pk-screen" class="hidden cz-game ja-game">
+        <!-- ÉCRAN PLINKO (solo) — plateau et commandes : js/plinko-moteur.js -->
+        <div id="pk-screen" class="hidden cz-game">
             <div class="cz-topbar">
                 <button class="cz-btn cz-btn--ghost cz-btn--icon cz-back" onclick="returnToHub()" aria-label="Retour aux jeux">‹</button>
                 <span class="cz-tb-timer">⏳ <span class="sessionTimerDisplay">--:--</span></span>
@@ -236,38 +237,15 @@
                 <button class="musicBtn cz-btn cz-btn--ghost cz-btn--icon" onclick="toggleMusic()" title="Musique on/off">🎵</button>
             </div>
 
-            <section class="cz-stage ja-frame ja-pk">
-                <div class="ja-head"><span class="ja-name">Plinko</span><div class="history-bar" id="pkHist"></div></div>
-                <div class="pk-wrap"><canvas id="pkCanvas" width="680" height="560"></canvas></div>
-            </section>
-            <p id="pkStatus" class="ja-status">Choisis le risque, les rangées et le nombre de billes, puis lâche-les !</p>
+            <div class="cz-stage pl-scene pk-scene">
+                <div class="pl-ligne pk-haut"><div id="pkStatus" class="pk-lancer" aria-live="off"></div><div id="pkHist" class="pk-hist"></div></div>
+                <div class="pl-boite" id="pkBoite"></div>
+            </div>
             <div class="cz-controls">
-            <div class="cz-panel ja-panel">
-                <div class="ja-bet" id="pkQuick">
-                    <div class="ja-amt-row">
-                        <label class="ja-amt"><small>Mise par bille</small><span class="ja-amt-in"><input type="number" id="pkBetAmount" value="50" min="1" inputmode="numeric"><i>🪙</i></span></label>
-                        <button type="button" class="cz-btn cz-btn--ghost" data-f=".5">÷2</button><button type="button" class="cz-btn cz-btn--ghost" data-f="2">×2</button><button type="button" class="cz-btn cz-btn--ghost" data-f="max">Max</button>
-                    </div>
-                    <div class="ja-chips"><button type="button" class="cz-chip cz-chip--10" data-a="10">10</button><button type="button" class="cz-chip cz-chip--50" data-a="50">50</button><button type="button" class="cz-chip cz-chip--100" data-a="100">100</button><button type="button" class="cz-chip cz-chip--500" data-a="500">500</button></div>
-                </div>
-                <div id="pkTotal" class="ja-total">Mise totale : —</div>
+                <details class="pl-equite"><summary>🔒 Tirage vérifiable</summary><div>Empreinte de ton prochain lancer : <code id="pkEmpreinte">…</code><p id="pkProof">La graine sera révélée quand ta dernière bille sera arrivée.</p></div></details>
+                <div class="card rank-card ja-rank"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
             </div>
-            <div class="cz-panel ja-panel">
-                <div class="cz-label">Risque</div>
-                <div class="cz-seg ja-seg ja-risk" id="pkRisks"></div>
-                <div class="ja-line"><span class="cz-label">Rangées</span>
-                    <div class="mn-count ja-step"><button id="pkRowsMinus" type="button" class="cz-btn cz-btn--ghost cz-btn--icon" aria-label="Une rangée de moins">−</button><input type="number" id="pkRows" value="12" min="8" max="16" inputmode="numeric"><button id="pkRowsPlus" type="button" class="cz-btn cz-btn--ghost cz-btn--icon" aria-label="Une rangée de plus">+</button></div>
-                </div>
-                <div class="cz-seg ja-seg ja-mini" id="pkRowQuick"><button type="button" data-n="8">8</button><button type="button" data-n="10">10</button><button type="button" data-n="12">12</button><button type="button" data-n="14">14</button><button type="button" data-n="16">16</button></div>
-                <div class="ja-line"><span class="cz-label">Billes</span>
-                    <input type="number" id="pkBalls" value="1" min="1" max="20" inputmode="numeric" class="ja-num">
-                </div>
-                <div class="cz-seg ja-seg ja-mini" id="pkBallQuick"><button type="button" data-n="1">1</button><button type="button" data-n="3">3</button><button type="button" data-n="5">5</button><button type="button" data-n="10">10</button><button type="button" data-n="20">20</button></div>
-            </div>
-            </div>
-            <div class="cz-cta"><button id="pkStartBtn" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block" onclick="pkStart()">Lâcher les billes</button></div>
-            <details class="ja-fair"><summary>🔒 Équité prouvable (hash SHA-256)</summary><div id="pkProof" class="ja-proof"></div></details>
-            <div class="card rank-card ja-rank"><h4>🏆 Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
+            <div class="cz-cta" id="pkCmd"></div>
         </div>
         <div id="mn-screen" class="hidden cz-game jb-game">
             <div class="cz-topbar">
@@ -458,7 +436,7 @@
             <div class="card rank-card ja-rank"><h4>🏆 Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
             <div class="ph-fond hidden" id="phFond" onclick="if(event.target===this)phAchatFermer()"><div class="ph-achat" id="phAchatBox" role="dialog" aria-label="Acheter la Fusion"></div></div>
         </div>
-        <div id="hl-screen" class="hidden cz-game ja-game">
+        <div id="hl-screen" class="hidden cz-game">
             <div class="cz-topbar">
                 <button class="cz-btn cz-btn--ghost cz-btn--icon cz-back" onclick="returnToHub()" aria-label="Retour aux jeux">‹</button>
                 <span class="cz-tb-timer">⏳ <span class="sessionTimerDisplay">--:--</span></span>
@@ -466,34 +444,18 @@
                 <button class="musicBtn cz-btn cz-btn--ghost cz-btn--icon" onclick="toggleMusic()" title="Musique on/off">🎵</button>
             </div>
 
-            <section class="cz-stage ja-frame cz-felt ja-hl">
-                <div class="ja-head"><span class="ja-name">Hi-Lo</span><div class="hl-trail" id="hlTrail"></div></div>
-                <div class="ja-hl-table">
-                    <div class="ja-deck" aria-hidden="true"><div class="pcard back"></div><div class="pcard back"></div><div class="pcard back"></div></div>
-                    <div class="hl-table" id="hlTable"><div class="pcard back"></div></div>
-                </div>
-                <button id="hlSkip" type="button" class="cz-btn cz-btn--ghost ja-skip" style="display:none">⏭️ Passer (gratuit)</button>
+            <section class="cz-stage hl-scene" id="hlScene">
+                <div class="hl-salle" aria-hidden="true"></div><div class="hl-lueur" aria-hidden="true"></div><div class="hl-nuit" aria-hidden="true"></div>
+                <div class="hl-reflets" aria-hidden="true"></div><div class="hl-eau" aria-hidden="true"></div>
+                <div class="hl-echelle" aria-hidden="true"></div><div class="hl-rangee"></div>
+                <div class="hl-tete"><div class="hl-mult"><b id="hlMult">×1,00</b><small id="hlGain">Ta mise</small></div><button type="button" id="hlSkip" class="hl-passe" data-son=""></button></div>
+                <div class="hl-mot" id="hlStatus" role="status"></div><div class="hl-fin" role="status"></div>
             </section>
-            <p id="hlStatus" class="ja-status">Devine si la prochaine carte sera plus haute ou plus basse. Égalité = perdu. Encaisse quand tu veux !</p>
-            <div class="ja-stats"><div class="cz-stat"><small>Multiplicateur</small><b id="hlMult">—</b></div><div class="cz-stat"><small>Gain actuel</small><b id="hlGain">0 🪙</b></div><div class="cz-stat"><small>Série</small><b id="hlSteps">0</b></div></div>
-            <div class="cz-controls">
-            <div class="cz-panel ja-panel">
-                <div class="ja-bet" id="hlQuick">
-                    <div class="ja-amt-row">
-                        <label class="ja-amt"><small>Mise</small><span class="ja-amt-in"><input type="number" id="hlBet" value="50" min="1" inputmode="numeric"><i>🪙</i></span></label>
-                        <button type="button" class="cz-btn cz-btn--ghost" data-f=".5">÷2</button><button type="button" class="cz-btn cz-btn--ghost" data-f="2">×2</button><button type="button" class="cz-btn cz-btn--ghost" data-f="max">Max</button>
-                    </div>
-                    <div class="ja-chips"><button type="button" class="cz-chip cz-chip--10" data-a="10">10</button><button type="button" class="cz-chip cz-chip--50" data-a="50">50</button><button type="button" class="cz-chip cz-chip--100" data-a="100">100</button><button type="button" class="cz-chip cz-chip--500" data-a="500">500</button></div>
-                </div>
-            </div>
-            </div>
-            <div class="cz-cta ja-hl-cta">
-                <button id="hlStartBtn" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block" onclick="hlStart()">Distribuer 🃏</button>
-                <div class="hl-btns ja-hl-btns" id="hlBtns" style="display:none"><button id="hlHi" type="button" class="cz-btn cz-btn--gold ja-hl-btn">⬆ Plus haut<small id="hlHiS"></small></button><button id="hlLo" type="button" class="cz-btn cz-btn--gold ja-hl-btn">⬇ Plus bas<small id="hlLoS"></small></button></div>
-                <button id="hlCashBtn" class="cz-btn cz-btn--green cz-btn--xl cz-btn--block hidden" onclick="hlCash()">ENCAISSER</button>
-            </div>
-            <details class="ja-fair"><summary>🔒 Équité prouvable (hash SHA-256)</summary><div id="hlProof" class="ja-proof"></div></details>
-            <div class="card rank-card ja-rank"><h4>🏆 Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
+            <div class="cz-controls"><div class="cz-panel" id="hlMise"></div></div>
+            <div class="cz-cta tc-barre hl-barre"><div class="tc-rapide" id="hlRapide"></div><div class="hl-cmd" id="hlCmd"></div></div>
+            <details class="tc-pli"><summary>Les règles en trois lignes</summary><ul><li><b>Devine :</b> la prochaine carte sera-t-elle plus haute ou plus basse ? L'As est la plus petite, le Roi la plus grande.</li><li><b>Même valeur :</b> c'est perdu. Le pourcentage affiché en tient compte.</li><li><b>Encaisse quand tu veux :</b> chaque bonne réponse multiplie ta mise, une erreur te fait tout perdre. Retour moyen : 98,5 %, quel que soit le moment où tu t'arrêtes.</li></ul></details>
+            <details class="tc-pli"><summary>Équité du tirage</summary><div class="tc-preuve" id="hlProof"><p>L'empreinte du tirage s'affiche ici dès que tu distribues.</p></div></details>
+            <div class="card rank-card ja-rank"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
         </div>
         <div id="cf-screen" class="hidden cz-game cf-jeu">
             <div class="cz-topbar">
@@ -655,57 +617,20 @@
                 <span class="cz-tb-bal"><span class="playerBalance">1000</span> 🪙</span>
                 <button class="musicBtn cz-btn cz-btn--ghost cz-btn--icon" onclick="toggleMusic()" title="Musique on/off">🎵</button>
             </div>
-            <div class="cz-stage bj-felt cz-felt czc-bj-table">
-                <div class="bj-shoe" id="bjShoe" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
-                <div class="bj-zone czc-bj-dealer">
-                    <div class="czc-bj-zonehead"><span class="bj-label">Croupier</span><div class="bj-scorebox" id="bjDealerScore"></div></div>
-                    <div class="bj-cards" id="bjDealer"></div>
-                </div>
-                <div class="bj-banner"><b>Blackjack paye 3 contre 2</b><span>Le croupier tire à 16 et reste sur 17 · Égalité = mise rendue</span></div>
-                <div class="bj-zone czc-bj-player">
-                    <div class="bj-hands" id="bjPlayer"></div>
-                    <div class="bj-label czc-bj-you">Toi</div>
-                </div>
-                <div id="bjMsg" class="czc-bj-msg"></div>
-            </div>
-            <p id="bjStatus" class="czc-status">Blackjack classique : 52 cartes, mélangées à chaque main. Approche 21 sans le dépasser et bats le croupier.</p>
-            <div class="history-bar czc-hist" id="bjHist"></div>
-            <div class="cz-controls">
-                <div class="cz-panel czc-bet" id="bjBetBox">
-                    <div class="czc-bet-head"><label class="cz-label" for="bjBetAmount">Mise</label></div>
-                    <div class="czc-quick" id="bjQuick">
-                        <div class="czc-amt">
-                            <input type="number" id="bjBetAmount" value="50" min="1" inputmode="numeric">
-                            <button class="cz-btn cz-btn--ghost" data-f=".5">÷2</button><button class="cz-btn cz-btn--ghost" data-f="2">×2</button><button class="cz-btn cz-btn--ghost" data-f="max">Max</button>
-                        </div>
-                        <div class="czc-chips">
-                            <button class="cz-chip cz-chip--10" data-a="10">10</button><button class="cz-chip cz-chip--50" data-a="50">50</button><button class="cz-chip cz-chip--100" data-a="100">100</button><button class="cz-chip cz-chip--500" data-a="500">500</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="cz-cta bj-actions czc-bj-actions">
-                <button id="bjDealBtn" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block" onclick="bjDeal()">Distribuer 🂠</button>
-                <button id="bjHitBtn" class="hidden cz-btn cz-btn--green czc-act" onclick="bjHit()"><span class="czc-ico">➕</span>Tirer</button>
-                <button id="bjStandBtn" class="hidden cz-btn cz-btn--ruby czc-act" onclick="bjStand()"><span class="czc-ico">✋</span>Rester</button>
-                <button id="bjDoubleBtn" class="hidden cz-btn cz-btn--gold czc-act" onclick="bjDouble()"><span class="czc-ico">×2</span>Doubler</button>
-                <button id="bjSplitBtn" class="hidden cz-btn czc-act czc-act--blue" onclick="bjSplit()"><span class="czc-ico">✂️</span>Séparer</button>
-                <button id="bjInsBtn" class="hidden cz-btn cz-btn--green czc-act czc-act--wide" onclick="bjInsurance(true)">Assurance 🛡️</button>
-                <button id="bjNoInsBtn" class="hidden cz-btn cz-btn--ghost czc-act czc-act--wide" onclick="bjInsurance(false)">Non merci</button>
-            </div>
-            <details class="bj-rules czc-fold"><summary>📖 Règles du blackjack</summary><ul>
-                <li><b>But :</b> avoir un total plus proche de 21 que le croupier, sans dépasser 21 (sinon tu « sautes » et tu perds).</li>
-                <li><b>Cartes :</b> 2 à 10 = leur valeur, Valet/Dame/Roi = 10, <b>As = 11 ou 1</b> (le meilleur choix pour toi). « 7/17 » = main souple (l'As vaut 1 ou 11).</li>
-                <li><b>Blackjack :</b> As + carte de 10 sur les 2 premières cartes → payé <b>3 pour 2</b> (mise 100 → +150).</li>
-                <li><b>Croupier :</b> tire jusqu'à 16, <b>reste sur tous les 17</b> (même souple). Il regarde sa carte cachée s'il montre un As ou un 10 : en cas de blackjack, la main s'arrête.</li>
-                <li><b>Doubler :</b> sur tes 2 premières cartes, tu doubles ta mise et tu reçois <b>une seule</b> carte.</li>
-                <li><b>Séparer :</b> 2 cartes de même valeur (ex. 8+8, ou Roi+10) → 2 mains, 1 mise chacune. Tu peux re-séparer jusqu'à 4 mains et doubler après un split. Un As séparé ne reçoit qu'une carte et ne se re-sépare pas ; 21 après split = paiement 1:1 (pas un blackjack).</li>
-                <li><b>Assurance :</b> si le croupier montre un As, tu peux miser la moitié de ta mise : payée 2:1 s'il a blackjack.</li>
-                <li><b>Égalité :</b> mise rendue. Paiements : victoire 1:1, blackjack 3:2.</li></ul></details>
-            <details class="czc-fold">
-                <summary>🔒 Équité de la main (graine de mélange)</summary>
-                <div class="provably-fair-box"><b>Graine de mélange (révélée en fin de main) :</b> <span id="bjSeed" class="czc-hash">—</span></div>
-            </details>
+            <div class="cz-stage bj-scene"><div class="bj-table"></div><div class="tc-resultat" role="status"></div></div>
+            <div class="cz-controls"><div class="cz-panel bj-mise"></div></div>
+            <div class="cz-cta tc-barre"><div class="tc-info"><span class="bj-phrase" role="status">Choisis ta mise et lance la donne</span></div><div class="tc-rapide"></div><div class="tc-cmd"></div></div>
+            <div class="cz-panel tc-carte"><h4>Tes dernières mains</h4><div class="tc-histo" id="bjHist"><em>Aucune main jouée pour le moment</em></div></div>
+            <details class="tc-pli"><summary>Règles du blackjack</summary><ul>
+                <li><b>But :</b> t'approcher de 21 plus que le croupier, sans dépasser. Au-dessus de 21, c'est perdu tout de suite.</li>
+                <li><b>Cartes :</b> Valet, Dame et Roi valent 10. L'As vaut 1 ou 11, au mieux pour toi : « 7 / 17 » veut dire les deux.</li>
+                <li><b>Blackjack :</b> un As et une carte de 10 dès le départ, payé 3 pour 2 (100 misés rapportent 150).</li>
+                <li><b>Croupier :</b> il tire jusqu'à 16 et reste dès 17. S'il montre un As ou un 10, il regarde sa carte cachée : en cas de blackjack, la main s'arrête.</li>
+                <li><b>Doubler :</b> sur tes deux premières cartes, tu doubles ta mise et tu reçois une seule carte.</li>
+                <li><b>Séparer :</b> deux cartes de même valeur font deux mains, une mise chacune, quatre mains au plus. Un As séparé ne reçoit qu'une carte ; 21 après séparation est payé 1 pour 1.</li>
+                <li><b>Assurance :</b> si le croupier montre un As, la moitié de ta mise te protège, payée 2 pour 1 s'il a blackjack.</li>
+                <li><b>Égalité :</b> ta mise est rendue.</li></ul></details>
+            <details class="tc-pli"><summary>Équité de la main</summary><div class="tc-preuve"><p>Le paquet est mélangé avant la donne à partir d'une graine secrète. Son empreinte SHA-256 :</p><code id="bjHash">—</code><p>La graine, révélée à la fin de la main :</p><code id="bjSeed">—</code></div></details>
             <div class="card rank-card czc-rank"><h4>🏆 Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
         </div>
     </div>
@@ -782,6 +707,7 @@
 
     <script src="/socket.io/socket.io.js"></script>
     <script src="/plinko-tables.js"></script>
+    <script src="/js/plinko-moteur.js?v=1"></script>
     <script src="/js/leger.js?v=1"></script>
     <script src="/js/core.js?v=1"></script>
     <script src="/js/sons.js?v=1"></script>
