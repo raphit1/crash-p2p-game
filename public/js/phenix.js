@@ -15,6 +15,7 @@ const PH = { pret: false, occupe: false, turbo: false, saute: false, vol: 2, kee
   const mise = () => Math.max(0, parseInt($('phBet').value) || 0), jet = x => Math.round(x * PH.unit);
   const msg = (h, c = '') => { const m = $('phMsg'); m.className = 'ph-msg ' + c; m.innerHTML = h; };
   const doux = matchMedia('(prefers-reduced-motion: reduce)');
+  Bus.sur('leger', () => { if (PH.pret && S.view === 'ph') { PhSoleil.stop(); PhAstres.stop(); PhSoleil.go(); PhAstres.go(); } });
   const hasard = () => { const r = Math.random(); return r < .05 ? CASH : r < .06 ? EGG : r < .1 ? WILD : Math.floor(Math.random() * 8); };
   const symb = (t, v) => t === JACK ? `<div class="phs jk"><img src="${src(t, v)}" alt="" draggable="false"><b class="jn">${JN[v]}</b></div>`
     : t === CASH ? `<div class="phs br"><img src="${src(t)}" alt="" draggable="false"><b class="${court(jet(v)).length > 4 ? 'xs' : court(jet(v)).length > 3 ? 'sm' : ''}">${court(jet(v))}</b></div>`
