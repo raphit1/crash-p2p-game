@@ -66,7 +66,7 @@ const Glace = (() => {
   }
   const RID = [[.42, .13, 2.3, .11, .74, 1.15, 0], [.62, .12, 1.6, -.075, .66, .95, 1], [.80, .10, 3.1, .055, .50, .62, 2]]; // [hauteur, ampleur, fréquence, vitesse, taille, force, couleur]
   function peintCiel() {
-    if (!ciel.width) { ciel.width = CL; ciel.height = CH; cc = ciel.getContext('2d'); }
+    if (!ciel.width) { ciel.width = CL; ciel.height = CH; cc = ciel.getContext('2d', { willReadFrequently: true }); }
     bandes = bandes || rubans(); const c = cc; c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; const g = c.createLinearGradient(0, 0, 0, CH); g.addColorStop(0, '#04060f'); g.addColorStop(.55, '#081327'); g.addColorStop(1, '#10304a'); c.fillStyle = g; c.fillRect(0, 0, CL, CH);
     c.globalCompositeOperation = 'lighter'; const n = CL, l = 1, t = T;
     for (const [b, am, fq, vi, ta, fo, co] of RID) for (let i = 0; i < n; i++) {
@@ -84,8 +84,8 @@ const Glace = (() => {
     c.fillStyle = '#04060f'; c.fillRect(0, 0, W, H); c.imageSmoothingEnabled = true; c.drawImage(ciel, 0, y0 - hc, W, hc);
     c.fillStyle = '#e8f4ff'; for (const [x, y, r, p] of etoiles) { c.globalAlpha = (.25 + .45 * Math.abs(Math.sin(T * .6 + p))) * (1 - y) * .9; c.fillRect(x, y0 - hc + y * hc * .8, r, r); } c.globalAlpha = 1;
     // l'eau : le ciel et les montagnes à l'envers, ligne par ligne sur une petite toile, avec une ondulation
-    const M = im.monts, ml = Math.max(W * 1.14, 470), mh = M ? Math.min(ml * M.height / M.width, H * .275) : 0, mx = (W - ml) / 2 - PAR(), he = H - y0, br = !calme(), q = eau.getContext('2d', { alpha: false });
-    if (br || !fond.eau) { fond.eau = !!M; const s = eau2.getContext('2d', { alpha: false }), kx = CL / W, ky = CH / hc; s.drawImage(ciel, 0, 0); if (M) s.drawImage(M, mx * kx, CH - mh * .965 * ky, ml * kx, mh * ky);
+    const M = im.monts, ml = Math.max(W * 1.14, 470), mh = M ? Math.min(ml * M.height / M.width, H * .275) : 0, mx = (W - ml) / 2 - PAR(), he = H - y0, br = !calme(), q = eau.getContext('2d', { alpha: false, willReadFrequently: true });
+    if (!fond.eau || br && (T * 20 | 0) !== fond.e) { fond.eau = !!M; fond.e = T * 20 | 0; const s = eau2.getContext('2d', { alpha: false, willReadFrequently: true }), kx = CL / W, ky = CH / hc; s.drawImage(ciel, 0, 0); if (M) s.drawImage(M, mx * kx, CH - mh * .965 * ky, ml * kx, mh * ky);
       for (let j = 0; j < CH; j++) { const a = j / CH, on = Math.sin(T * 1.3 + j * .62) * (.5 + a * 3.4) + Math.sin(T * .7 + j * .21) * a * 3, sy = CH - 1 - Math.min(CH - 1, a * CH * 1.06 + (br ? Math.sin(T * 1.7 + j * .9) * a * 2.4 : 0)); q.drawImage(eau2, 0, Math.max(0, sy), CL, 1, on - 5, j, CL + 10, 1); } }
     c.globalAlpha = .78; c.drawImage(eau, 0, y0, W, he); c.globalAlpha = 1; let g = c.createLinearGradient(0, y0, 0, H); g.addColorStop(0, 'rgba(6,16,30,.12)'); g.addColorStop(.35, 'rgba(3,9,18,.46)'); g.addColorStop(1, 'rgba(1,4,9,.84)'); c.fillStyle = g; c.fillRect(0, y0, W, he);
     if (M) c.drawImage(M, mx, y0 - mh * .965, ml, mh);
