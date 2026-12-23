@@ -2,324 +2,365 @@
 /* ============================================================
    machine.js — client de la machine à sous « LA NUIT DU LOUP »
    Le serveur décide de TOUT (grille, roue, bonus, prix) ; ici on ne fait que raconter le résultat avec des animations et des sons (voir sons-slot.js).
-   Mécanique identique à Huff N' Even More Puff : lanternes (Hard Hat), scies (Buzz Saw), scie dorée, roue, roue améliorée,
-   Scie / Mega Chapeau / Manoir / Tours gratuits (+ versions SUPER en 5×6), maisons Paille → Bois → Brique, jackpots.
+   Images et particules : symboles.js (SlImg, NlFx). Habillage : css/machine.css (classes « nl- »).
+   Lanternes → tours gratuits, scies → la roue, scie dorée → roue améliorée, maisons paille → bois → brique, jackpots.
    ============================================================ */
 const SL_SYM = ['WO', 'VA', 'OW', 'CF', 'CD', 'A', 'K', 'Q', 'J', 'TE', 'NE', 'WD', 'HT', 'SW', 'GS'];
-const SL_EMO = { WO: '🐺', VA: '🧛', OW: '🦉', CF: '⚰️', CD: '🕯️', WD: '🌕', HT: '🏮' };
 const SL_WD = 11, SL_HT = 12, SL_SW = 13, SL_GS = 14;
-const SL_HOUSE = ['', '🪦', '🏚️', '🏰'], SL_HNAME = ['', 'Tombe', 'Crypte', 'Manoir hanté'];
-const SL_JPN = { mini: 'MINI', mini2: 'MINI ×2', minor: 'MINOR', major: 'MAJOR', grand: 'GRAND', super: 'SUPER' };
-const SL_MODE = { fs: ['TOURS GRATUITS', '6 tours : chaque lanterne pose ou améliore un cadre'], bs: ['LA SCIE', 'les scies traversent la grille et posent une maison sur chaque case traversée'], mh: ['MEGA CHAPEAU', 'un tour de méga-lanternes, puis 6 tours'], ms: ['LE MANOIR', 'des cadres en Brique dès le départ'] };
-const SL = { inited: false, busy: false, playing: false, got: false, turbo: false, skip: false, pending: 0, unit: 0, g: 0, active: false, cells: [], rows: 3, run: 0, jp: { mini: 20, minor: 100, major: 1000, grand: 5000, super: 7500 }, buy: [null, { n: 'La Roue', price: 45 }, { n: 'Tours Gratuits', price: 32.5 }, { n: 'Roue améliorée', price: 266 }], hist: [], endData: null, wrot: 0, auto: 0, autoOn: false };
+const SL_HNAME = ['', 'Les maisons de paille', 'Les maisons de bois', 'Les manoirs de brique'];
+const SL_JPN = { mini: 'Mini', mini2: 'Mini ×2', minor: 'Minor', major: 'Major', grand: 'Grand', super: 'Super' };
+const SL_MODE = { fs: ['Tours gratuits', 'Chaque lanterne pose une maison ou l’améliore', 'tours', 'HT'], bs: ['La Scie', 'Les scies traversent la grille et bâtissent sur leur passage', 'scie', 'SW'], mh: ['Mega Chapeau', 'Des chapeaux géants cachent des maisons de paille', 'chapeau', 'chapeau'], ms: ['Le Manoir', 'Des manoirs de brique dès le départ', 'manoir', 'maison-3'] };
+const SL = { inited: false, busy: false, playing: false, got: false, turbo: false, skip: false, pending: 0, unit: 0, g: 0, active: false, cells: [], cols: [], rows: 3, run: 0, jp: { mini: 20, minor: 100, major: 1000, grand: 5000, super: 7500 }, buy: [null, { n: 'La Roue', price: 45 }, { n: 'Tours Gratuits', price: 32.5 }, { n: 'Roue améliorée', price: 266 }], hist: [], endData: null, wrot: 0, auto: 0, autoOn: false };
 const slSleep = ms => new Promise(r => setTimeout(r, SL.skip ? 0 : SL.turbo ? ms * .4 : ms));
-// scie circulaire dessinée en SVG (grise ou dorée)
-const slSaw = gold => { let p = ''; for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12, r = i % 2 ? 36 : 47; p += (i ? 'L' : 'M') + (50 + Math.cos(a) * r).toFixed(1) + ' ' + (50 + Math.sin(a) * r).toFixed(1); } const g = gold ? ['#fff3b0', '#f5b301', '#8a5a00'] : ['#e5e7eb', '#9ca3af', '#4b5563'];
-  return `<svg class="sawv" viewBox="0 0 100 100"><defs><radialGradient id="sg${gold ? 'g' : 'n'}" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="${g[0]}"/><stop offset=".55" stop-color="${g[1]}"/><stop offset="1" stop-color="${g[2]}"/></radialGradient></defs><path d="${p}Z" fill="url(#sg${gold ? 'g' : 'n'})" stroke="#111" stroke-width="2"/><circle cx="50" cy="50" r="28" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="2"/><circle cx="50" cy="50" r="9" fill="#1a0a22" stroke="#000" stroke-width="2"/><path d="M50 50L50 24M50 50L72 62M50 50L28 62" stroke="rgba(0,0,0,.28)" stroke-width="3"/></svg>`; };
-const slSym = i => { const k = SL_SYM[i];
-  if (k === 'SW' || k === 'GS') return `<span class="sy saw${k === 'GS' ? ' gold' : ''}">${slSaw(k === 'GS')}</span>`;
-  if (k.length === 1 || k === 'TE' || k === 'NE') return `<span class="sy lw c${['A', 'K', 'Q', 'J', 'TE', 'NE'].indexOf(k) + 1}">${k === 'TE' ? '10' : k === 'NE' ? '9' : k}</span>`;
-  return `<span class="sy">${window.slDessin ? slDessin(k) : SL_EMO[k]}</span>`; };
-function slSetCell(i, sym) { const el = SL.cells[i]; el.className = 'sc' + (sym === SL_WD ? ' wild' : sym === SL_HT ? ' lant' : sym === SL_SW ? ' sawc' : sym === SL_GS ? ' gsaw' : ''); el.innerHTML = slSym(sym); }
+const slCalme = () => NlFx.calme();
+const slCourt = n => { n = Math.round(n); return n >= 1e6 ? (n / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + 'M' : n >= 1e4 ? (n / 1e3).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + 'k' : fmtN(n); };
+const slJet = () => Kit.icone('jeton');
+const slX = x => '×' + (+x).toLocaleString('fr-FR', { maximumFractionDigits: 2 });
+const slToast = t => (typeof czToast === 'function' ? czToast : alert)(t);
+function slMsg(html, c = '') { const m = $('slWin'); m.className = 'nl-msg ' + c; m.innerHTML = html; }
+const slSym = i => SlImg.img(SL_SYM[i], 'nl-s k-' + SL_SYM[i]);
+function slSetCell(i, sym) { const el = SL.cells[i]; el.dataset.s = sym; el.className = 'nl-c' + (sym === SL_WD ? ' wild' : sym === SL_HT ? ' lant' : sym === SL_SW ? ' sawc' : sym === SL_GS ? ' gsaw' : ''); el.innerHTML = slSym(sym); }
 const slRand = () => { const r = Math.random(); return r < .06 ? SL_HT : r < .1 ? SL_SW : r < .115 ? SL_GS : Math.floor(Math.random() * 11); };
+// la grille : 5 rouleaux ; SL.cells reste rangé rouleau par rouleau, de haut en bas (comme le serveur)
 function slBuildGrid(rows) {
-  SL.rows = rows; const g = $('slGrid'); g.style.setProperty('--rows', rows);
-  g.innerHTML = Array.from({ length: 5 * rows }, () => '<div class="sc"></div>').join(''); SL.cells = [...g.children];
+  SL.rows = rows; const g = $('slGrid'); g.style.setProperty('--rows', rows); g.classList.toggle('haut', rows === 6);
+  g.innerHTML = Array.from({ length: 5 }, () => `<div class="nl-r"><div class="nl-p">${'<div class="nl-c"></div>'.repeat(rows)}</div></div>`).join('');
+  SL.cells = [...g.querySelectorAll('.nl-c')]; SL.cols = [...g.children];
 }
-function slRandomGrid() { slBuildGrid(3); SL.cells.forEach((_, i) => slSetCell(i, slRand() % 11)); }
+function slRandomGrid() { slBuildGrid(3); const l = [0, 5, 12, 2, 6, 1, 11, 13, 3, 7, 4, 0, 8, 2, 14]; SL.cells.forEach((_, i) => slSetCell(i, l[i])); }
+
+/* ---------- La forêt : elle glisse un peu quand on bouge le doigt, la souris ou le téléphone ---------- */
+const slForet = (() => {
+  let x = 0, y = 0, cx = 0, cy = 0, va = false; const pose = () => { const b = $('slBox'); x += (cx - x) * .08; y += (cy - y) * .08; b.style.setProperty('--px', x.toFixed(3)); b.style.setProperty('--py', y.toFixed(3)); if (Math.abs(cx - x) + Math.abs(cy - y) > .004 && S.view === 'sl') requestAnimationFrame(pose); else va = false; };
+  const vers = (a, b) => { if (slCalme() || S.view !== 'sl') return; cx = Math.max(-1, Math.min(1, a)); cy = Math.max(-1, Math.min(1, b)); if (!va) { va = true; requestAnimationFrame(pose); } };
+  addEventListener('pointermove', e => vers(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1), { passive: true });
+  addEventListener('deviceorientation', e => { if (e.gamma !== null) vers(e.gamma / 28, (e.beta - 45) / 30); }, { passive: true });
+  return { vers };
+})();
 
 function slInit() {
   if (!SL.inited) {
-    SL.inited = true; slRandomGrid();
+    SL.inited = true; slRandomGrid(); NlFx.init($('slFx'));
+    document.querySelectorAll('#sl-screen img[data-src]').forEach(i => { i.src = i.dataset.src; }); // images de l'écran : chargées seulement maintenant
+    SlImg.base().then(() => setTimeout(SlImg.suite, 900)); slRegles(); slAutoLabel(); $('slTurbo').innerHTML = Kit.icone('eclair', 20) + '<small>Turbo</small>';
     quickBinder('slQuick', 'slBet', slJpPaint); $('slBet').addEventListener('input', slJpPaint);
     // affichage : le choix des tours auto se referme quand on touche ailleurs
     document.addEventListener('click', e => { const p = $('slAutoPanel'); if (p && !p.classList.contains('hidden') && !e.target.closest('#slAutoPanel,#slAutoBtn')) p.classList.add('hidden'); });
+    $('slBox').addEventListener('click', e => { if (SL.playing && !e.target.closest('button')) SL.skip = true; }); // toucher la scène : passer l'animation
   }
-  slJpPaint(); socket.emit('sl-hash', { roomCode: S.code }); SLX.start();
+  slJpPaint(); NlFx.taille(); socket.emit('sl-hash', { roomCode: S.code }); SLX.start();
 }
-function slLeave() { slAutoStop(); SLX.stop(); SLX.heart(false); }
+function slLeave() { if (SL.playing) SL.skip = true; slAutoStop(); clearInterval(SL.cycle); SLX.stop(); SLX.heart(false); NlFx.vide(); }
 function slJpPaint() {
   const u = parseInt($('slBet').value) || 0, J = SL.jp;
-  // affichage : les plus gros jackpots d'abord (SUPER, GRAND en grand, puis MAJOR, MINOR, MINI)
-  $('slJp').innerHTML = [['super', 'j5'], ['grand', 'j4'], ['major', 'j3'], ['minor', 'j2'], ['mini', 'j1']].map(([k, c]) => `<div class="${c}" id="slJp_${k}"><span class="jn">${SL_JPN[k]}<small>×${J[k]}</small></span><b>${fmtN(J[k] * u)} 🪙</b></div>`).join('');
+  $('slJp').innerHTML = [['super', 5], ['grand', 4], ['major', 3], ['minor', 2], ['mini', 1]].map(([k, c]) => `<div class="nl-jk k${c}" id="slJp_${k}">${SlImg.img('jp-' + k)}<span>${SL_JPN[k]}</span><b>${slCourt(J[k] * u)}</b></div>`).join('');
 }
 function slTurboToggle() { SL.turbo = !SL.turbo; const b = $('slTurbo'); b.classList.toggle('on', SL.turbo); b.setAttribute('aria-pressed', SL.turbo); b.title = 'Turbo : ' + (SL.turbo ? 'oui' : 'non'); }
 function slSkip() { SL.skip = true; }
-function slBanner(html, ms) { const b = $('slBanner'); b.innerHTML = html; b.classList.add('on'); return slSleep(ms || 1200).then(() => b.classList.remove('on')); }
-function slUnlock() { SL.busy = false; SL.playing = false; $('slSpinBtn').disabled = false; slStopSpinAnim(); }
+// pendant « Passer », les sons du bonus se taisent (sinon ils partiraient tous en même temps)
+const slSon = new Proxy({}, { get: (_, k) => (...a) => { if (!SL.skip) SLX[k](...a); } });
+/* ---------- Annonces en grandes lettres 3D ---------- */
+async function slAnnonce({ t, alt = '', sous = '', im = '', rouge = false }, ms = 1500) {
+  if (SL.skip) return; const a = $('slAnn'); if (t) await Promise.race([SlImg.charge('t-' + t), slSleep(700)]); if (SL.skip) return;
+  a.innerHTML = `<div class="nl-annonce${rouge ? ' rouge' : ''}">${im ? SlImg.img(im, 'nl-ob') : ''}${t ? SlImg.img('t-' + t, 'nl-t3', alt) : `<strong>${alt}</strong>`}${sous ? `<small>${sous}</small>` : ''}</div>`; a.classList.add('on');
+  await slSleep(ms); a.classList.remove('on'); await slSleep(230);
+}
+const slCompter = (el, a, ms) => new Promise(f => { if (SL.skip || document.hidden) { el.textContent = fmtN(a); return f(); } const t0 = performance.now(), d = SL.turbo ? ms * .5 : ms; let n = 0; const p = t => { const k = SL.skip ? 1 : Math.min(1, (t - t0) / d); el.textContent = fmtN(Math.round(a * (1 - Math.pow(1 - k, 3)))); if (n++ % 7 === 0) SLX.coin(n / 7); k < 1 ? requestAnimationFrame(p) : f(); }; requestAnimationFrame(p); });
+// gros gains : 5× beau, 25× gros, 100× monstre
+async function slPalier(x) {
+  const k = x >= 100 ? 3 : x >= 25 ? 2 : x >= 5 ? 1 : 0; if (!k || SL.skip) return; const nom = ['', 'beau', 'gros', 'enorme'][k], a = $('slAnn'); await Promise.race([SlImg.charge('t-' + nom), slSleep(600)]); if (SL.skip) return;
+  a.innerHTML = `<div class="nl-annonce gros${k > 2 ? ' rouge' : ''}">${SlImg.img('WO', 'nl-tete')}${SlImg.img('t-' + nom, 'nl-t3', ['', 'Beau gain', 'Gros gain', 'Gain monstre'][k])}<b id="slCpt">0</b><small>${slX(x)} la mise</small></div>`; a.classList.add('on');
+  const o = NlFx.place($('slCab')); NlFx.pieces({ x: o.x, y: o.y + 30 }, 16 * k, 560 + k * 80); NlFx.braises(20 * k); if (k > 1) { SLX.howl(.8); slSecoue(6); }
+  await slCompter($('slCpt'), Math.round(x * SL.unit), 700 + k * 600); await slSleep(700 + k * 300); a.classList.remove('on'); await slSleep(230);
+}
+const slSecoue = (n = 4) => { if (slCalme() || SL.skip) return; $('slCab').animate([{ transform: 'none' }, { transform: `translate(${n * .5}px,${n}px)` }, { transform: `translate(${-n * .6}px,${-n * .5}px)` }, { transform: `translate(${n * .3}px,${n * .2}px)` }, { transform: 'none' }], 260); };
+function slUnlock() { SL.busy = false; SL.playing = false; $('slSpinBtn').disabled = false; $('slSkip').classList.add('hidden'); slStopSpinAnim(); }
 const slLevel = m => m >= 100 ? 4 : m >= 25 ? 3 : m >= 5 ? 2 : 1;
-function slRun(add) { SL.run += add; $('slWin').className = 'sl-win big'; $('slWin').textContent = '✨ Total du tour : ' + fmtN(Math.round(SL.run * SL.unit)) + ' 🪙'; }
+function slRun(add) { SL.run += add; slMsg(`Total du tour <b>${fmtN(Math.round(SL.run * SL.unit))}</b>${slJet()}`, 'gain'); }
 
 /* ---------- Lancer ---------- */
 function slSpin(buy) {
   if (SL.busy) return; const amount = parseInt($('slBet').value) || 0;
-  if (amount <= 0) return (typeof czToast === 'function' ? czToast : alert)('Entre une mise valide !');
+  if (amount <= 0) return slToast('Entre une mise valide !');
   startAudio(); SLX.ready(); SLX.start(); SL.busy = true; SL.got = false; SL.skip = false; SL.unit = amount; SL.run = 0; SL.t0 = Date.now(); $('slSpinBtn').disabled = true;
-  $('slGamble').classList.add('hidden'); SL.active = false; SL.pending = 0; SL.g = 0;
-  $('slHud').classList.add('hidden'); $('slWin').className = 'sl-win'; $('slWin').textContent = buy ? '🎡 Bonus acheté…' : 'Les rouleaux tournent… 🌑';
+  $('slGamble').classList.add('hidden'); SL.active = false; SL.pending = 0; SL.g = 0; clearInterval(SL.cycle);
+  $('slHud').classList.add('hidden'); slMsg(buy ? 'Bonus acheté' : 'Les rouleaux tournent…');
   document.querySelectorAll('#slJp > div').forEach(x => x.classList.remove('on'));
   if (SL.rows !== 3) slRandomGrid();
   if (!buy) { SLX.spinStart(); slStartSpinAnim(); }
   slShowStage();
   socket.emit('sl-spin', { roomCode: S.code, amount, buy: buy || 0 });
-  clearTimeout(SL.wd); SL.wd = setTimeout(() => { if (!SL.got) { slUnlock(); $('slWin').textContent = 'Pas de réponse du serveur, réessaie.'; } }, 9000);
+  clearTimeout(SL.wd); SL.wd = setTimeout(() => { if (!SL.got) { slUnlock(); slMsg('Pas de réponse du serveur, réessaie.'); } }, 9000);
 }
 // affichage : si les rouleaux sont hors de l'écran (on a lancé depuis le bas de la page), on remonte la borne
 function slShowStage() {
   const c = $('slCab').getBoundingClientRect(), vh = window.innerHeight || 800;
-  if (c.top < 90 || c.top > vh * .45) { let rm = false; try { rm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('leger'); } catch (e) {} $('slBox').scrollIntoView({ block: 'start', behavior: rm ? 'auto' : 'smooth' }); }
+  if (c.top < 90 || c.top > vh * .5) $('slBox').scrollIntoView({ block: 'start', behavior: slCalme() ? 'auto' : 'smooth' });
 }
+/* ---------- Rouleaux : une vraie bande de symboles, floutée par la vitesse, qui défile derrière la vitre ---------- */
 function slStartSpinAnim() {
-  SL.reel = [true, true, true, true, true]; SL.cells.forEach(el => { el.className = 'sc spin'; });
-  clearInterval(SL.spinTimer);
-  SL.spinTimer = setInterval(() => { SL.cells.forEach((el, i) => { if (SL.reel[Math.floor(i / 3)]) el.innerHTML = slSym(slRand()); }); if (!SL.skip) SLX.reelRoll(); }, 85);
+  SL.cells.forEach(el => el.classList.remove('hit', 'glow', 'terne'));
+  SL.cols.forEach((c, r) => {
+    c.querySelectorAll('.nl-b').forEach(x => x.remove()); c.classList.remove('tendu'); c.classList.add('tourne'); const p = c.firstChild; p.getAnimations().forEach(a => a.cancel());
+    if (slCalme()) { p.style.opacity = .12; return; }
+    const b = document.createElement('div'); b.className = 'nl-b'; b.innerHTML = '<i></i>'; b.style.setProperty('--dec', r * 3 % 8); c.appendChild(b);
+    const o = { duration: 330, delay: r * 42, fill: 'both' };
+    p.animate([{ transform: 'none', easing: 'ease-out' }, { transform: 'translateY(-6%)', offset: .38, easing: 'cubic-bezier(.6,0,.9,.5)' }, { transform: 'translateY(100%)' }], o);
+    b.animate([{ transform: 'translateY(-100%)', easing: 'ease-out' }, { transform: 'translateY(-106%)', offset: .38, easing: 'cubic-bezier(.6,0,.9,.5)' }, { transform: 'none' }], o);
+    b._d = b.firstChild.animate([{ transform: 'translateY(-50%)' }, { transform: 'none' }], { duration: 430, iterations: Infinity });
+  });
+  clearInterval(SL.spinTimer); SL.spinTimer = setInterval(() => { if (!SL.skip) SLX.reelRoll(); }, 85);
 }
-function slStopSpinAnim() { clearInterval(SL.spinTimer); SL.spinTimer = null; SL.reel = [false, false, false, false, false]; }
+// le rouleau r s'arrête : la bande file vers le bas, les vrais symboles arrivent, dépassent et reviennent
+function slArrete(r) {
+  const c = SL.cols[r], p = c.firstChild, b = c.querySelector('.nl-b'); c.classList.remove('tourne', 'tendu'); p.style.opacity = ''; p.getAnimations().forEach(a => a.cancel());
+  if (!b) return; if (SL.skip || slCalme()) return b.remove();
+  b.getAnimations().forEach(a => a.cancel()); b.animate([{ transform: 'none' }, { transform: 'translateY(100%)' }], { duration: 150, fill: 'forwards' }); setTimeout(() => b.remove(), 150);
+  p.animate([{ transform: 'translateY(-100%)' }, { transform: 'translateY(6.5%)', offset: .42, easing: 'ease-in-out' }, { transform: 'translateY(-2.4%)', offset: .7, easing: 'ease-in-out' }, { transform: 'none' }], { duration: 400 });
+}
+function slStopSpinAnim() { clearInterval(SL.spinTimer); SL.spinTimer = null; SL.cols.forEach((c, r) => { if (c.classList.contains('tourne')) slArrete(r); }); }
 
 /* ---------- Résultat ---------- */
 socket.on('sl-result', d => { SL.got = true; clearTimeout(SL.wd); slPlay(d); });
-socket.on('error-message', () => { if (SL.busy && !SL.got) { slUnlock(); $('slWin').textContent = ''; slAutoStop(); } });
+socket.on('error-message', () => { if (SL.busy && !SL.got) { clearTimeout(SL.wd); slUnlock(); slMsg(''); slAutoStop(); } });
 async function slPlay(d) {
   SL.playing = true; SL.res = d; SL.unit = d.unit; slJpPaint();
   $('slProof').textContent = 'Hash de ce tour (engagé avant de jouer) : ' + d.hash + ' — la graine sera révélée à la fin du tour.';
   $('slSkip').classList.remove('hidden');
   try {
-    if (d.buy) { SLX.bigBanner(); await slBanner(`🎡 BONUS ACHETÉ<small>${esc(SL.buy[d.buy].n)}</small>`, 1500); }
+    if (d.buy) slSon.bigBanner();
     else {
       await slStopReels(d); slHighlight(d);
-      if (d.base > 0) { slRun(d.base); SLX.win(slLevel(d.base)); await slSleep(d.chain.length ? 1300 : 300); }
+      if (d.base > 0) { slRun(d.base); slSon.win(slLevel(d.base)); await slSleep(d.chain.length ? 1300 : 350); if (!d.chain.length) await slPalier(d.base); }
     }
     for (const seg of d.chain) {
-      if (seg.t === 'wheel') {
-        if (!d.buy) { SLX.bigBanner(); await slBanner(d.gold ? '🪚 SCIE DORÉE !<small>LA ROUE AMÉLIORÉE</small>' : `🪚 ${d.saws} SCIES !<small>LA ROUE</small>`, 1700); }
-        await slWheel(seg);
-      } else {
-        if (!d.buy) { SLX.bigBanner(); await slBanner(`🏮 ${d.hats} LANTERNES !<small>TOURS GRATUITS</small>`, 1700); }
-        await slBonusGame(seg, d.grid ? d.grid.map((g, i) => g === SL_HT ? i : -1).filter(i => i >= 0) : []);
-      }
+      if (seg.t === 'wheel') { if (!d.buy) { slDeclenche([SL_SW, SL_GS], d.gold ? '255 200 90' : '190 210 255'); await slSleep(900); } await slWheel(seg, d.buy ? '' : d.gold ? 'Une scie dorée ouvre la roue améliorée' : `${d.saws} scies`); }
+      else { if (!d.buy) { slDeclenche([SL_HT], '255 170 70'); await slSleep(900); } await slBonusGame(seg, d.buy ? '' : `${d.hats} lanternes`); }
     }
   } catch (e) { console.error(e); }
   slEndRound(d);
 }
+function slDeclenche(quoi, c) { slSon.bigBanner(); SL.cells.forEach(el => { const ok = quoi.includes(+el.dataset.s); el.classList.toggle('glow', ok); el.classList.toggle('terne', !ok); if (ok) { const o = NlFx.place(el); NlFx.lueur(o, o.w * 1.3, c, .8); NlFx.etincelles(o, 14, c, 240); } }); }
 async function slStopReels(d) {
-  const wait0 = Math.max(0, 600 - (Date.now() - SL.t0)); if (wait0 && !SL.skip) await new Promise(r => setTimeout(r, SL.turbo ? wait0 * .3 : wait0));
+  const wait0 = Math.max(0, 640 - (Date.now() - SL.t0)); if (wait0 && !SL.skip) await new Promise(r => setTimeout(r, SL.turbo ? wait0 * .5 : wait0));
   let hats = 0, saws = 0;
   for (let r = 0; r < 5; r++) {
     // suspense : il en manque peu pour une fonction → les derniers rouleaux ralentissent
     const slow = r >= 3 && (hats >= 4 || saws >= 2) && !SL.skip;
-    if (r > 0) await slSleep(slow ? 950 : 260);
-    if (slow) { SLX.tension(); SL.cells.forEach((el, i) => { const g = d.grid[i]; if (Math.floor(i / 3) < r && (g === SL_HT || g === SL_SW || g === SL_GS)) el.classList.add('glow'); }); }
-    SL.reel[r] = false; for (let k = 0; k < 3; k++) { const i = r * 3 + k, g = d.grid[i]; slSetCell(i, g); if (g === SL_HT) { hats++; SLX.hat(hats - 1); SL.cells[i].classList.add('glow'); } else if (g === SL_SW) { saws++; SLX.saw(); SL.cells[i].classList.add('glow'); } else if (g === SL_GS) { saws++; SLX.gold(); SL.cells[i].classList.add('glow'); } }
-    SLX.reelStop(r);
+    if (slow) { slSon.tension(); const c = SL.cols[r], b = c.querySelector('.nl-b'); c.classList.add('tendu'); if (b && b._d) b._d.playbackRate = .72; SL.cells.forEach((el, i) => { const g = d.grid[i]; if (Math.floor(i / 3) < r && (g === SL_HT || g === SL_SW || g === SL_GS)) el.classList.add('glow'); }); }
+    if (r > 0) await slSleep(slow ? 1050 : 230);
+    for (let k = 0; k < 3; k++) slSetCell(r * 3 + k, d.grid[r * 3 + k]);
+    slArrete(r); slSon.reelStop(r);
+    for (let k = 0; k < 3; k++) { const i = r * 3 + k, g = d.grid[i], el = SL.cells[i]; if (g !== SL_HT && g !== SL_SW && g !== SL_GS) continue; if (g === SL_HT) { hats++; slSon.hat(hats - 1); } else { saws++; g === SL_GS ? slSon.gold() : slSon.saw(); } if (!SL.skip) setTimeout(() => { el.classList.add('pose'); const o = NlFx.place(el), c = g === SL_SW ? '200 215 255' : '255 175 80'; NlFx.lueur(o, o.w * .9, c, .45, .6); NlFx.etincelles(o, g === SL_GS ? 26 : 9, c, 190); }, 190); }
   }
-  slStopSpinAnim(); await slSleep(250);
+  slStopSpinAnim(); await slSleep(330);
 }
+// les gains : tous ensemble, puis un par un tant qu'on ne relance pas
 function slHighlight(d) {
-  SL.cells.forEach(el => el.classList.remove('hit', 'glow'));
-  d.wins.forEach(w => { for (let r = 0; r < w.len; r++) for (let k = 0; k < 3; k++) { const i = r * 3 + k; if (d.grid[i] === w.s || d.grid[i] === SL_WD) SL.cells[i].classList.add('hit'); } });
+  clearInterval(SL.cycle); const dans = (w, i) => { const r = Math.floor(i / 3); return r < w.len && (d.grid[i] === w.s || d.grid[i] === SL_WD); };
+  const voir = L => SL.cells.forEach((el, i) => { const ok = L.some(w => dans(w, i)); el.classList.toggle('hit', ok); el.classList.toggle('terne', L.length > 0 && !ok); el.classList.remove('glow', 'pose'); });
+  voir(d.wins); if (d.wins.length) SL.cells.forEach((el, i) => { if (d.wins.some(w => dans(w, i))) { const o = NlFx.place(el); NlFx.etincelles(o, 6, '255 215 150', 150); } });
   if (d.hats >= 6) d.grid.forEach((g, i) => { if (g === SL_HT) SL.cells[i].classList.add('glow'); });
   if (d.saws >= 3) d.grid.forEach((g, i) => { if (g === SL_SW || g === SL_GS) SL.cells[i].classList.add('glow'); });
+  if (d.wins.length > 1 && !d.chain.length && !slCalme()) { let k = -1; SL.cycle = setInterval(() => { if (SL.busy && !SL.playing || SL.rows !== 3 || S.view !== 'sl') return; k = (k + 1) % (d.wins.length + 1); voir(k === d.wins.length ? d.wins : [d.wins[k]]); }, 1500); }
 }
 
-/* ---------- La Roue ---------- */
+/* ---------- La Roue (l'image et cette liste vont ensemble : même ordre, dans le sens des aiguilles) ---------- */
 const SL_WH = {
   1: ['bs', 'mini', 'mh', 'fs', 'up', 'bs', 'minor', 'mh', 'fs', 'ms', 'mini', 'bs', 'mh', 'major', 'fs', 'up', 'minor', 'grand'],
   2: ['sbs', 'major', 'smh', 'sfs', 'sms', 'sbs', 'grand', 'smh', 'sfs', 'major', 'sms', 'sbs', 'smh', 'super', 'sfs', 'grand']
 };
-const SL_WI = {
-  bs: ['SCIE', '#6d28d9'], mh: ['MEGA', '#be123c'], ms: ['MANOIR', '#0f766e'], fs: ['LIBRES', '#b45309'], up: ['⬆ UP', '#0e7490'],
-  sbs: ['S·SCIE', '#4c1d95'], smh: ['S·MEGA', '#881337'], sms: ['S·MANOIR', '#134e4a'], sfs: ['S·LIBRES', '#78350f'],
-  mini: ['MINI', '#15803d'], minor: ['MINOR', '#0369a1'], major: ['MAJOR', '#a21caf'], grand: ['GRAND', '#ca8a04'], super: ['SUPER', '#111827']
-};
-function slWheelSvg(lv) {
-  const W = SL_WH[lv], n = W.length, st = 360 / n; let s = '<circle r="99" fill="#2a0f1a" stroke="#fde68a" stroke-width="2"/>';
-  W.forEach((c, i) => {
-    const a0 = (i * st - 90) * Math.PI / 180, a1 = ((i + 1) * st - 90) * Math.PI / 180, R = 94, [x0, y0, x1, y1] = [Math.cos(a0) * R, Math.sin(a0) * R, Math.cos(a1) * R, Math.sin(a1) * R], inf = SL_WI[c];
-    const jp = SL_JPN[c] != null;
-    s += `<path d="M0 0L${x0.toFixed(2)} ${y0.toFixed(2)}A${R} ${R} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}Z" fill="${inf[1]}" stroke="#fde68a" stroke-width=".8"/>`;
-    s += `<g transform="rotate(${(i + .5) * st})"><text y="-64" text-anchor="middle" font-size="${inf[0].length > 6 ? 7 : jp ? 8.5 : 8}" font-weight="900" fill="${c === 'grand' || c === 'super' ? '#fff3b0' : '#fff'}" transform="rotate(90 0 -64)" style="paint-order:stroke" stroke="rgba(0,0,0,.55)" stroke-width="1.4">${inf[0]}</text></g>`;
-  });
-  s += '<circle r="14" fill="#1a0a22" stroke="#fde68a" stroke-width="2"/><text y="4" text-anchor="middle" font-size="12">🐺</text>';
-  return `<svg id="swhSvg" viewBox="-100 -100 200 200">${s}</svg>`;
-}
-function slWheelName(code) { const inf = SL_WI[code]; return { bs: 'LA SCIE', mh: 'MEGA CHAPEAU', ms: 'LE MANOIR', fs: 'TOURS GRATUITS', up: 'AMÉLIORATION !', sbs: 'SUPER SCIE', smh: 'SUPER MEGA CHAPEAU', sms: 'SUPER MANOIR', sfs: 'SUPER TOURS GRATUITS' }[code] || (SL_JPN[code] ? 'JACKPOT ' + SL_JPN[code] : inf[0]); }
+const slWheelName = c => ({ bs: 'La Scie', mh: 'Mega Chapeau', ms: 'Le Manoir', fs: 'Tours gratuits', up: 'Roue améliorée', sbs: 'Super Scie', smh: 'Super Mega Chapeau', sms: 'Super Manoir', sfs: 'Super tours gratuits' }[c] || 'Jackpot ' + SL_JPN[c]);
 async function slSpinWheelTo(lv, code) {
   const W = SL_WH[lv], n = W.length, st = 360 / n, idxs = W.map((c, i) => c === code ? i : -1).filter(i => i >= 0), idx = idxs[Math.floor(Math.random() * idxs.length)];
-  const off = (Math.random() - .5) * st * .7, center = (idx + .5) * st, svg = $('swhSvg');
-  const R = Math.ceil((SL.wrot + 1800 + center + off) / 360) * 360 - center - off, dur = SL.skip ? .1 : SL.turbo ? 2.4 : 5.2;
-  SLX.wheelStart();
-  svg.style.transition = `transform ${dur}s cubic-bezier(.08,.72,.1,1)`; svg.style.transform = `rotate(${R}deg)`; SL.wrot = R;
+  const off = (Math.random() - .5) * st * .7, center = (idx + .5) * st, el = $('swhSvg'), pt = $('swhPtr');
+  const Z = Math.ceil((SL.wrot + 1800 + center + off) / 360) * 360 - center - off, dur = SL.skip ? .1 : SL.turbo ? 2.4 : 5.2;
+  slSon.wheelStart();
+  el.style.transition = `transform ${dur}s cubic-bezier(.08,.72,.1,1)`; el.style.transform = `rotate(${Z}deg)`; SL.wrot = Z;
   let last = -1; const t0 = performance.now();
   await new Promise(res => {
+    let fini = false; const fin = () => { if (!fini) { fini = true; res(); } }; setTimeout(fin, dur * 1000 + 260);
     const tick = () => {
-      const m = getComputedStyle(svg).transform; let ang = 0; if (m && m !== 'none') { const v = m.match(/matrix\(([^)]+)\)/); if (v) { const [a, b] = v[1].split(',').map(Number); ang = Math.atan2(b, a) * 180 / Math.PI; } }
-      const i = Math.floor((((-ang) % 360) + 360) % 360 / st); if (last !== -1 && i !== last) SLX.wheelTick(.9 + Math.min(.5, (performance.now() - t0) / (dur * 1000) * .5));
-      last = i; if (performance.now() - t0 < dur * 1000 + 80) requestAnimationFrame(tick); else res();
+      if (fini) return; if (SL.skip && performance.now() - t0 > 150) { el.style.transition = 'none'; return fin(); } // « Passer » pendant que la roue tourne
+      const m = getComputedStyle(el).transform; let ang = 0; if (m && m !== 'none') { const v = m.match(/matrix\(([^)]+)\)/); if (v) { const [a, b] = v[1].split(',').map(Number); ang = Math.atan2(b, a) * 180 / Math.PI; } }
+      const i = Math.floor((((-ang) % 360) + 360) % 360 / st); if (last !== -1 && i !== last) { slSon.wheelTick(.9 + Math.min(.5, (performance.now() - t0) / (dur * 1000) * .5)); pt.animate([{ transform: 'rotate(-13deg)' }, { transform: 'none' }], 130); }
+      last = i; if (performance.now() - t0 < dur * 1000 + 80) requestAnimationFrame(tick); else fin();
     }; tick();
   });
 }
-async function slWheel(seg) {
-  const box = $('slWheel'); $('slCab').style.minHeight = '400px'; box.classList.remove('hidden'); $('swhRes').innerHTML = '';
-  let cur = seg;
+async function slWheel(seg, sous) {
+  const box = $('slWheel'); let cur = seg;
   while (cur) {
-    $('swhTitle').textContent = cur.lv === 2 ? '✨ ROUE AMÉLIORÉE ✨' : '🎡 LA ROUE DU LOUP'; box.classList.toggle('lv2', cur.lv === 2);
-    $('swhWrap').innerHTML = slWheelSvg(cur.lv); $('swhSvg').style.transform = `rotate(${SL.wrot % 360}deg)`; SL.wrot = SL.wrot % 360;
-    await slSleep(500); await slSpinWheelTo(cur.lv, cur.wedge);
-    const nm = slWheelName(cur.wedge), jp = SL_JPN[cur.wedge] != null;
-    if (cur.wedge === 'up') { SLX.wheelLand('up'); $('swhRes').innerHTML = `<b>${nm}</b><small>deuxième roue : Super bonus, Grand et SUPER JACKPOT</small>`; await slSleep(1600); cur = cur.next; continue; }
+    await Promise.race([Promise.all([SlImg.charge('roue-' + cur.lv), SlImg.charge(cur.lv === 2 ? 't-roue2' : 't-roue')]), slSleep(2500)]);
+    box.classList.remove('hidden'); box.classList.toggle('lv2', cur.lv === 2); $('swhTitle').innerHTML = SlImg.img(cur.lv === 2 ? 't-roue2' : 't-roue', '', cur.lv === 2 ? 'Roue améliorée' : 'La Roue du Loup');
+    $('swhRes').innerHTML = `<small>${sous || (cur.lv === 2 ? 'Super bonus, Grand et Super jackpot' : 'Un bonus ou un jackpot')}</small>`; sous = '';
+    SL.wrot %= 360; $('swhWrap').innerHTML = `<img id="swhSvg" src="${SlImg.src('roue-' + cur.lv)}" alt="" draggable="false" style="transform:rotate(${SL.wrot}deg)">`;
+    await slSleep(700); await slSpinWheelTo(cur.lv, cur.wedge);
+    const nm = slWheelName(cur.wedge), jp = SL_JPN[cur.wedge] != null, o = NlFx.place($('swhPtr')); if (!SL.skip) { NlFx.lueur(o, 120, '255 200 120', .7); NlFx.etincelles(o, 34, '255 205 130', 330); }
+    if (cur.wedge === 'up') { slSon.wheelLand('up'); $('swhRes').innerHTML = `<b>${nm}</b><small>Un deuxième tour, avec les Super bonus</small>`; await slSleep(1600); cur = cur.next; continue; }
     if (jp) {
-      SLX.jackpot(cur.wedge); const coins = Math.round(cur.pay * SL.unit); $('swhRes').innerHTML = `<b class="jp">${SL_JPN[cur.wedge]}</b><small>${fmtN(coins)} 🪙 (×${cur.pay})</small>`;
-      const j = $('slJp_' + cur.wedge); if (j) j.classList.add('on'); slRun(cur.pay); await slSleep(2600); cur = null; break;
+      const coins = Math.round(cur.pay * SL.unit); $('swhRes').innerHTML = `<b class="jp">Jackpot ${SL_JPN[cur.wedge]}</b><small>${fmtN(coins)} ${slJet()} ${slX(cur.pay)}</small>`; await slSleep(700); box.classList.add('hidden');
+      slRun(cur.pay); await slJackpot(cur.wedge, coins); break;
     }
-    SLX.wheelLand(cur.wedge); $('swhRes').innerHTML = `<b>${nm}</b><small>${SL_MODE[cur.next.mode][1]}</small>`; await slSleep(1700);
-    box.classList.add('hidden'); $('slCab').style.minHeight = ''; await slBonusGame(cur.next, []); cur = null;
+    slSon.wheelLand(cur.wedge); $('swhRes').innerHTML = `<b>${nm}</b><small>${SL_MODE[cur.next.mode][1]}</small>`; await slSleep(1700);
+    box.classList.add('hidden'); await slBonusGame(cur.next); break;
   }
-  box.classList.add('hidden'); $('slCab').style.minHeight = '';
+  box.classList.add('hidden');
+}
+async function slJackpot(k, coins) {
+  slSon.jackpot(k); const j = $('slJp_' + k); if (j) j.classList.add('on'); if (SL.skip) return; const n = { mini: 1, minor: 2, major: 3, grand: 4, super: 5 }[k], t = k === 'super' ? 'jsuper' : k, a = $('slAnn'); await Promise.race([SlImg.charge('t-' + t), slSleep(600)]);
+  a.innerHTML = `<div class="nl-annonce gros${n > 4 ? ' rouge' : ''}">${SlImg.img('jp-' + k, 'nl-medaille')}${SlImg.img('t-' + t, 'nl-t3', 'Jackpot ' + SL_JPN[k])}<b id="slCpt">0</b></div>`; a.classList.add('on');
+  const o = NlFx.place($('slCab')); NlFx.pieces({ x: o.x, y: o.y + 20 }, 16 + n * 14, 560 + n * 60); NlFx.lueur(o, 260, '255 200 110', 1.1); NlFx.braises(14 * n); slSecoue(3 + n);
+  await slCompter($('slCpt'), coins, 700 + n * 260); await slSleep(600 + n * 260); a.classList.remove('on'); await slSleep(230);
 }
 
 /* ---------- Un jeu bonus ---------- */
-// pendant les bonus aussi, les rouleaux tournent : les cases vides font défiler lettres et symboles, et s'arrêtent rouleau par rouleau (seules les lanternes comptent)
-async function slBonusRoll(lv, R, hatSet) {
-  const ovs = []; SL.cells.forEach((el, c) => { if (lv[c] === 0 || hatSet.has(c)) { const o = document.createElement('div'); o.className = 'roll'; o.innerHTML = slSym(slRand() % 11); el.appendChild(o); ovs.push([c, o]); } });
-  const tm = setInterval(() => { ovs.forEach(([c, o]) => { if (!o.classList.contains('stop')) o.innerHTML = slSym(slRand() % 11); }); if (!SL.skip) SLX.reelRoll(); }, 70);
-  const cols = SL.cells.length / R;
-  for (let r = 0; r < cols; r++) {
-    await slSleep(cols > 5 ? 120 : 170);
-    ovs.forEach(([c, o]) => { if (Math.floor(c / R) === r) { o.innerHTML = slSym(hatSet.has(c) ? SL_HT : slRand() % 11); o.classList.add('stop'); } });
-    SLX.reelStop(r);
-  }
-  clearInterval(tm); await slSleep(260); ovs.forEach(([, o]) => o.remove());
-}
+const slPlace = c => { const a = SL.cells[c].getBoundingClientRect(), b = $('slGrid').getBoundingClientRect(); return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height }; };
+// une case du village : terrain vide ou maison (1 paille, 2 bois, 3 brique)
 function slPaintCell(i, lv, pop) {
-  const el = SL.cells[i]; el.querySelectorAll('.prize').forEach(x => x.remove());
-  const keep = el.querySelector('.saw-o'); el.className = 'sc ' + (lv ? 'l' + lv : 'plot'); el.innerHTML = lv ? `<span class="sy${pop ? ' hs' : ''}">${SL_HOUSE[lv]}</span>` : '<span class="sy" style="opacity:.12;font-size:.5em">·</span>'; if (keep) el.appendChild(keep);
+  const el = SL.cells[i]; el.className = 'nl-c lot' + (lv ? ' m' + lv : ''); el.innerHTML = lv ? SlImg.img('maison-' + lv, 'nl-m' + (pop && !SL.skip ? ' batit' : ''), ['', 'Maison de paille', 'Maison de bois', 'Manoir de brique'][lv]) : '';
+  if (lv && pop && !SL.skip) setTimeout(() => { const o = NlFx.place(el); NlFx.poussiere({ x: o.x, y: o.y + o.h * .32, w: o.w, h: 8 }, 4, lv === 1 ? '190 155 100' : '150 135 118', o.w * .5); if (lv === 3) { NlFx.lueur(o, o.w * .8, '255 150 80', .5, .6); NlFx.etincelles(o, 10, '255 170 90', 170); } }, 170);
 }
-function slSawsShow(cells) { SL.cells.forEach(el => { const o = el.querySelector('.saw-o'); if (o) o.remove(); }); cells.forEach(c => { const o = document.createElement('div'); o.className = 'saw-o'; o.innerHTML = slSaw(false); SL.cells[c].appendChild(o); }); }
-function slMegaShow(blocks) {
-  blocks.forEach(b => { const a = SL.cells[b.cells[0]], z = SL.cells[b.cells[b.cells.length - 1]], o = document.createElement('div'); o.className = 'megahat'; o.innerHTML = '<span>🏮</span>';
-    o.style.cssText = `left:${a.offsetLeft}px;top:${a.offsetTop}px;width:${z.offsetLeft + z.offsetWidth - a.offsetLeft}px;height:${z.offsetTop + z.offsetHeight - a.offsetTop}px;font-size:${(z.offsetTop + z.offsetHeight - a.offsetTop) * .75}px`; $('slGrid').appendChild(o); });
-}
-async function slSawSweep(seg, lv) { // les scies tracent leur route, colonne par colonne, et posent les maisons AVANT les tours
-  $('slHudMid').textContent = 'les scies tracent leur route…';
-  const R = seg.R, starts = seg.saws;
-  for (let j = 0; j < seg.sweep.length; j++) {
-    const st = seg.sweep[j]; if (!st.saws.length) continue;
-    slSawsShow(st.saws.concat(starts.filter(c => Math.floor(c / R) > j))); SLX.sawCut();
-    st.saws.forEach(c => { const el = SL.cells[c]; el.classList.add('cut'); setTimeout(() => el.classList.remove('cut'), 750); });
-    await slSleep(260);
-    st.ups.forEach(up => { lv[up.c] = up.to; slPaintCell(up.c, up.to, true); const el = SL.cells[up.c]; el.classList.add('up'); setTimeout(() => el.classList.remove('up'), 650); });
-    if (st.ups.length) SLX.frameUp(Math.max(...st.ups.map(x => x.to)));
-    await slSleep(st.ups.length ? 460 : 280);
+// les cases sans maison (et celles où tombe une lanterne) tournent encore, puis s'arrêtent rouleau par rouleau
+async function slBonusRoll(lv, R, hatSet) {
+  if (SL.skip) return;
+  const ovs = []; SL.cells.forEach((el, c) => { if (lv[c] === 0 || hatSet.has(c)) { const o = document.createElement('div'); o.className = 'nl-roule'; o.style.setProperty('--dec', (c * 3) % 8); o.innerHTML = '<i></i>'; el.appendChild(o); if (!slCalme()) o.firstChild.animate([{ transform: 'translateY(-50%)' }, { transform: 'none' }], { duration: 620, iterations: Infinity }); ovs.push([c, o]); } });
+  const tm = setInterval(() => { if (!SL.skip) slSon.reelRoll(); }, 80); await slSleep(170);
+  for (let r = 0; r < 5; r++) {
+    await slSleep(R === 6 ? 120 : 150);
+    ovs.forEach(([c, o]) => { if (Math.floor(c / R) === r) { if (SL.skip) o.remove(); else { o.classList.add('fin'); setTimeout(() => o.remove(), 210); } } });
+    slSon.reelStop(r);
   }
-  slSawsShow([]); $('slHudMid').textContent = 'les maisons sont posées !'; await slSleep(650);
+  clearInterval(tm); await slSleep(200); ovs.forEach(([, o]) => o.remove());
 }
-async function slBonusGame(seg, hatCells) {
-  const u = SL.unit, R = seg.R, name = (seg.sup ? 'SUPER ' : '') + SL_MODE[seg.mode][0], lv = seg.init.slice();
-  SL.cells.forEach(el => el.classList.remove('hit', 'glow'));
-  if (seg.sup) { SLX.superUp(); await slBanner('⚡ SUPER ⚡<small>la grille passe à 5×6 : 30 cases !</small>', 1300); }
-  slBuildGrid(R); SL.cells.forEach((_, i) => slPaintCell(i, 0));
-  SLX.bigBanner(); await slBanner(`${seg.mode === 'ms' ? '🏰' : seg.mode === 'bs' ? '🪚' : '🏮'} ${name}<small>${SL_MODE[seg.mode][1]}</small>`, 1700);
-  $('slHud').classList.remove('hidden'); let won = 0; const setW = () => $('slBonusWin').textContent = fmtN(Math.round(won * u)); setW(); $('slLeft').textContent = '6'; $('slHudMid').textContent = name;
-  SLX.heart(true);
-  if (seg.mode === 'mh') { // le tour de départ : uniquement des méga-lanternes
-    $('slHudMid').textContent = 'tour de départ'; SLX.megaHat(); slMegaShow(seg.mega); await slSleep(1500);
-    document.querySelectorAll('.megahat').forEach(x => x.classList.add('fade'));
-    seg.mega.forEach(b => b.cells.forEach(c => { lv[c] = 1; slPaintCell(c, 1, true); SL.cells[c].classList.add('up'); })); SLX.frameUp(1); await slSleep(900); document.querySelectorAll('.megahat').forEach(x => x.remove());
-  } else {
-    lv.forEach((x, i) => { if (x) slPaintCell(i, x, true); });
-    if (seg.mode === 'fs' && hatCells && hatCells.length) { SLX.frameUp(1); }
-    if (seg.mode === 'bs' || seg.mode === 'ms') { slSawsShow(seg.saws); SLX.saw(); }
-    await slSleep(900);
-    if (seg.sweep && seg.sweep.length) await slSawSweep(seg, lv);
+// les lames : un vrai objet par scie, posé sur sa case de départ, qui roule ensuite vers la droite
+function slLames(cells) { $('slGrid').querySelectorAll('.nl-lame').forEach(x => x.remove()); return cells.map(c => { const p = slPlace(c), o = document.createElement('div'), t = Math.min(p.w, p.h) * 1.02; o.className = 'nl-lame'; o.innerHTML = `${SlImg.img('lame')}<i></i>`; o.style.cssText = `width:${t}px;height:${t}px;transform:translate(${p.x + (p.w - t) / 2}px,${p.y + (p.h - t) / 2}px)`; o._c = c; o._t = t; $('slGrid').appendChild(o); return o; }); }
+async function slSawSweep(seg, lv) { // les scies tracent leur route, colonne par colonne, et posent les maisons AVANT les tours
+  $('slHudMid').textContent = 'Les scies tracent leur route…'; const R = seg.R, L = slLames(seg.saws);
+  for (let j = 0; j < seg.sweep.length; j++) {
+    const st = seg.sweep[j]; if (!st.saws.length) continue; slSon.sawCut();
+    L.forEach(o => { const r0 = Math.floor(o._c / R); if (r0 > j) return; const c = j * R + o._c % R, p = slPlace(c); o.style.transform = `translate(${p.x + (p.w - o._t) / 2}px,${p.y + (p.h - o._t) / 2}px)`; if (!SL.skip) for (let q = 0; q < 3; q++) setTimeout(() => { const z = NlFx.place(o); NlFx.etincelles({ x: z.x, y: z.y + z.h * .42 }, 7, '255 190 110', 260, 500); NlFx.poussiere({ x: z.x - z.w * .2, y: z.y + z.h * .35, w: 12, h: 4 }, 1, '196 160 112', z.w * .42, -70); }, q * 90); });
+    await slSleep(270);
+    st.ups.forEach(up => { lv[up.c] = up.to; slPaintCell(up.c, up.to, true); });
+    if (st.ups.length) slSon.frameUp(Math.max(...st.ups.map(x => x.to)));
+    await slSleep(st.ups.length ? 420 : 240);
+  }
+  L.forEach(o => { o.classList.add('part'); setTimeout(() => o.remove(), 420); }); $('slHudMid').textContent = 'Les maisons sont posées !'; await slSleep(650); L.forEach(o => o.remove());
+}
+// Mega Chapeau : le chapeau géant tombe, se soulève et découvre les maisons
+async function slChapeaux(seg, lv) {
+  $('slHudMid').textContent = 'Tour de départ'; const g = $('slGrid'), L = seg.mega.map(b => { const a = slPlace(b.cells[0]), z = slPlace(b.cells[b.cells.length - 1]), o = document.createElement('div'); o.className = 'nl-chap'; o.innerHTML = SlImg.img('chapeau', '', 'Chapeau géant'); o.style.cssText = `left:${a.x}px;top:${a.y}px;width:${z.x + z.w - a.x}px;height:${z.y + z.h - a.y}px`; return [o, b]; });
+  for (const [o] of L) { g.appendChild(o); slSon.megaHat(); setTimeout(() => { if (SL.skip) return; const p = NlFx.place(o); NlFx.poussiere({ x: p.x, y: p.y + p.h * .3, w: p.w, h: 14 }, 14, '170 150 128', p.w * .5); slSecoue(9); }, 300); await slSleep(720); }
+  await slSleep(500);
+  for (const [o, b] of L) { o.classList.add('leve'); b.cells.forEach(c => { lv[c] = 1; slPaintCell(c, 1, true); }); slSon.frameUp(1); await slSleep(520); }
+  L.forEach(([o]) => o.remove());
+}
+async function slBonusGame(seg, sous) {
+  const u = SL.unit, R = seg.R, M = SL_MODE[seg.mode], name = (seg.sup ? 'Super ' : '') + M[0], lv = seg.init.slice(), box = $('slBox');
+  clearInterval(SL.cycle); ['t-' + M[2], 'souffle', 'maison-1', 'maison-2', 'maison-3', 't-souffle'].forEach(SlImg.charge); if (!SL.skip) NlFx.braises(30);
+  box.classList.add('bonus'); box.classList.toggle('super', seg.sup); // la lune grossit, la forêt s'assombrit
+  if (seg.sup) { slSon.superUp(); await slAnnonce({ t: 'super', alt: 'Super', sous: 'La grille passe à 30 cases', rouge: true }, 1500); }
+  slSon.bigBanner(); await slAnnonce({ t: M[2], alt: M[0], sous: sous ? `${sous} : ${M[1].charAt(0).toLowerCase() + M[1].slice(1)}` : M[1], im: M[3] }, 1900);
+  slBuildGrid(R); SL.cells.forEach((_, i) => slPaintCell(i, 0)); NlFx.taille();
+  $('slHud').classList.remove('hidden'); let won = 0; const setW = () => { $('slBonusWin').textContent = fmtN(Math.round(won * u)); }; setW(); $('slLeft').textContent = '6'; $('slHudMid').textContent = name; if (!SL.run) slMsg({ fs: 'Pose des maisons avant l’arrivée du loup', bs: 'Chaque scie bâtit sur sa ligne', mh: 'Un chapeau géant, des maisons dessous', ms: 'Des manoirs tout de suite, les plus gros prix' }[seg.mode]); SLX.heart(true);
+  if (seg.mode === 'mh') await slChapeaux(seg, lv);
+  else {
+    lv.forEach((x, i) => { if (x) slPaintCell(i, x, true); }); if (seg.mode === 'fs') slSon.frameUp(1);
+    if (seg.saws.length) { slLames(seg.saws); slSon.saw(); }
+    await slSleep(900); if (seg.sweep && seg.sweep.length) await slSawSweep(seg, lv);
   }
   for (const sp of seg.spins) {
-    await slBonusRoll(lv, R, new Set(sp.hats.concat(sp.touch)));
-    const gl = sp.golds || []; sp.hats.forEach((c, k) => { const dr = document.createElement('div'); dr.className = 'drop' + (gl.includes(c) ? ' gold' : ''); dr.innerHTML = '<span class="sy">🏮</span>'; SL.cells[c].appendChild(dr); if (k < 6) setTimeout(() => SLX.lanternDrop(), k * 90); if (gl.includes(c)) setTimeout(() => SLX.goldHat(), 250 + k * 60); });
-    sp.touch.forEach(c => SL.cells[c].classList.add('touched'));
-    if (!sp.hats.length && !sp.touch.length) $('slHudMid').textContent = 'aucune lanterne…'; else $('slHudMid').textContent = (sp.hats.length) + ' lanterne' + (sp.hats.length > 1 ? 's' : '') + (gl.length ? ' dont ' + gl.length + ' dorée' + (gl.length > 1 ? 's ✨' : ' ✨') : '');
-    await slSleep(sp.hats.length || sp.touch.length ? 650 : 350);
-    SL.cells.forEach(el => { el.querySelectorAll('.drop').forEach(x => x.remove()); el.classList.remove('touched'); });
+    $('slHudMid').textContent = 'Les lanternes arrivent…'; await slBonusRoll(lv, R, new Set(sp.hats.concat(sp.touch)));
+    const gl = sp.golds || []; sp.hats.forEach((c, k) => { const or = gl.includes(c), dr = document.createElement('div'); dr.className = 'nl-tombe' + (or ? ' or' : ''); dr.innerHTML = SlImg.img(or ? 'HTor' : 'HT', '', or ? 'Lanterne dorée' : 'Lanterne'); SL.cells[c].appendChild(dr); if (k < 6) setTimeout(() => slSon.lanternDrop(), k * 90); if (!SL.skip) setTimeout(() => { if (!dr.isConnected) return; const o = NlFx.place(dr); NlFx.lueur(o, o.w * (or ? 1.4 : 1), or ? '255 205 90' : '255 160 70', .55); NlFx.etincelles(o, or ? 22 : 8, '255 180 90', or ? 260 : 170); }, 200); if (or) setTimeout(() => slSon.goldHat(), 250 + k * 60); });
+    if (!sp.hats.length) $('slHudMid').textContent = 'Aucune lanterne…'; else $('slHudMid').textContent = sp.hats.length + ' lanterne' + (sp.hats.length > 1 ? 's' : '') + (gl.length ? ', dont ' + gl.length + ' dorée' + (gl.length > 1 ? 's' : '') : '');
+    await slSleep(sp.hats.length ? 680 : 350);
+    SL.cells.forEach(el => el.querySelectorAll('.nl-tombe').forEach(x => x.remove()));
     for (const up of sp.ups) {
-      if (up.credit) { won += up.credit; setW(); slRun(up.credit); const p = document.createElement('div'); p.className = 'prize'; p.innerHTML = `+${up.credit}×<small>maison complète !</small>`; SL.cells[up.c].appendChild(p); SLX.prize(up.credit); setTimeout(() => p.remove(), 900); continue; }
-      if (up.re != null) { SL.cells[up.re].classList.add('red'); await slSleep(220); SL.cells[up.re].classList.remove('red'); }
-      lv[up.c] = up.to; slPaintCell(up.c, up.to, true); const el = SL.cells[up.c]; el.classList.add('up'); setTimeout(() => el.classList.remove('up'), 650); SLX.frameUp(up.to);
-      if (up.g) { const p = document.createElement('div'); p.className = 'prize wh'; p.innerHTML = '✨<small>DORÉE</small>'; el.appendChild(p); setTimeout(() => p.remove(), 800); }
-      if (sp.ups.length < 7) await slSleep(150);
+      if (up.credit) { won += up.credit; setW(); slRun(up.credit); const p = document.createElement('div'); p.className = 'nl-prix'; p.innerHTML = `<b>+${slCourt(up.credit * u)}</b><small>complet</small>`; SL.cells[up.c].appendChild(p); slSon.prize(up.credit); setTimeout(() => p.remove(), 900); await slSleep(160); continue; }
+      if (up.re != null) { SL.cells[up.re].classList.add('renvoi'); await slSleep(220); SL.cells[up.re].classList.remove('renvoi'); }
+      lv[up.c] = up.to; slPaintCell(up.c, up.to, true); slSon.frameUp(up.to); if (sp.ups.length < 7) await slSleep(150);
     }
-    $('slLeft').textContent = sp.left; if (sp.extra) { SLX.extra(); $('slHudMid').textContent = '🎁 +1 tour !'; }
+    $('slLeft').textContent = sp.left; if (sp.extra) { slSon.extra(); $('slHudMid').innerHTML = '<b>1 tour de plus</b>'; $('slLeft').animate([{ transform: 'scale(1.9)' }, { transform: 'none' }], 420); }
     await slSleep(sp.ups.length ? 450 : 200);
   }
-  SL.cells.forEach(el => { const o = el.querySelector('.saw-o'); if (o) o.remove(); });
-  $('slHudMid').textContent = 'le loup arrive…'; SLX.heart(false);
-  // le loup souffle sur les maisons
-  await slBanner('🐺 LE LOUP SOUFFLE !<small>chaque maison dévoile son prix</small>', 1200);
-  SLX.howl(); await slSleep(1200); SLX.huff(); await slSleep(1000);
-  let lastLv = 0, wheels = [];
-  for (const h of seg.reveal) {
-    if (h.lv !== lastLv) { lastLv = h.lv; $('slHudMid').textContent = SL_HNAME[h.lv] + 's'; SLX.collapse(1.2); await slSleep(500); }
-    const cell = SL.cells[h.c]; cell.classList.add('blow'); SLX.collapse(.5);
-    await slSleep(h.lv === 3 ? 380 : 170);
-    const p = document.createElement('div'); p.className = 'prize' + (h.jp ? ' jp' : h.wheel ? ' wh' : '');
-    if (h.wheel) p.innerHTML = '🎡<small>TOUR DE ROUE</small>'; else if (h.jp) p.innerHTML = `${SL_JPN[h.jp]}<small>${fmtN(Math.round(h.mult * u))} 🪙</small>`; else p.innerHTML = `${fmtN(Math.round(h.mult * u))}<small>×${h.mult}</small>`;
-    cell.appendChild(p);
-    if (!h.wheel) { won += h.mult; setW(); slRun(h.mult); }
-    if (h.jp) { const k = h.jp === 'mini2' ? 'mini' : h.jp; SLX.jackpot(k); const j = $('slJp_' + k); if (j) j.classList.add('on'); await slSleep(1300); }
-    else if (h.wheel) { SLX.bigBanner(); await slSleep(700); wheels.push(h); }
-    else { SLX.prize(h.mult); await slSleep(h.lv === 3 ? 520 : h.lv === 2 ? 300 : 180); }
-  }
-  for (const h of wheels) { await slBanner('🎡 UNE BRIQUE OFFRE UN TOUR DE ROUE !', 1400); const before = SL.run; await slWheel(h.w); setW(); won = won; }
+  SLX.heart(false); const roues = await slSouffle(seg, setW, x => { won += x; });
+  for (const h of roues) { await slAnnonce({ alt: 'Un manoir offre un tour de roue', im: 'roue-1' }, 1400); await slWheel(h.w, 'Offert par un manoir de brique'); setW(); box.classList.add('bonus'); }
   // total du bonus (les roues éventuelles sont déjà ajoutées à SL.run)
-  $('slBonusWin').textContent = fmtN(Math.round(seg.total * u)); $('slHudMid').textContent = '';
-  SLX.win(slLevel(seg.total)); await slBanner(`TOTAL DU BONUS<small>${fmtN(Math.round(seg.total * u))} 🪙</small>`, 1900);
-  slBuildGrid(3);
+  $('slBonusWin').textContent = fmtN(Math.round(seg.total * u)); $('slHudMid').textContent = 'Bonus terminé'; slSon.win(slLevel(seg.total));
+  if (seg.total >= 5) await slPalier(seg.total); else await slAnnonce({ alt: 'Total du bonus', sous: `<b>${fmtN(Math.round(seg.total * u))}</b> ${slJet()}` }, 1700);
+  box.classList.remove('bonus', 'super'); $('slHud').classList.add('hidden'); slBuildGrid(3);
+}
+/* ---------- Le loup souffle : il sort de la brume, hurle, puis arrache les maisons une par une ---------- */
+async function slSouffle(seg, setW, ajoute) {
+  const u = SL.unit, L = $('slLoup'), roues = []; $('slHudMid').textContent = 'Quelque chose approche…'; slShowStage();
+  if (!SL.skip) {
+    await SlImg.charge('souffle'); L.classList.add('la'); await slSleep(700); L.classList.add('hurle'); slSon.howl(); await slAnnonce({ t: 'souffle', alt: 'Le loup souffle', sous: 'Chaque maison cache un prix' }, 1500);
+    L.classList.remove('hurle'); L.classList.add('aspire'); await slSleep(420); L.classList.remove('aspire'); L.classList.add('souffle'); slSon.huff();
+  }
+  const gueule = () => { const a = NlFx.place(L); return { x: a.x + a.w * .30, y: a.y + a.h * .14 }; }, vent = ms => { if (!SL.skip) NlFx.vent(gueule(), NlFx.place($('slGrid')), SL.turbo ? ms * .5 : ms); };
+  vent(1500); $('slGrid').classList.add('vent'); await slSleep(900); let dernier = 0;
+  for (const h of seg.reveal) {
+    if (h.lv !== dernier) { dernier = h.lv; $('slHudMid').textContent = SL_HNAME[h.lv]; slSon.collapse(1.2); L.classList.remove('souffle'); void L.offsetWidth; L.classList.add('souffle'); vent(1400); slSecoue(h.lv * 3); await slSleep(500); }
+    const el = SL.cells[h.c], im = el.querySelector('.nl-m'); slSon.collapse(.5); vent(420);
+    if (!SL.skip) { const o = NlFx.place(el); if (im) im.classList.add('secoue'); await slSleep(h.lv === 3 ? 380 : 170); NlFx.eclate(o, h.lv, h.lv === 3 ? 15 : h.lv === 2 ? 11 : 13); if (h.lv === 3) slSecoue(5); }
+    if (im) { im.classList.remove('secoue'); im.classList.add('envole'); } el.classList.add('ruine');
+    const p = document.createElement('div'), k = h.jp === 'mini2' ? 'mini' : h.jp; p.className = 'nl-prix' + (h.jp ? ' jp' : h.wheel ? ' ro' : h.mult >= 20 ? ' fort' : '');
+    p.innerHTML = h.wheel ? `${SlImg.img('roue-1')}<small>Tour de roue</small>` : h.jp ? `${SlImg.img('jp-' + k)}<b>${slCourt(h.mult * u)}</b><small>${SL_JPN[h.jp]}</small>` : `<b>${slCourt(h.mult * u)}</b><small>${slX(h.mult)}</small>`;
+    el.appendChild(p); if (!h.wheel) { ajoute(h.mult); setW(); slRun(h.mult); }
+    if (h.jp) { if (k === 'mini') { slSon.jackpot(k); const j = $('slJp_' + k); if (j) j.classList.add('on'); if (!SL.skip) NlFx.pieces(NlFx.place(el), 18, 460); await slSleep(1300); } else await slJackpot(k, Math.round(h.mult * u)); }
+    else if (h.wheel) { slSon.bigBanner(); if (!SL.skip) NlFx.lueur(NlFx.place(el), 110, '255 200 110', .7); await slSleep(700); roues.push(h); }
+    else { slSon.prize(h.mult); if (h.mult >= 20 && !SL.skip) { const o = NlFx.place(el); NlFx.lueur(o, o.w * 1.3, '255 200 110', .7); NlFx.pieces(o, 10, 380); } await slSleep(h.lv === 3 ? 520 : h.lv === 2 ? 300 : 180); }
+  }
+  $('slGrid').classList.remove('vent'); await slSleep(700); L.className = 'nl-loup'; return roues;
 }
 
-/* ---------- Fin du tour, double ou rien, encaissement ---------- */
+/* ---------- Fin du tour, quitte ou double, encaissement ---------- */
 function slEndRound(d) {
-  SL.playing = false; $('slSkip').classList.add('hidden'); $('slWheel').classList.add('hidden'); $('slCab').style.minHeight = ''; SLX.heart(false);
-  if (SL.rows !== 3 || !SL.cells.length) slBuildGrid(3);
-  if (d.grid) { d.grid.forEach((g, i) => slSetCell(i, g)); slHighlight(d); } else if (d.buy) SL.cells.forEach((_, i) => slSetCell(i, slRand() % 11));
+  SL.playing = false; $('slSkip').classList.add('hidden'); $('slWheel').classList.add('hidden'); $('slAnn').classList.remove('on'); $('slLoup').className = 'nl-loup'; $('slHud').classList.add('hidden'); $('slBox').classList.remove('bonus', 'super'); SLX.heart(false);
+  if (SL.rows !== 3 || !SL.cells.length || d.chain.length || d.buy) slBuildGrid(3);
+  if (d.grid) { d.grid.forEach((g, i) => slSetCell(i, g)); slHighlight(d); if (d.chain.length) SL.cells.forEach(el => el.classList.remove('terne')); } else if (d.buy) SL.cells.forEach((_, i) => slSetCell(i, slRand() % 11));
   SL.pending = d.payout; SL.active = d.payout > 0; SL.g = 0;
   if (d.payout > 0) {
-    $('slWin').className = 'sl-win big'; $('slWin').textContent = `🎉 GAIN : ${fmtN(d.payout)} 🪙 (×${(d.payout / d.cost).toFixed(2)})`; if (d.mult >= 3) SLX.win(slLevel(d.mult));
+    slMsg(`Gain <b>${fmtN(d.payout)}</b>${slJet()}<small>${slX(d.payout / d.cost)}</small>`, 'gain'); if (d.mult >= 3) SLX.win(slLevel(d.mult));
     slGambleShow();
-  } else { $('slWin').className = 'sl-win lose'; $('slWin').textContent = 'Pas de gain… 🌑'; }
+  } else slMsg('Pas de gain cette fois', 'rien');
   SL.busy = false; $('slSpinBtn').disabled = false; slAutoNext();
   if (SL.endData) { const e = SL.endData; SL.endData = null; slEnd(e); }
 }
 function slGambleShow(keepCard) {
   const can = SL.pending > 0 && SL.g < 5;
-  $('slGamble').classList.remove('hidden'); $('slGpend').textContent = fmtN(SL.pending) + ' 🪙'; $('slGnext').textContent = can ? fmtN(SL.pending * 2) + ' 🪙' : '—';
-  $('slGladder').innerHTML = ['×2', '×4', '×8', '×16', '×32'].map((x, i) => `<i class="${i < SL.g ? 'done' : i === SL.g && can ? 'cur' : ''}">${x}</i>`).join('');
-  if (!keepCard) { const c = $('slGcard'); c.className = 'slg-card'; c.textContent = '?'; }
-  document.querySelectorAll('#slGamble .slg-red,#slGamble .slg-black').forEach(b => { b.disabled = !can; b.style.opacity = can ? 1 : .4; });
-  const take = document.querySelector('#slGamble .slg-take'); if (take) take.disabled = !(SL.pending > 0); // « Encaisser » redevient cliquable après un double réussi
-  $('slGnote').textContent = SL.g >= 5 ? 'Maximum atteint : encaisse ton gain !' : 'Double ou rien (jusqu’à ×32, sans limite de gain) : trouve la couleur de la carte. Le gain en attente est encaissé automatiquement au prochain tour.';
+  $('slGamble').classList.remove('hidden'); $('slGpend').innerHTML = fmtN(SL.pending) + slJet(); $('slGnext').innerHTML = can ? fmtN(SL.pending * 2) + slJet() : '—';
+  $('slGladder').innerHTML = ['×2', '×4', '×8', '×16', '×32'].map((x, i) => `<i class="${i < SL.g ? 'fait' : i === SL.g && can ? 'ici' : ''}">${x}</i>`).join('');
+  if (!keepCard) $('slGcard').innerHTML = Kit.carte3d(null, null, { dos: 'nuit', taille: 58 });
+  document.querySelectorAll('#slGamble .nl-qd-c').forEach(b => { b.disabled = !can; });
+  $('slGtake').disabled = !(SL.pending > 0); // « Encaisser » redevient cliquable après un double réussi
+  $('slGnote').textContent = SL.g >= 5 ? 'Maximum atteint : encaisse ton gain !' : 'Devine la couleur de la carte pour doubler, jusqu’à ×32. Sinon, ton gain est encaissé tout seul au prochain tour.';
 }
-function slGamble(color) { if (!SL.active) return; document.querySelectorAll('#slGamble button').forEach(b => { b.disabled = true; }); SLX.gambleCard(); socket.emit('sl-gamble', { roomCode: S.code, color }); }
+function slGamble(color) { if (!SL.active) return; document.querySelectorAll('#slGamble button').forEach(b => { b.disabled = true; }); $('slGcard').innerHTML = Kit.carte3d(null, null, { dos: 'nuit', taille: 58 }); SLX.gambleCard(); socket.emit('sl-gamble', { roomCode: S.code, color }); }
 function slCollect() { if (!SL.active) return; document.querySelectorAll('#slGamble button').forEach(b => { b.disabled = true; }); socket.emit('sl-collect', { roomCode: S.code }); }
 socket.on('sl-gamble-res', d => {
-  const c = $('slGcard'), suit = ['♥', '♦', '♠', '♣'][d.suit], rank = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'][d.rank];
-  c.className = 'slg-card show flip ' + (d.suit < 2 ? 'rd' : 'bk'); c.textContent = rank + suit;
-  if (d.ok) { SL.pending = d.pending; SL.g = d.g; SLX.gambleWin(); $('slWin').textContent = `✅ Bien vu ! Gain en attente : ${fmtN(d.pending)} 🪙`; setTimeout(() => slGambleShow(true), 700); }
-  else { SLX.gambleLose(); $('slWin').className = 'sl-win lose'; $('slWin').textContent = '💀 Mauvaise couleur… le gain est perdu.'; }
+  const c = $('slGcard'); Kit.revele(c.firstElementChild, d.rank, [1, 2, 0, 3][d.suit]); // le serveur compte cœur, carreau, pique, trèfle ; le kit pique, cœur, carreau, trèfle
+  if (d.ok) { SL.pending = d.pending; SL.g = d.g; setTimeout(() => { SLX.gambleWin(); slMsg(`Bien vu ! Gain en attente <b>${fmtN(d.pending)}</b>${slJet()}`, 'gain'); NlFx.etincelles(NlFx.place(c), 26, '255 210 130', 260); }, 260); setTimeout(() => { if (SL.active && !SL.busy) slGambleShow(true); }, 800); }
+  else { SLX.gambleLose(); slMsg('Mauvaise couleur, le gain est perdu', 'rien'); }
 });
 function slEnd(d) {
-  SL.active = false; $('slGamble').classList.add('hidden');
-  if (d.how === 'collect') { $('slWin').className = 'sl-win big'; $('slWin').textContent = `💰 Encaissé : +${fmtN(d.win)} 🪙`; SLX.coinRun(8, .06); }
+  SL.active = false; setTimeout(() => { if (!SL.active) $('slGamble').classList.add('hidden'); }, d.how === 'lost' ? 1100 : 0);
+  if (d.how === 'collect' && !SL.busy) { slMsg(`Encaissé <b>+${fmtN(d.win)}</b>${slJet()}`, 'gain'); SLX.coinRun(8, .06); }
   SL.hist.unshift({ ok: d.win > 0, txt: d.win > 0 ? '+' + fmtN(d.win) : '0' }); SL.hist.length = Math.min(SL.hist.length, 30);
   setH($('slHist'), SL.hist.map(h => `<div class="history-pill ${h.ok ? 'cr-win' : 'cr-lose'}">${h.txt}</div>`).join(''));
   const p = d.proof; $('slProof').textContent = `Graine révélée : ${p.seed} (SHA-256 = ${p.hash}) — chaque valeur du tour = HMAC-SHA256(graine, "slot:${p.n}:i") ÷ 2^52, i = 0, 1, 2… dans l’ordre du moteur. Prochain hash : ${d.nextHash}`;
 }
-socket.on('sl-end', d => { if (SL.playing) SL.endData = d; else slEnd(d); });
+socket.on('sl-end', d => { if (SL.playing || (SL.busy && d.how === 'lost')) SL.endData = d; else slEnd(d); }); // un tour perdu n'est noté qu'une fois les rouleaux arrêtés
 socket.on('sl-hash', d => {
   if (d.buy) SL.buy = [null, ...d.buy]; if (d.jp) SL.jp = d.jp; slJpPaint();
   if (!SL.playing) $('slProof').textContent = 'Hash du prochain tour (graine engagée) : ' + d.hash;
-  if (d.active && !SL.playing) { SL.active = true; SL.pending = d.pending; SL.unit = d.unit; SL.g = d.g; $('slWin').className = 'sl-win big'; $('slWin').textContent = `Gain en attente : ${fmtN(d.pending)} 🪙`; slGambleShow(); }
+  if (d.active && !SL.playing) { SL.active = true; SL.pending = d.pending; SL.unit = d.unit; SL.g = d.g; slMsg(`Gain en attente <b>${fmtN(d.pending)}</b>${slJet()}`, 'gain'); slGambleShow(); }
 });
 
+socket.on('game-session-ended', () => { if (SL.inited) slLeave(); }); // fin de partie en plein bonus : silence, place au podium
+
 /* ---------- Tours automatiques (nombre choisi ou infini) ---------- */
-function slAutoLabel() { const b = $('slAutoBtn'); b.classList.toggle('on', SL.autoOn); b.setAttribute('aria-pressed', SL.autoOn); b.title = SL.autoOn ? 'Stop auto' : 'Tours automatiques'; b.innerHTML = SL.autoOn ? '<i>⏹</i><small>' + (SL.auto === Infinity ? '∞' : SL.auto) + '</small>' : '<i>🔁</i><small>Auto</small>'; }
+function slAutoLabel() { const b = $('slAutoBtn'); b.classList.toggle('on', SL.autoOn); b.setAttribute('aria-pressed', SL.autoOn); b.title = SL.autoOn ? 'Arrêter les tours automatiques' : 'Tours automatiques'; b.innerHTML = SL.autoOn ? Kit.icone('stop', 20) + '<small>' + (SL.auto === Infinity ? 'Stop' : SL.auto) + '</small>' : Kit.icone('auto', 20) + '<small>Auto</small>'; }
 function slAutoToggle() { if (SL.autoOn) return slAutoStop(); $('slAutoPanel').classList.toggle('hidden'); }
 function slAutoStart(n) { $('slAutoPanel').classList.add('hidden'); SL.autoOn = true; SL.auto = n; slAutoLabel(); if (!SL.busy) slAutoNext(true); }
 function slAutoStop() { SL.autoOn = false; SL.auto = 0; clearTimeout(SL.autoT); const b = $('slAutoBtn'); if (b) slAutoLabel(); }
@@ -330,20 +371,32 @@ function slAutoNext(now) {
     if (!SL.autoOn || SL.busy) return;
     const amount = parseInt($('slBet').value) || 0;
     if (amount <= 0) return slAutoStop();
-    if (S.balance + (SL.active ? SL.pending : 0) < amount) { slAutoStop(); $('slWin').className = 'sl-win lose'; $('slWin').textContent = 'Auto arrêté : solde insuffisant.'; return; }
+    if (S.balance + (SL.active ? SL.pending : 0) < amount) { slAutoStop(); slMsg('Auto arrêté : solde insuffisant', 'rien'); return; }
     if (SL.auto <= 0) return slAutoStop();
     if (SL.auto !== Infinity) SL.auto--;
     slAutoLabel(); if (SL.auto === 0 && SL.autoOn) SL.lastAuto = true;
     slSpin();
   }, now ? 50 : (SL.turbo ? 450 : 1100));
 }
+/* ---------- Règles (mêmes valeurs que PAY × PAY_SCALE dans slot.js) ---------- */
+function slRegles() {
+  const G = [[['WO'], .54, 2.025, 6.75], [['VA'], .405, 1.35, 4.5], [['OW'], .225, .81, 2.7], [['CF'], .135, .54, 1.8], [['CD'], .09, .36, 1.125], [['A', 'K', 'Q', 'J'], .072, .27, .9], [['TE', 'NE'], 0, .18, .675]], f = x => x ? slX(x) : '';
+  $('slRules').innerHTML = `<p>3 symboles identiques ou plus, sur des rouleaux qui se suivent depuis la gauche : il y a 243 façons de gagner. La pleine lune remplace les symboles du tableau, sur les rouleaux 2, 3 et 4.</p>
+    <table><thead><tr><th></th><th>3</th><th>4</th><th>5</th></tr></thead><tbody>${G.map(([k, a, b, c]) => `<tr><td>${k.map(x => SlImg.img(x, '', SlImg.nom(x))).join('')}</td><td>${f(a)}</td><td>${f(b)}</td><td>${f(c)}</td></tr>`).join('')}</tbody></table><p>Gain par façon, en multiple de la mise.</p>
+    <h5>Les bonus</h5><ul>
+    <li>${SlImg.img('HT')}<span><b>6 lanternes ou plus : les tours gratuits.</b> 6 tours. Chaque lanterne pose une maison ou l'améliore : paille, bois, puis brique. Une lanterne dorée améliore de deux niveaux. 3 lanternes dans un tour en offrent un de plus.</span></li>
+    <li>${SlImg.img('SW')}<span><b>3 scies ou plus : la roue.</b> Elle donne La Scie, Mega Chapeau, Le Manoir, les tours gratuits, un jackpot ou la roue améliorée.</span></li>
+    <li>${SlImg.img('GS')}<span><b>Une scie dorée parmi elles : la roue améliorée.</b> Super bonus sur 30 cases, Major, Grand ou Super jackpot.</span></li>
+    <li>${SlImg.img('maison-3')}<span><b>À la fin, le loup souffle.</b> Chaque maison montre son prix : moins d'une mise pour la paille, jusqu'à ×3 pour le bois, jusqu'à ×94 pour la brique. Une maison de bois ou de brique peut cacher un jackpot, et la brique un tour de roue pendant les tours gratuits.</span></li></ul>
+    <p>Jackpots : Mini ×20, Minor ×100, Major ×1 000, Grand ×5 000, Super ×7 500. Gain maximum : ×7 500. Retour au joueur : 99 %. Le quitte ou double est à une chance sur deux.</p>`;
+}
 /* ---------- Achat de bonus ---------- */
 function slBuyOpen() {
-  if (SL.busy) return; slAutoStop(); const u = parseInt($('slBet').value) || 0; if (u <= 0) return (typeof czToast === 'function' ? czToast : alert)('Entre une mise valide !');
-  const desc = ['', 'Un tour de la roue : bonus (Scie, Mega Chapeau, Manoir, Tours gratuits) ou jackpot', 'Les Tours gratuits tout de suite : 6 lanternes posent 6 cadres Paille', 'Direct sur la roue améliorée : bonus SUPER (5×6), Major, Grand ou SUPER JACKPOT 7500×'], ic = ['', '🎡', '🏮', '✨'];
-  $('slBuyModal').innerHTML = `<h4>🎡 Acheter un bonus</h4><p>Prix en multiples de ta mise (${fmtN(u)} 🪙), calculés pour garder la même rentabilité (99 %) que le jeu normal.</p>` +
-    [1, 2, 3].map(k => { const B = SL.buy[k], cost = Math.round(B.price * u), ok = S.balance >= cost; return `<button class="slb-o" ${ok ? '' : 'disabled'} onclick="slBuy(${k})"><span class="ic">${ic[k]}</span><span><b>${esc(B.n)}</b><small>${desc[k]}</small></span><span class="pr">${fmtN(cost)} 🪙<small>×${B.price}</small></span></button>`; }).join('') +
-    '<button class="sl-x" onclick="slBuyClose()">Annuler</button>';
+  if (SL.busy) return; slAutoStop(); const u = parseInt($('slBet').value) || 0; if (u <= 0) return slToast('Entre une mise valide !');
+  const desc = ['', 'Un tour de roue : un bonus ou un jackpot', '6 maisons de paille tout de suite, et 6 tours', 'Super bonus sur 30 cases, Grand ou Super jackpot'], ic = ['', 'roue-1', 'HT', 'roue-2'];
+  $('slBuyModal').innerHTML = `<h4>Acheter un bonus</h4><p>Prix pour une mise de ${fmtN(u)}. Même rentabilité que le jeu normal : 99 %.</p>` +
+    [1, 2, 3].map(k => { const B = SL.buy[k], cost = Math.round(B.price * u), ok = S.balance >= cost; return `<button type="button" class="nl-ach" ${ok ? '' : 'disabled'} onclick="slBuy(${k})">${SlImg.img(ic[k])}<span><b>${esc(B.n)}</b><small>${desc[k]}</small></span><span class="px">${slCourt(cost)}${slJet()}<small>${slX(B.price)}</small></span></button>`; }).join('') +
+    '<button type="button" class="cz-btn cz-btn--ghost cz-btn--block" onclick="slBuyClose()">Fermer</button>';
   $('slBuyBack').classList.remove('hidden');
 }
 function slBuyClose() { $('slBuyBack').classList.add('hidden'); }

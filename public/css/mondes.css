@@ -33,9 +33,7 @@
 }
 /* ---------- Les univers ---------- */
 html[data-monde="crash"] { --ac: 255 186 112; --ac1: 255 232 208; --m1: 34 38 66; --m2: 11 12 26; --on-ac: #2a1402; }
-html[data-monde="ice"]   { --ac: 140 224 255; --ac1: 218 244 255; --m1: 16 68 108; --m2: 4 26 52; --on-ac: #04263c; }
 html[data-monde="jm"]    { --ac: 255 200 74; --ac1: 255 234 190; --m1: 74 40 24; --m2: 30 14 9; --on-ac: #2f1a02; --f1: #2f7a52; --f2: #0e3423; }
-html[data-monde="cr"]    { --ac: 255 217 61; --ac1: 255 243 190; --m1: 34 70 38; --m2: 11 29 18; --on-ac: #2a2002; }
 html[data-monde="ar"]    { --ac: 178 226 120; --ac1: 230 246 208; --m1: 30 62 60; --m2: 9 25 30; --on-ac: #14250a; }
 html[data-monde="rl"]    { --ac: 240 200 110; --ac1: 255 238 200; --m1: 12 66 48; --m2: 3 26 19; --on-ac: #261a03; --f1: #0f7350; --f2: #053022; }
 html[data-monde="bj"]    { --ac: 230 166 122; --ac1: 250 218 192; --m1: 34 24 26; --m2: 10 7 9; --on-ac: #20110a; --f1: #3b3338; --f2: #131013; }
@@ -43,7 +41,8 @@ html[data-monde="hl"]    { --ac: 164 198 255; --ac1: 226 236 255; --m1: 20 27 44
 html[data-monde="cf"]    { --ac: 240 200 120; --ac1: 250 236 212; --m1: 44 36 29; --m2: 12 10 9; --on-ac: #241703; --f1: #3a2c1c; --f2: #120d08; }
 html[data-monde="cf"] #ciel { background: radial-gradient(80% 50% at 50% 24%, #2b2118, #0d0b0a 72%); } html[data-monde="cf"] #ciel > svg { display: none; }
 html[data-monde="ph"]    { --ac: 255 174 60; --ac1: 255 230 196; --m1: 58 26 66; --m2: 17 7 32; --on-ac: #2e1200; }
-html[data-monde="sl"]    { --ac: 250 204 120; --ac1: 255 234 200; --m1: 56 34 84; --m2: 17 9 32; --on-ac: #2a1804; }
+html[data-monde="sl"]    { --ac: 240 172 96; --ac1: 246 226 200; --m1: 46 40 40; --m2: 9 9 12; --on-ac: #251303; --f1: #2f2726; --f2: #0e0c0e; }
+html[data-monde="sl"] #ciel { background: radial-gradient(90% 60% at 50% 40%, rgb(8 9 13 / .30), rgb(6 7 10 / .86)), url(/img/sl/fond.webp) 50% 40% / cover, #07080c; } /* La Nuit du Loup : la forêt, floue et sombre */
 
 /* ---------- Décor : un velours éclairé par le haut, teinté par l'univers. Un jeu peut le remplacer : html[data-monde="xx"] #ciel { background: … } ---------- */
 html { background: rgb(var(--m2)); }
@@ -130,7 +129,7 @@ input:not([type=checkbox]):not([type=range]) { transition: border-color .2s, box
 
 /* ---------- Scènes ---------- */
 .cz-stage { border-radius: var(--cz-r-lg); }
-.ja-game .ja-frame, .cz-felt, .czc-ar-frame, .jb-stage, .cr-stage.cz-stage { border: 0 !important; box-shadow: 0 30px 60px -28px rgb(0 0 0 / .8), 0 0 0 1px rgb(255 255 255 / .1) !important; }
+.ja-game .ja-frame, .cz-felt, .czc-ar-frame, .jb-stage { border: 0 !important; box-shadow: 0 30px 60px -28px rgb(0 0 0 / .8), 0 0 0 1px rgb(255 255 255 / .1) !important; }
 .ja-game .ja-frame::after { box-shadow: inset 0 1px 0 rgb(255 255 255 / .16); }
 .ja-game .ja-head { background: none; border: 0; padding: 12px 12px 6px 18px; }
 .cz-felt, .ja-game .ja-frame.cz-felt {
@@ -193,12 +192,7 @@ html.spicy .sa-code b, html.spicy .cz-num { font-style: normal; }
 /* Dés, pièce, plinko, fléchettes */
 .czc-stage-title { font-size: 16px !important; letter-spacing: -.01em !important; text-transform: none !important; color: #fff !important; background: none !important; }
 #ar-screen .czc-ar-frame, #ar-screen .ar-stage { background: radial-gradient(60% 90% at 66% 40%, #a7e0b4, transparent 75%), linear-gradient(180deg, #2d7d7b, #123c42) !important; }
-.czc-cta-row .cz-btn, .sl-cta .cz-btn, .czc-rl-side * { text-transform: none !important; letter-spacing: 0 !important; }
-
-/* Machine à sous : symboles dessinés, rouleaux clairs et profonds */
-.syd { display: block; width: 76%; height: 76%; margin: auto; filter: drop-shadow(0 5px 5px rgb(0 0 0 / .45)); }
-#sl-screen .sy:has(.syd) { display: grid; place-items: center; width: 100%; height: 100%; }
-#sl-screen .sl-title { font-size: 26px; font-weight: 800 !important; }
+.czc-cta-row .cz-btn, .czc-rl-side * { text-transform: none !important; letter-spacing: 0 !important; }
 
 /* Derniers réglages */
 .ja-game .ja-status, .czc-status, .jb-status { border-radius: 20px; }
