@@ -68,7 +68,7 @@ html body, html.spicy body { background: none; }
 .ci-ombre { position: absolute; inset: 0; opacity: 0; transition: opacity .9s ease; }
 html[data-monde="salon"]:not([data-chaud]) .ci-photo { opacity: 1; visibility: visible; transition: opacity .9s ease; }
 /* ---------- Écriture : casse normale, plus de lettres étirées ---------- */
-.cz-label, .cz-stat small, .cz-btn--xl, .sh-logo-s, .sh-or, .sh-vip-brand, .sh-table small, .jb-title small,
+.cz-label, .cz-stat small, .cz-btn--xl, .jb-title small,
 .ja-game .ja-name, .ja-game .ja-amt small, #game-screen .ja-bp-tag, #game-screen .ja-bp-auto small, #roomChip, .ch-sub, .ch-tile span {
   text-transform: none !important; letter-spacing: 0 !important;
 }
@@ -76,9 +76,6 @@ html[data-monde="salon"]:not([data-chaud]) .ci-photo { opacity: 1; visibility: v
 .cz-stat small, .ja-game .ja-stats .cz-stat small, .ja-game .ja-amt small, #game-screen .ja-bp-auto small { font-size: 11.5px !important; font-weight: 500; }
 h1, h2, h3, h4, .cz-title, .sh-h, .jb-title, .ja-game .ja-rank h4 { letter-spacing: -.015em !important; font-weight: 700 !important; }
 .cz-title, h1 { filter: none; }
-.container > h1.sh-logo { font-size: 38px; font-weight: 800 !important; letter-spacing: -.035em !important; }
-.sh-logo-s { font-size: 14px !important; font-weight: 500 !important; }
-.sh-logo-s::before, .sh-logo-s::after { display: none; }
 .jb-title { font-size: 24px; color: #fff; text-shadow: none; }
 .jb-title small { font-size: 13px; }
 .ja-game .ja-name, #game-screen .ja-bp-tag { font-size: 16px; font-weight: 700; background: none; color: #fff; -webkit-text-fill-color: currentColor; }
@@ -185,7 +182,7 @@ html.spicy[data-chaud="4"] { --ac: 255 116 104; --m1: 92 10 26; --m2: 28 2 9; --
 html.spicy[data-chaud="5"] { --ac: 255 128 62; --ac1: 255 216 190; --m1: 84 8 10; --m2: 20 1 3; --on-ac: #2e0700; --f1: #86100f; --f2: #2c0204; }
 html.spicy :is(h1, h2, h3, h4, .cz-title, .sh-h, .jb-title, .cz-btn--xl, .app-name, .ja-name) { font-style: italic; }
 html.spicy .cz-btn--xl { font-size: 21px; }
-html.spicy .sh-table-code b, html.spicy .cz-num { font-style: normal; }
+html.spicy .sa-code b, html.spicy .cz-num { font-style: normal; }
 @media (prefers-reduced-motion: reduce) { #ciel *, .ci-lampe, .mo-delta, .cz-seg.glisse.pret::before { animation: none !important; transition: none !important; } }
 
 /* =====================================================================

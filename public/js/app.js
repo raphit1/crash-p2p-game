@@ -163,7 +163,7 @@ function renderHistory(list) {
 }
 function openHistoryModal() {
   const g = $('fullHistoryGrid'); g.innerHTML = ''; $('hmProof').classList.add('hidden');
-  if (!S.history.length) g.innerHTML = '<p style="color:#9a90ad">Aucun historique pour l\'instant.</p>';
+  if (!S.history.length) g.innerHTML = '<p class="feed-empty">Aucun historique pour l\'instant.</p>';
   S.history.forEach(i => g.appendChild(pill(i)));
   show('historyModal');
 }

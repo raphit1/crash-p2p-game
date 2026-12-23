@@ -8,14 +8,15 @@
    La liste des images présentes est donnée par le serveur (window.IMAGES_JEUX) : aucune image manquante n'est demandée.
    ===================================================================== */
 const Hub = (() => {
-  const box = $('menuJeux'), grand = matchMedia('(min-width: 1000px)'), J = window.IMAGES_JEUX || { tuile: [], banniere: [] };
+  const box = $('menuJeux'), J = window.IMAGES_JEUX || { tuile: [], banniere: [] };
   const DOSSIER = { ph: 'phenix' }, img = (id, q) => `/img/${DOSSIER[id] || id}/${q}.webp`, a = (id, q) => J[q].includes(DOSSIER[id] || id);
   const prets = CATALOGUE.filter(j => j.pret), jeu = id => prets.find(j => j.id === id);
   const RAYONS = [['direct', 'En direct', 'Toute la table joue la même manche'], ['table', 'Tables', ''], ['machine', 'Machines à sous', ''], ['eclair', 'Parties rapides', '']];
   let E = { f: [], r: [] }, room = null, touche = null;
 
   /* ---------- images : photo, sinon ancienne icône ---------- */
-  const visuel = (j, q = 'tuile', vite) => a(j.id, q) ? `<img src="${img(j.id, q)}" alt="" ${vite ? '' : 'loading="lazy"'} decoding="async" draggable="false">` : a(j.id, 'tuile') ? `<img src="${img(j.id, 'tuile')}" alt="" loading="lazy" decoding="async" draggable="false">` : ((window.VIGNETTES || {})[j.id] || '').replace('<svg ', '<svg preserveAspectRatio="xMidYMid slice" ') || '<i class="mj-vide"></i>';
+  const photo = (j, vite) => `<img src="${img(j.id, 'tuile')}" alt="" ${vite ? '' : 'loading="lazy"'} decoding="async" draggable="false">`;
+  const visuel = (j, large, vite) => a(j.id, 'tuile') ? (large && a(j.id, 'banniere') ? `<picture><source media="(min-width: 1000px)" srcset="${img(j.id, 'banniere')}">${photo(j, vite)}</picture>` : photo(j, vite)) : ((window.VIGNETTES || {})[j.id] || '').replace('<svg ', '<svg preserveAspectRatio="xMidYMid slice" ') || '<i class="mj-vide"></i>';
   const etoile = j => `<button type="button" class="mj-fav${E.f.includes(j.id) ? ' on' : ''}" data-fav="${j.id}" aria-pressed="${E.f.includes(j.id)}" aria-label="${E.f.includes(j.id) ? 'Retirer des favoris' : 'Ajouter aux favoris'} : ${esc(j.titre)}">${Kit.icone('etoile')}</button>`;
   const tuile = (j, forme, phrase) => `<div class="app-tile mj-t ${forme}" data-nom="${esc(j.nom)}" data-id="${j.id}" role="button" tabindex="0" aria-label="${esc(j.titre)}. ${esc(j.phrase)}"><div class="app-icon">${visuel(j)}</div><span class="mj-txt"><b class="app-name">${esc(j.titre)}</b>${phrase ? `<small>${esc(j.phrase)}</small>` : ''}</span><span class="mj-qui" data-qui="${j.id}"></span>${etoile(j)}</div>`;
 
@@ -25,7 +26,7 @@ const Hub = (() => {
     const g = Math.floor(Math.random() * 97), pris = [], prend = f => { const l = prets.filter(j => j.famille === f && a(j.id, 'tuile') && !pris.includes(j)); if (l.length) pris.push(l[(g + pris.length * 3) % l.length]); };
     ['direct', 'machine', 'table', 'direct', 'eclair', 'table', 'machine'].forEach(prend); return pris.slice(0, 5);
   })();
-  const affiche = () => vedettes.length ? `<section class="mj-affiche" aria-label="À la une"><div class="mj-rail" tabindex="-1">${vedettes.map((j, i) => `<div class="app-tile mj-une" data-nom="${esc(j.nom)}" data-id="${j.id}" role="button" tabindex="0" aria-label="Jouer à ${esc(j.titre)}"><div class="app-icon">${visuel(j, 'tuile', !i)}</div><div class="mj-une-t"><h2>${esc(j.titre)}</h2><p>${esc(j.phrase)}</p><div class="mj-une-b"><span class="mj-jouer">Jouer</span><span class="mj-qui" data-qui="${j.id}"></span></div></div></div>`).join('')}</div><div class="mj-points" role="group" aria-label="Changer d'affiche">${vedettes.map((j, i) => `<button type="button" data-i="${i}" aria-label="${esc(j.titre)}"><i></i></button>`).join('')}</div></section>` : '';
+  const affiche = () => vedettes.length ? `<section class="mj-affiche" aria-label="À la une"><div class="mj-rail" tabindex="-1">${vedettes.map((j, i) => `<div class="app-tile mj-une" data-nom="${esc(j.nom)}" data-id="${j.id}" role="button" tabindex="0" aria-label="Jouer à ${esc(j.titre)}"><div class="app-icon">${visuel(j, true, !i)}</div><div class="mj-une-t"><h2>${esc(j.titre)}</h2><p>${esc(j.phrase)}</p><div class="mj-une-b"><span class="mj-jouer">Jouer</span><span class="mj-qui" data-qui="${j.id}"></span></div></div></div>`).join('')}</div><div class="mj-points" role="group" aria-label="Changer d'affiche">${vedettes.map((j, i) => `<button type="button" data-i="${i}" aria-label="${esc(j.titre)}"><i></i></button>`).join('')}</div></section>` : '';
   let pos = 0, minut = 0, repos = 0;
   const rail = () => box.querySelector('.mj-rail'), ouvert = () => S.view === 'hub' && !$('game-hub').classList.contains('hidden') && !document.hidden;
   function marque(i) { pos = i; box.querySelectorAll('.mj-points button').forEach((b, k) => { b.classList.toggle('on', k === i); b.classList.toggle('vu', k < i); }); box.querySelectorAll('.mj-une').forEach((t, k) => t.classList.toggle('la', k === i)); }
