@@ -40,9 +40,10 @@
     if (P.dim && P.dim.w === w && P.dim.h === h && P.mode === mode) return true;
     P.mode = mode; P.dim = { w, h, m }; boite.style.width = w + 'px'; boite.style.height = h + 'px';
     const k = mode === 'v' ? Math.min(w / 390, h / 540) : Math.min(w / 750, h / 525); boite.style.setProperty('--k', k.toFixed(4) + 'px'); boite.style.setProperty('--ke', k.toFixed(4)); boite.dataset.mode = el.dataset.mode = mode;
-    const im = q('.po-img'), src = `/img/po/table-${mode}.webp`; if (!im.src.endsWith(src)) im.src = src;
+    const im = q('.po-img'), src = `/img/po/table-${mode}.webp`; if (im._f !== src) { im._f = src; im.src = src; } tapis();
     return true;
   }
+  const tapis = () => { const im = el && q('.po-img'), f = im && im._f; if (f) Skins.tapis(f).then(u => { if (im._f === f && im.getAttribute('src') !== u) im.src = u; }); }; Bus.sur('skins', tapis);
   const kpx = () => parseFloat(boite.style.getPropertyValue('--k')) || 1;
   // place de chaque joueur à l'écran : moi toujours en bas, les autres dans le sens des aiguilles d'une montre
   function places(e) {
@@ -115,7 +116,7 @@
     if (!s.cartes) { if (c && !c._jete) { c._jete = true; jette(c); } return; }
     if (!c || c._cle !== cle) {
       if (c) c.remove(); c = document.createElement('div'); c.id = 'poC' + s.i; c.dataset.s = s.i; c._cle = cle;
-      c.innerHTML = [0, 1].map(k => vis && !(p.moi && o.distribue) ? carteH(s.cartes[k]) : carteH(null)).join(''); c._vis = vis && !(p.moi && o.distribue); id('poSieges').append(c);
+      const dq = { de: s.nom }; c.innerHTML = [0, 1].map(k => vis && !(p.moi && o.distribue) ? carteH(s.cartes[k], dq) : carteH(null, dq)).join(''); c._vis = vis && !(p.moi && o.distribue); id('poSieges').append(c);
     }
     c.style.setProperty('--x', p.x.toFixed(1) + 'px'); c.style.setProperty('--y', p.y.toFixed(1) + 'px');
     if (vis && !c._vis && !(p.moi && o.distribue)) { c._vis = true; [...c.children].forEach((x, k) => setTimeout(() => { Kit.revele(x, ...ck(s.cartes[k])); if (!k) son('carte_retourne', { v: .7, pan: pan(p.x) }); }, k * 90)); }
@@ -148,7 +149,7 @@
     for (let i = 0; i < 8; i++) {
       const s = e.sieges[i], n = s && e.phase === 'jeu' ? s.mise || 0 : 0; let d = id('poM' + i);
       if (!n) { if (d) d.remove(); continue; }
-      if (!d) { d = document.createElement('div'); d.id = 'poM' + i; d.className = 'po-mise'; box.append(d); }
+      if (!d) { d = document.createElement('div'); d.id = 'poM' + i; d.className = 'po-mise'; box.append(d); } if (d._nom !== s.nom) { d._nom = s.nom; d.style.cssText += ';' + Skins.jetons(s.nom); } // ses jetons, sa matière
       const p = P.pos[i]; if (!p) continue; d.style.setProperty('--x', p.jet.x.toFixed(1) + 'px'); d.style.setProperty('--y', p.jet.y.toFixed(1) + 'px');
       if (d._n !== n) { d._n = n; d.innerHTML = pileHTML(n, 2, 7) + `<b>${court(n)}</b>`; }
     }
@@ -238,7 +239,7 @@
     switch (v.t) {
       case 'main': peint(e, { distribue: true }); son('jeton_pose', { v: .5 }); await distribue(e, v.ordre); break;
       case 'action': {
-        if (v.montant > 0 && p) { vole(pileHTML(v.montant, 2, 6), p, p.jet, 300).then(() => {}); setTimeout(() => sons(v, e), 200); await dors(230); } else sons(v, e);
+        if (v.montant > 0 && p) { vole(`<span style="${s ? Skins.jetons(s.nom) : ''}">${pileHTML(v.montant, 2, 6)}</span>`, p, p.jet, 300).then(() => {}); setTimeout(() => sons(v, e), 200); await dors(230); } else sons(v, e);
         peint(e, { sansTableau: true }); if (v.tapis) secousse(); if (v.s === e.moi && !v.parti) vibre(12); break; }
       case 'rue': {
         // les nouvelles chances ne s'affichent qu'une fois la carte retournée : pas de suspense gâché

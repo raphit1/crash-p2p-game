@@ -9,9 +9,9 @@
 
      const p = Plinko.cree(boite, { theme: 'pd'|'pk', rangs: 12, risque: 'medium', horloge: () => Date.now(), arrive(b){} })
      p.regle({ rangs, risque })            redessine le plateau
-     p.lache({ t0, pas, duree, cases:[…], mults:[…], c, moi, rangs, risque })   c = couleur 0…7, 8 = acier
+     p.lache({ t0, pas, duree, cases:[…], mults:[…], c, s, moi, rangs, risque })   c = couleur 0…7, 8 = acier ; s = matière de la boutique (skins.js)
      p.marche(true|false) · p.vide() · p.enVol() · p.detruit()
-     Plinko.bille(c, taille)               → image d'une bille (HTML)
+     Plinko.bille(c, taille, s)            → image d'une bille (HTML)
      Plinko.texte(m, court) · Plinko.chaleur(m) 0 (froid) … 1 (brûlant) · Plinko.commandes(boite, {...})  voir plus bas
    Unités du plateau : 1 = écart entre deux picots, y vers le bas depuis la première rangée.
    ===================================================================== */
@@ -91,7 +91,8 @@ const Plinko = (() => {
   const css = (c, a = 1) => `rgb(${c.map(v => Math.round(v * 255)).join(' ')} / ${a})`;
   const COULEURS = ['#3d6bff', '#ff8420', '#12bf62', '#f5283d', '#f3e8cc', '#9a45ff', '#12c6e2', '#ffc814', '#c9d2dc'];
   const MOTIFS = ['volutes', 'une bande', 'un point', 'un anneau', 'moitié-moitié', 'une croix', 'deux bandes', 'un triangle', 'acier'];
-  const bille = (c, taille = 24) => `<i class="pl-bille" style="--pb:${taille}px;--pc:${c === 8 ? 8 : c % 8}" role="img" aria-label="Bille ${MOTIFS[c === 8 ? 8 : c % 8]}"></i>`;
+  const PEAU = s => s && s !== 'resine' && /^[a-z]+$/.test(s) ? `/img/skins/billes/${s}.webp` : null; // même planche que les neuf premières lignes d'atlas.webp
+  const bille = (c, taille = 24, s) => `<i class="pl-bille" style="--pb:${taille}px;--pc:${c === 8 ? 8 : c % 8}${PEAU(s) ? `;background-image:url(${PEAU(s)})` : ''}" role="img" aria-label="Bille ${MOTIFS[c === 8 ? 8 : c % 8]}"></i>`;
 
   if (typeof module !== 'undefined') return { simule, reserve, hasard, MEDIANE, texte, chaleur, teinte };
 
@@ -101,14 +102,14 @@ const Plinko = (() => {
   // planche d'images : 0-1023 = atlas.webp (Blender), 1024-1535 = lumières dessinées ici, 1536-2047 = textes
   const A = { ombre: [600, 580, 144, 144], picotBas: [824, 580, 72, 72], picotEclat: [900, 580, 72, 72], lueur: [364, 728, 216, 196], col: [364, 580, 230, 144], case: [748, 580, 72, 130],
     halo: [0, 1024, 256, 256], rayons: [256, 1024, 256, 256], anneau: [512, 1024, 256, 256], colonne: [768, 1024, 128, 256], trait: [0, 1290, 128, 32], trainee: [140, 1290, 128, 32], blanc: [290, 1296, 8, 8] };
-  const TX = { y: 1536, w: 128, h: 48, col: 8, lig: 10 };
+  const TX = { y: 1536, w: 128, h: 48, col: 8, lig: 10 }, HA = 2688; // 2048-2687 : dix lignes de billes de la boutique, copiées à la demande
   const charge = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => ok(i)); i.onerror = () => ko(new Error('image ' + src)); i.src = src + V; });
   const toile = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
   let atlasP = null;
   function atlas() { // une seule fois pour toute la page
     if (atlasP) return atlasP;
     return atlasP = charge(IMG + 'atlas.webp').then(im => {
-      const cv = toile(1024, 2048), c = cv.getContext('2d'), H = hasard(7); c.drawImage(im, 0, 0);
+      const cv = toile(1024, HA), c = cv.getContext('2d'), H = hasard(7); c.drawImage(im, 0, 0);
       const px = (r, f) => { const [x0, y0, w, h] = r, d = c.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = clamp(f((x + .5) / w * 2 - 1, (y + .5) / h * 2 - 1), 0, 1), i = (y * w + x) * 4; d.data[i] = d.data[i + 1] = d.data[i + 2] = 255; d.data[i + 3] = v * 255; } c.putImageData(d, x0, y0); };
       px(A.halo, (x, y) => { const r = Math.hypot(x, y); return r > 1 ? 0 : Math.pow(1 - r, 2.6) * .75 + Math.pow(Math.max(0, 1 - r * 3.4), 2) * .5; });
       const R = Array.from({ length: 34 }, () => [H() * 6.283, .006 + H() * H() * .06, .25 + H() * .75, .35 + H() * .65]); // [angle, largeur, force, longueur]
@@ -146,15 +147,17 @@ const Plinko = (() => {
     tex(im) { const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; }
     fond(cv) { if (this.tF) this.gl.deleteTexture(this.tF); this.tF = this.tex(cv); this.lF = cv.width; this.hF = cv.height; }
     textes(cv) { const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, this.tA); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, TX.y, gl.RGBA, gl.UNSIGNED_BYTE, cv); } // textes : seule cette bande change
+    ligne(cv, y) { const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, this.tA); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, gl.RGBA, gl.UNSIGNED_BYTE, cv); }
     image(couches, W, H) {
       const gl = this.gl; gl.viewport(0, 0, this.cv.width, this.cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform2f(this.uE, W, H);
-      for (const [quoi, l] of couches) { if (!l.n) continue; gl.bindTexture(gl.TEXTURE_2D, quoi === 'fond' ? this.tF : this.tA); if (quoi === 'fond') gl.uniform2f(this.uT, this.lF, this.hF); else gl.uniform2f(this.uT, 1024, 2048); gl.bufferData(gl.ARRAY_BUFFER, l.t.subarray(0, l.n * N), gl.DYNAMIC_DRAW); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, l.n); }
+      for (const [quoi, l] of couches) { if (!l.n) continue; gl.bindTexture(gl.TEXTURE_2D, quoi === 'fond' ? this.tF : this.tA); if (quoi === 'fond') gl.uniform2f(this.uT, this.lF, this.hF); else gl.uniform2f(this.uT, 1024, HA); gl.bufferData(gl.ARRAY_BUFFER, l.t.subarray(0, l.n * N), gl.DYNAMIC_DRAW); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, l.n); }
     }
     detruit() { const e = this.gl.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); }
   }
   class Peintre2D { // mêmes listes, sans teinte des lumières (elles restent chaudes ou froides)
     constructor(cv, at) { this.c = cv.getContext('2d'); this.cv = cv; this.at = at; this.tx = null; }
     fond(cv) { this.f = cv; } textes(cv) { this.at.getContext('2d').clearRect(0, TX.y, 1024, 512); this.at.getContext('2d').drawImage(cv, 0, TX.y); }
+    ligne(cv, y) { const c = this.at.getContext('2d'); c.clearRect(0, y, 1024, 64); c.drawImage(cv, 0, y); }
     image(couches, W, H) {
       const c = this.c, k = this.cv.width / W; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.cv.width, this.cv.height);
       for (const [quoi, l] of couches) { const im = quoi === 'fond' ? this.f : this.at, t = l.t; let add = 0, al = 1; c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.setTransform(k, 0, 0, k, 0, 0);
@@ -220,8 +223,14 @@ const Plinko = (() => {
     function prepare() { if (!art || !imFond || !mesure()) return; mults = PlinkoTables.multipliers(rangs, risque); res = reserves(rangs, g.dyP, g.arret); decor(); flash = mults.map(() => ({ i: 0, c: [1, 1, 1] })); coups.length = 0; sale = false; statique = 3; }
 
     // ---- billes
+    const peaux = new Map(); // matière + couleur → ligne de la planche
+    function peau(s, c) {
+      const u = PEAU(s); if (!u) return c * 64; const cle = s + c, q = peaux.get(cle); if (q) return q.la ? q.y : c * 64;
+      const n = { y: 2048 + peaux.size % 10 * 64, la: false }; for (const [a, b] of peaux) if (b.y === n.y) peaux.delete(a); peaux.set(cle, n);
+      charge(u).then(im => { if (mort || !art || peaux.get(cle) !== n) return; const t = toile(1024, 64); t.getContext('2d').drawImage(im, 0, c * 64, 1024, 64, 0, 0, 1024, 64); art.ligne(t, n.y); n.la = true; statique = 3; }).catch(() => {}); return c * 64;
+    }
     function lache(d) { // d.t0 = départ de la 1re bille (heure du serveur) ; la bille i tombe dans sa case à t0 + i·pas + duree
-      d.cases.forEach((K, i) => attente.push({ t0: d.t0 + i * (d.pas || 0), t1: d.t0 + i * (d.pas || 0) + d.duree, K, m: d.mults[i], i, lot: d, c: d.c || 0, moi: !!d.moi, n: d.rangs || rangs, r: d.risque })); attente.sort((a, b) => a.t0 - b.t0); reveille();
+      d.cases.forEach((K, i) => attente.push({ t0: d.t0 + i * (d.pas || 0), t1: d.t0 + i * (d.pas || 0) + d.duree, K, m: d.mults[i], i, lot: d, c: d.c || 0, s: d.s, moi: !!d.moi, n: d.rangs || rangs, r: d.risque })); attente.sort((a, b) => a.t0 - b.t0); reveille();
     }
     function naissance(b) { const v = res(b.K); if (!v) return false; b.T = v.t; b.mi = v.miroir; b.ech = v.t.n / (b.t1 - b.t0); b.ev = 0; b.vu = b.n === rangs; b.ph = Math.random(); b.dec = (Math.random() - .5) * .05; return true; }
     function arrivee(b, muet) { b.pose = b.t1; if (!muet && b.vu && b.n === rangs) impact(b); if (o.arrive) o.arrive(b, !!muet); }
@@ -253,7 +262,7 @@ const Plinko = (() => {
       if (!zen || nb < 60) for (const b of billes) if (b.vu && !b.fin) { const x = X(b.x), y = YB(b.y); if (plein < 2) L1.pose(A.ombre, x, y, dx * 2, dx * 2, 0, 1, 1, 1, plein ? .5 : .7); }
       if (plein < 2 && !zen) for (const b of billes) if (b.vu && !b.fin && b.px !== undefined) { const x = X(b.x), y = YB(b.y), xx = X(b.px), yy = YB(b.py), l = Math.hypot(x - xx, y - yy); if (l < dx * .12) continue; const c = RGB[b.c]; L1.pose(A.trainee, (x + xx) / 2, (y + yy) / 2, l + dx * .3, dx * .42, Math.atan2(y - yy, x - xx), c[0], c[1], c[2], (b.moi ? .42 : .26) * (plein ? .7 : 1), 1); }
       // 3. picots et billes, rangée par rangée en remontant
-      let q = 0; const tb = dx * .60, S = A; const pose = b => { if (!b.vu) return; const x = X(b.x), y = YB(b.y), z = b.moi ? 1.06 : 1, f = ((Math.round(-b.a / 6.2832 * 16) % 16) + 16) % 16; if (b.moi && plein < 2 && o.halo !== false && !b.fin) L1.pose(A.halo, x, y, dx * 1.5, dx * 1.5, 0, RGB[b.c][0], RGB[b.c][1], RGB[b.c][2], .26, 1); BIL[0] = f * 64; BIL[1] = b.c * 64; L1.pose(BIL, x, y, tb * z, tb * z); };
+      let q = 0; const tb = dx * .60, S = A; const pose = b => { if (!b.vu) return; const x = X(b.x), y = YB(b.y), z = b.moi ? 1.06 : 1, f = ((Math.round(-b.a / 6.2832 * 16) % 16) + 16) % 16; if (b.moi && plein < 2 && o.halo !== false && !b.fin) L1.pose(A.halo, x, y, dx * 1.5, dx * 1.5, 0, RGB[b.c][0], RGB[b.c][1], RGB[b.c][2], .26, 1); BIL[0] = f * 64; BIL[1] = peau(b.s, b.c); L1.pose(BIL, x, y, tb * z, tb * z); };
       while (q < billes.length && billes[q].y > (n - 1) * g.dyP) pose(billes[q++]);
       for (let r = n - 1; r >= 0; r--) {
         const y = Y(r * g.dyP) + dx * .05, iy = r < n / 3 ? 0 : r < n * 2 / 3 ? 1 : 2;
@@ -301,7 +310,7 @@ const Plinko = (() => {
       if (art) art.detruit(); art = null; const veut2D = leger() || o.gl === false;
       if (veut2D || cv !== cv0 || art === null) { const c = document.createElement('canvas'); c.className = 'pl-toile'; c.setAttribute('aria-hidden', 'true'); cv.replaceWith(c); cv = c; }
       if (!veut2D) try { art = new PeintreGL(cv, at); cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!mort && marche) setTimeout(() => { if (!mort) { neuf(); reveille(); } }, 250); }); } catch (e) { console.warn('plinko :', e.message); const c = document.createElement('canvas'); c.className = 'pl-toile'; cv.replaceWith(c); cv = c; }
-      if (!art) { const copie = toile(1024, 2048); copie.getContext('2d').drawImage(at, 0, 0); art = new Peintre2D(cv, copie); } boite.dataset.peintre = art instanceof PeintreGL ? 'gl' : '2d'; txSale = true; sale = true;
+      if (!art) { const copie = toile(1024, HA); copie.getContext('2d').drawImage(at, 0, 0); art = new Peintre2D(cv, copie); } peaux.clear(); boite.dataset.peintre = art instanceof PeintreGL ? 'gl' : '2d'; txSale = true; sale = true;
     }
     const polices = typeof document.fonts !== 'undefined' && document.fonts.load ? Promise.race([Promise.all([document.fonts.load('20px Anton', '0123,×'), document.fonts.load('700 20px Bricolage', '0123,×')]), new Promise(r => setTimeout(r, 1500))]).catch(() => {}) : Promise.resolve();
     let essai = 0; const demarre = () => Promise.all([atlas(), charge(IMG + `fond-${theme}.webp`), polices]).then(([a, f]) => { if (mort) return; at = a; imFond = f; neuf(); boite.classList.add('pl-pret'); reveille(); }).catch(e => { console.error('plinko :', e); if (!mort && essai++ < 5) setTimeout(demarre, 1500 * essai); }); demarre();

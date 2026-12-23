@@ -29,17 +29,19 @@
         gl_FragColor=vec4(pow(col,vec3(1./2.1)),aa*alpha); }`;
     const VSF = `attribute vec2 p; uniform vec2 pos,taille; uniform float ech,tilt; varying vec2 s; void main(){ s=p*1.7; float y=s.y*cos(tilt),pr=-s.y*sin(tilt),k=5.2/(5.2-pr); vec2 e=pos+vec2(s.x,y)*k*ech; gl_Position=vec4(e/taille*2.-1.,.9,1.); }`;
     const FSF = `precision highp float; varying vec2 s; uniform sampler2D omb; uniform float alpha; void main(){ float t=0.; for(int i=0;i<20;i++){ float a=float(i)*2.4,r=sqrt(float(i)+.5)*.016; t+=texture2D(omb,(s+vec2(-.03,.045))/3.4+.5+vec2(cos(a),sin(a))*r).g; } gl_FragColor=vec4(0.,0.,0.,t/20.*.62*alpha); }`;
-    let gl = null, cv, P1, P2, buf, nb, quad, fbo, texO, mort = false, data = null; const tex = {};
+    let gl = null, cv, P1, P2, buf, nb, quad, fbo, texO, mort = false, data = null, dosDe = ''; const tex = {};
     const PI = Math.PI, mele = (a, b, k) => a + (b - a) * k, doux = k => k * k * (3 - 2 * k), image = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
     const enImage = async svg => { const u = URL.createObjectURL(new Blob([svg.replace('<svg ', '<svg width="500" height="700" ')], { type: 'image/svg+xml' })); try { return await image(u); } finally { URL.revokeObjectURL(u); } };
     async function dessine(c, r, sans) { // face de la carte ; « sans » = les chiffres des coins sont cachés, comme sur les vraies cartes de baccara
-      data = data || fetch('/img/kit/cartes.json').then(x => x.json()).catch(e => { data = null; throw e; });
-      let svg = (await data)[c + '-' + r]; if (sans) { const d = new DOMParser().parseFromString(svg, 'image/svg+xml'); d.querySelectorAll('#i, use').forEach(e => { if (e.id === 'i' || /#i$/.test(e.getAttribute('href') || e.getAttribute('xlink:href') || '')) e.remove(); }); svg = new XMLSerializer().serializeToString(d); }
-      const k = document.createElement('canvas'); k.width = 512; k.height = 716; const g = k.getContext('2d'); g.fillStyle = '#fbf8f0'; g.fillRect(0, 0, 512, 716);
-      if (r > 9) { const f = await image(`/img/kit/figure-${c}-${r}.webp`), w = 512 * .568, h = w * f.naturalHeight / f.naturalWidth; g.drawImage(f, 256 - w / 2, 358 - h / 2, w, h); } g.drawImage(await enImage(svg), 0, 0, 512, 716); return k;
+      const jeu = sans && Skins.mien('faces') === 'grand' ? 'classique' : Skins.mien('faces'), F = jeu === 'classique' ? '/img/kit/cartes' : '/img/skins/faces/' + jeu; // jeu de cartes de la boutique (« Grand index » n'a que ses coins : on soulève le classique)
+      data = data || {}; data[jeu] = data[jeu] || fetch(F + '.json').then(x => x.json()).catch(e => { delete data[jeu]; throw e; });
+      let svg = (await data[jeu])[c + '-' + r]; if (sans) { const d = new DOMParser().parseFromString(svg, 'image/svg+xml'); d.querySelectorAll('#i, use').forEach(e => { if (e.id === 'i' || /#i$/.test(e.getAttribute('href') || e.getAttribute('xlink:href') || '')) e.remove(); }); svg = new XMLSerializer().serializeToString(d); }
+      const k = document.createElement('canvas'); k.width = 512; k.height = 716; const g = k.getContext('2d'); g.fillStyle = { nocturne: '#121016', atelier: '#f3e6c8' }[jeu] || '#fbf8f0'; g.fillRect(0, 0, 512, 716);
+      if (r > 9 && jeu !== 'grand') { const f = await image(`${jeu === 'classique' ? '/img/kit/figure' : F}-${c}-${r}.webp`), w = 512 * .568, h = w * f.naturalHeight / f.naturalWidth; g.drawImage(f, 256 - w / 2, 358 - h / 2, w, h); } g.drawImage(await enImage(svg), 0, 0, 512, 716); return k;
     }
     function texture(nom, im) { const t = tex[nom] = tex[nom] || gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); }
     function prog(v, f) { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); gl.attachShader(p, o); } gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i).name; u[a] = gl.getUniformLocation(p, a); } return { p, u }; }
+    function chargeDos() { const u = Skins.dosImage('ebene'); if (u === dosDe) return; dosDe = u; image(u).then(i => { const k = document.createElement('canvas'); k.width = 512; k.height = 716; k.getContext('2d').drawImage(i, 0, 0, 512, 716); if (gl && dosDe === u) texture('dos', k); }).catch(() => { dosDe = ''; }); }
     function prepare(canvas) {
       if (gl) return true; if (mort) return false; cv = canvas;
       try {
@@ -49,7 +51,7 @@
         quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0);
         texO = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, texO); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(a => gl.texParameteri(gl.TEXTURE_2D, a, gl.LINEAR)); [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(a => gl.texParameteri(gl.TEXTURE_2D, a, gl.CLAMP_TO_EDGE));
         const rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, 256, 256); fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texO, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-        cv.addEventListener('webglcontextlost', () => { gl = null; mort = true; }); image('/img/kit/dos-ebene.svg').then(i => { const k = document.createElement('canvas'); k.width = 512; k.height = 716; k.getContext('2d').drawImage(i, 0, 0, 512, 716); if (gl) texture('dos', k); }).catch(() => {}); return true;
+        cv.addEventListener('webglcontextlost', () => { gl = null; mort = true; }); chargeDos(); return true;
       } catch (e) { if (e) console.warn('Baccara : carte à soulever indisponible', e); gl = null; mort = true; return false; }
     }
     function peint(E) {
@@ -65,7 +67,7 @@
     function ouvre({ de, vers, carte, rot0 = 0, dit = () => {} }) {
       const E = { x: de.x, y: de.y, ech: de.l, tilt: de.tilt, rot: rot0, dx: 1, dy: 0, c: -9, R: .2, ox: 0, oy: 0, bas: 1, alpha: 1, index: 0 };
       let phase = 'entre', t0 = performance.now(), sais = null, F = null, prise = 0, vit = 0, etendue = 1, fin, vu = false, touche = false, prete = false, derniere = t0, son = 0, req = 0, A = null, forcer = false; const promesse = new Promise(ok => { fin = ok; });
-      carte.then(async k => { const [a, b] = await Promise.all([dessine(k.c, k.r, true), dessine(k.c, k.r, false)]); if (gl) { texture('nu', a); texture('face', b); } prete = true; }).catch(() => { prete = true; });
+      chargeDos(); carte.then(async k => { const [a, b] = await Promise.all([dessine(k.c, k.r, true), dessine(k.c, k.r, false)]); if (gl) { texture('nu', a); texture('face', b); } prete = true; }).catch(() => { prete = true; });
       const versTable = ev => { const b = cv.getBoundingClientRect(), X = (ev.clientX - b.left - E.x) / E.ech, Y = (E.y - (ev.clientY - b.top)) / E.ech, y = Y * 5.2 / (5.2 * Math.cos(E.tilt) - Y * Math.sin(E.tilt)); return { x: X * (5.2 + y * Math.sin(E.tilt)) / 5.2, y }; };
       const longueur = D => { let a = 0, b = 6; for (let i = 0; i < 26; i++) { const t = (a + b) / 2, R = E.R, f = t < PI * R ? t - R * Math.sin(t / R) : 2 * t - PI * R; if (f < D) a = t; else b = t; } return (a + b) / 2; }; // longueur de carte décollée pour que le point saisi se déplace de D
       const portee = () => { etendue = Math.abs(E.dx) + 1.4 * Math.abs(E.dy); }; // de l'extrémité soulevée à l'extrémité opposée
