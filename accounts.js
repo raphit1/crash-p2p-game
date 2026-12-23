@@ -27,7 +27,7 @@ const NAME_RE = /^[\p{L}\p{N}_-]{3,20}$/u;
 const REMOTE_URL = process.env.UPSTASH_REDIS_REST_URL, REMOTE_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
 const REMOTE_KEY = 'crash-p2p:accounts';
 const remote = async cmd => {
-    const r = await fetch(REMOTE_URL, { method: 'POST', headers: { Authorization: 'Bearer ' + REMOTE_TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify(cmd) });
+    const r = await fetch(REMOTE_URL, { method: 'POST', headers: { Authorization: 'Bearer ' + REMOTE_TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify(cmd), signal: AbortSignal.timeout(8000) }); // sans réponse au bout de 8 s : échec, on réessaie (sinon tout resterait bloqué)
     const j = await r.json();
     if (!r.ok || j.error) throw new Error(j.error || ('HTTP ' + r.status));
     return j.result;
@@ -35,18 +35,20 @@ const remote = async cmd => {
 
 let db = { users: {}, sessions: {} };
 let storageOk = true; // si le chargement échoue, on bloque tout : on ne doit JAMAIS écraser la vraie base avec une base vide
-const ready = (async () => {
-    try {
-        if (REMOTE_URL && REMOTE_TOKEN) {
-            const v = await remote(['GET', REMOTE_KEY]);
-            if (v) db = Object.assign(db, JSON.parse(v));
-            console.log('✅ Comptes chargés depuis Upstash (' + Object.keys(db.users).length + ' comptes)');
-        } else {
-            try { db = Object.assign(db, JSON.parse(fs.readFileSync(FILE, 'utf8'))); } catch (e) { /* premier lancement */ }
-            console.log('ℹ️ Comptes stockés dans ' + FILE + (process.env.RENDER ? ' — ⚠️ disque éphémère sur Render : configure Upstash !' : ''));
-        }
-    } catch (e) { storageOk = false; console.error('❌ Base de comptes injoignable :', e.message); }
-})();
+async function charge() {
+    if (REMOTE_URL && REMOTE_TOKEN) {
+        const v = await remote(['GET', REMOTE_KEY]);
+        if (v) db = Object.assign(db, JSON.parse(v));
+        console.log('✅ Comptes chargés depuis Upstash (' + Object.keys(db.users).length + ' comptes)');
+    } else {
+        try { db = Object.assign(db, JSON.parse(fs.readFileSync(FILE, 'utf8'))); } catch (e) { /* premier lancement */ }
+        console.log('ℹ️ Comptes stockés dans ' + FILE + (process.env.RENDER ? ' — ⚠️ disque éphémère sur Render : configure Upstash !' : ''));
+    }
+    storageOk = true;
+}
+// une panne passagère au démarrage ne bloque plus les connexions jusqu'au redémarrage : on recharge en arrière-plan (5 s, 10 s, 20 s… 1 min)
+function recharge(attente) { setTimeout(() => charge().catch(e => { console.error('❌ Base de comptes toujours injoignable :', e.message); recharge(Math.min(60000, attente * 2)); }), attente); }
+const ready = charge().catch(e => { storageOk = false; console.error('❌ Base de comptes injoignable :', e.message, '— nouvel essai dans 5 s'); recharge(5000); });
 
 let saveTimer = null, saveDue = 0, saving = Promise.resolve();
 async function writeNow() {
@@ -111,7 +113,9 @@ async function register(username, password) {
     if (password.length < 6 || password.length > 100) return { error: 'Mot de passe : 6 caractères minimum.' };
     const k = key(username);
     if (db.users[k]) return { error: 'Ce pseudo est déjà pris.' };
-    db.users[k] = { name: username, pass: await hashPassword(password), created: Date.now() };
+    const pass = await hashPassword(password);
+    if (db.users[k]) return { error: 'Ce pseudo est déjà pris.' }; // quelqu'un d'autre l'a pris pendant le calcul
+    db.users[k] = { name: username, pass, created: Date.now() };
     return { name: username, token: newSession(k) };
 }
 
@@ -128,7 +132,7 @@ async function login(username, password, ip) {
 }
 
 async function resume(token) {
-    await ready; if (!storageOk) return null;
+    await ready; if (!storageOk) return { panne: true };
     const s = db.sessions[sha(String(token || ''))];
     if (!s) return null;
     if (Date.now() - s.created > SESSION_TTL) { delete db.sessions[sha(token)]; save(); return null; }
@@ -152,7 +156,8 @@ async function recordSession(k, sess, allGames) {
     p.n++; p.sp = Math.round((p.sp + pct) * 100) / 100;
     p.best = p.best == null ? pct : Math.max(p.best, pct); p.worst = p.worst == null ? pct : Math.min(p.worst, pct);
     if (sess.champ) p.c1++;
-    p.g += sess.g | 0; p.w += sess.w | 0; { const pf = Math.round(sess.profit) || 0; p.nt += pf; if (pf > 0) p.ng += pf; else p.nl -= pf; } // profit = résultat du règlement final (en centimes) : 0 si on joue seul p.msg += sess.msgs | 0;
+    p.g += sess.g | 0; p.w += sess.w | 0; { const pf = Math.round(sess.profit) || 0; p.nt += pf; if (pf > 0) p.ng += pf; else p.nl -= pf; } // profit = résultat du règlement final (en centimes) : 0 si on joue seul
+    p.msg += sess.msgs | 0;
     p.bm = Math.max(p.bm, Math.min(1e9, sess.bm || 0));
     (sess.gp || []).forEach(g => { if (!p.gp.includes(g)) p.gp.push(g); });
     p.last.push(Math.round(pct * 10) / 10); if (p.last.length > 12) p.last.shift();

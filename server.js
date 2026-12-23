@@ -587,10 +587,11 @@ io.on('connection', (socket) => {
         try { const r = await A.login(username, password, ip); r.error ? socket.emit('auth-error', r.error) : authOk(r.name, r.token); }
         catch (e) { console.error(e); socket.emit('auth-error', 'Erreur serveur.'); }
     });
-    socket.on('auth-token', async ({ token } = {}) => {
+    socket.on('auth-token', async function essai({ token } = {}) {
         try {
             const r = await A.resume(token);
             if (!r) return socket.emit('auth-invalid');
+            if (r.panne) { if (socket.connected) setTimeout(() => essai({ token }), 3000); return; } // stockage momentanément injoignable : la session reste valable, on réessaie
             authOk(r.name, token);
         } catch (e) { console.error(e); }
     });
