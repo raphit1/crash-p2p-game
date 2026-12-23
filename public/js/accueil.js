@@ -40,7 +40,7 @@
   cr.addEventListener('touchmove', e => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); cr.style.transition = 'none'; cr.style.transform = `translateY(${dy}px)`; }, { passive: true });
   const lache = () => { if (y0 === null) return; y0 = null; cr.style.transition = cr.style.transform = ''; if (dy > 90) ferme(); }; cr.addEventListener('touchend', lache); cr.addEventListener('touchcancel', lache);
   // jetons de mise : de vraies photos
-  $('acJetons').innerHTML = [[5, 500], [10, 1000], [20, 100], [50, 5000]].map(([v, c]) => `<button type="button" class="ac-jeton" data-v="${v}" aria-label="Miser ${v} euros"><span class="k-jeton" style="background-image:url(/img/kit/jeton-${c}.webp)"><b>${v} €</b></span></button>`).join('');
+  $('acJetons').innerHTML = [[5, 500], [10, 1000], [20, 100], [50, 5000]].map(([v, c]) => `<button type="button" class="ac-jeton" data-v="${v}" aria-label="Miser ${v} euros">${Kit.jeton(c, null, { texte: v + ' €' })}</button>`).join('');
   $('acJetons').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) { setStake(+b.dataset.v); Sons.joue('jeton_pose', { v: .7 }); } });
   onStakeInput();
   // le code s'écrit dans quatre cases

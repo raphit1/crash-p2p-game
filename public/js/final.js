@@ -308,6 +308,6 @@ const Fin = (() => {
     return window.finPodium = Podium.joue(d, court).then(suite => { if (suite === 'bilan') Bilan.ouvre(d); return true; }).catch(e => { console.error(e); document.querySelectorAll('.fin.po').forEach(x => x.remove()); H.classList.remove('ceremonie'); return false; });
   }
   // l'expérience gagnée est annoncée par une petite bulle, cachée pendant la cérémonie : on la rappelle dans les résultats
-  socket.on('xp-gain', d => { const e = $('endXp'); if (e && S.phase === 'ended') e.innerHTML = `+${n0(d.gain)} XP${d.info.level > d.from ? `, tu passes <b>niveau ${d.info.level}</b>` : `, niveau ${d.info.level}`}`; });
+  socket.on('xp-gain', d => { const e = $('endXp'); if (e && S.phase === 'ended') e.innerHTML = `+${n0(d.gain)} XP${d.info.level > d.from ? `, tu passes <b>niveau ${d.info.level}</b>` : `, niveau ${d.info.level}`}${d.gem > 0 ? `<span class="tst-gem fi-gem">${Kit.icone('gemme', 15)} +${d.gem} gemmes</span>` : ''}`; });
   return { Sprint, Podium, Bilan, Partage, partie, teinte, avatar, vignette, IC, calme };
 })();

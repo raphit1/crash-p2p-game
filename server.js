@@ -8,6 +8,7 @@ const Q = require('./quests');
 const SLOT = require('./slot');
 const PHX = require('./phenix'); // machine à sous « Supernova »
 const XPL = require('./xp');
+const GEM = require('./boutique-regles'); // gemmes et skins (jeux/bout.js)
 // Constantes et formules de probabilité PARTAGÉES avec le client (une seule source de vérité).
 // Servi au navigateur via GET /shared-constants.js (voir plus bas) : le client l'expose en window.GAMES.
 const G = require('./shared-constants');
@@ -802,9 +803,9 @@ io.on('connection', (socket) => {
         } catch (e) { console.error(e); socket.emit('me-delete-res', { error: 'Erreur serveur.' }); }
     });
     socket.on('q-get', () => { const u = meUser(); if (u) socket.emit('q-state', qState(u)); });
-    const qClaimed = (u, xp) => { const before = XPL.levelInfo(u.xp - xp).level; A.save(); socket.emit('xp-gain', { gain: xp, why: 'Quête', from: before, info: XPL.levelInfo(u.xp) }); socket.emit('q-state', qState(u)); accountRooms(A.key(socket.data.user)).forEach(r => broadcast(r)); };
-    socket.on('q-claim', ({ id } = {}) => { const u = meUser(); if (!u) return; const xp = Q.claim(u, String(id || '')); if (xp) qClaimed(u, xp); });
-    socket.on('q-claim-all', () => { const u = meUser(); if (!u) return; const r = Q.claimAll(u); if (r.xp) qClaimed(u, r.xp); });
+    const qClaimed = (u, xp, g0) => { const before = XPL.levelInfo(u.xp - xp).level; A.save(); socket.emit('xp-gain', { gain: xp, why: 'Quête', from: before, info: XPL.levelInfo(u.xp), gem: GEM.solde(u) - g0 }); socket.emit('bout-etat', GEM.vue(u)); socket.emit('q-state', qState(u)); accountRooms(A.key(socket.data.user)).forEach(r => broadcast(r)); };
+    socket.on('q-claim', ({ id } = {}) => { const u = meUser(); if (!u) return; const g0 = GEM.solde(u), xp = Q.claim(u, String(id || '')); if (xp) qClaimed(u, xp, g0); });
+    socket.on('q-claim-all', () => { const u = meUser(); if (!u) return; const g0 = GEM.solde(u), r = Q.claimAll(u); if (r.xp) qClaimed(u, r.xp, g0); });
     socket.on('gen-get', () => { if (socket.data.user) socket.emit('gen-data', { board: A.leaderboard(50), me: socket.data.user }); });
 
     // Chat de la room : 200 caractères max, 80 derniers messages gardés (un joueur qui arrive reçoit l'historique)
@@ -1903,8 +1904,8 @@ function endSession(room) {
             const done = Q.event(u, { t: 'sess', pct, champ }); if (done.length) io.to(p.id).emit('q-done', done);
             const before = XPL.levelInfo(u.xp || 0).level;
             const gain = 20 + Math.min(40, Math.floor(p.stats.gamesPlayed / 3)) + (pct > 0 ? 15 : 0) + (champ ? 40 : 0) + list.length * 40;
-            Q.grantXp(u, gain); A.save();
-            io.to(p.id).emit('xp-gain', { gain, why: 'Session terminée', from: before, info: XPL.levelInfo(u.xp) });
+            Q.grantXp(u, gain); const gem = GEM.session(u, { pct, champ }); A.save();
+            io.to(p.id).emit('xp-gain', { gain, why: 'Session terminée', from: before, info: XPL.levelInfo(u.xp), gem }); io.to(p.id).emit('bout-etat', GEM.vue(u));
             qPush(p.account, p.id);
         }).catch(e => console.error('profil :', e.message));
     });
