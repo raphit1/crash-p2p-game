@@ -1,6 +1,6 @@
 /* =====================================================================
    KE.CSS — le keno : verre noir, laiton et chiffres éclairés par-dessous
-   La machine est une photo 3D (366 × 220 points) en deux couches, les boules vivent entre les deux.
+   La machine est une photo 3D (366 × 222 points) en deux couches, les boules vivent entre les deux.
    ===================================================================== */
 html[data-monde="ke"] { --ac: 255 184 92; --ac1: 246 232 212; --m1: 26 32 40; --m2: 8 11 15; --on-ac: #2b1602; --f1: #1c242d; --f2: #0a0e13; }
 html[data-monde="ke"] #ciel { background: radial-gradient(80% 46% at 50% 22%, #1b242e, #0c1117 58%, #06080b); }
@@ -9,7 +9,7 @@ html[data-monde="ke"] #ciel > svg { display: none; }
 .ke-scene { position: relative; display: flex; flex-direction: column; gap: 7px; overflow: visible; border: 0; background: none; box-shadow: none; border-radius: 0; isolation: isolate; }
 
 /* ---------- La machine ---------- */
-.ke-machine { position: relative; width: 100%; max-width: calc((100dvh - 470px) * 1.664); min-width: min(100%, 300px); margin: -13px auto 0; aspect-ratio: 366 / 220; }
+.ke-machine { position: relative; width: 100%; max-width: calc((100dvh - 470px) * 1.664); min-width: min(100%, 300px); margin: -13px auto 0; aspect-ratio: 366 / 222; }
 .ke-machine::before { content: ""; position: absolute; inset: -8% -12px 0; z-index: -1; background: radial-gradient(48% 62% at 42% 46%, rgb(116 146 176 / .26), transparent 72%); }
 .ke-machine::after { content: ""; position: absolute; z-index: -1; left: -8px; right: -8px; bottom: -5px; height: 16px; background: radial-gradient(closest-side, rgb(0 0 0 / .85), transparent); }
 .ke-machine img, .ke-machine canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; -webkit-user-select: none; user-select: none; }
@@ -38,10 +38,10 @@ html[data-monde="ke"] #ciel > svg { display: none; }
 .ke-plateau .g { filter: drop-shadow(0 0 9px rgb(255 176 74 / .75)); } @keyframes keGagne { 30% { transform: scale(1.24); } } @keyframes keSort { 0% { transform: scale(1.12); } }
 .ke-plateau button:focus-visible { outline: 2.5px solid #fff; outline-offset: -1px; } .ke-plateau.fige button { cursor: default; } .ke-plateau.fige button:active { transform: none; } @media (hover: hover) { .ke-plateau:not(.fige) button:hover span { color: #fff3dc; } }
 
-.ke-outils { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } .ke-outils button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: auto; min-width: 0; min-height: 44px; margin: 0; padding: 3px 2px; border: 0; border-radius: 14px; background: rgb(255 255 255 / .06); box-shadow: inset 0 1px 0 rgb(255 255 255 / .07); color: #fff; font: 600 12.5px/1.05 var(--cz-font); cursor: pointer; transition: transform .4s var(--ressort), opacity .2s, background-color .2s; } .ke-outils .k-i { width: 19px; height: 19px; color: rgb(var(--ac)); } .ke-outils button:disabled { opacity: .36; cursor: default; } .ke-outils button:not(:disabled):active { transform: scale(.94); }
+.ke-outils { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } .ke-outils button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: auto; min-width: 0; min-height: 44px; margin: 0; padding: 3px 2px; border: 0; border-radius: 14px; background: rgb(255 255 255 / .06); box-shadow: inset 0 1px 0 rgb(255 255 255 / .07); color: #fff; font: 600 12px/1.05 var(--cz-font); letter-spacing: -.01em; white-space: nowrap; cursor: pointer; transition: transform .4s var(--ressort), opacity .2s, background-color .2s; } .ke-outils .k-i { width: 19px; height: 19px; color: rgb(var(--ac)); } .ke-outils button:disabled { opacity: .36; cursor: default; } .ke-outils button:not(:disabled):active { transform: scale(.94); }
 
 /* ---------- Réglages, tableaux ---------- */
-.ke-reglages { display: flex; flex-direction: column; gap: 15px; padding-top: 10px; } .ke-reglages h4, .ke-panneau h4 { margin: 0 0 8px; font: 700 15px/1.2 var(--cz-display); color: #fff; }
+.ke-reglages { display: flex; flex-direction: column; gap: 15px; padding-top: 10px; } .ke-reglages h4, .ke-panneau h4 { margin: 0 0 8px; text-align: left; font: 700 15px/1.2 var(--cz-display); color: #fff; }
 .ke-risque { display: grid; grid-template-columns: repeat(3, 1fr); } .ke-autos { display: grid; grid-template-columns: 1.5fr repeat(4, 1fr); } .ke-risque button, .ke-autos button { min-height: 44px; padding: 0 4px; font-weight: 600; white-space: nowrap; } .ke-reglages .fige { opacity: .5; pointer-events: none; }
 .ke-cta { z-index: 6; } .ke-cta .cz-btn { flex-direction: column; gap: 3px; } .ke-cta small { font: 600 13px/1.1 var(--cz-font); opacity: .82; } .ke-cta small .k-i { width: 14px; height: 14px; }
 .ke-table { list-style: none; margin: 0; padding: 0; } .ke-table li { display: grid; grid-template-columns: 76px 62px 1fr auto; align-items: center; gap: 6px; min-height: 34px; border-bottom: 1px solid rgb(255 255 255 / .06); font: 500 14px/1 var(--cz-font); color: #fff; font-variant-numeric: tabular-nums; } .ke-table li:last-child { border: 0; } .ke-table b { font-weight: 600; } .ke-table span { font: 700 15.5px/1 var(--cz-num); color: rgb(var(--ac)); } .ke-table em { font-style: normal; } .ke-table small { font-size: 12.5px; color: rgb(var(--ac1) / .62); } .ke-chance { margin: 10px 0 0; font: 500 12.5px/1.45 var(--cz-font); color: rgb(var(--ac1) / .62); }
@@ -54,7 +54,7 @@ html[data-monde="ke"] #ciel > svg { display: none; }
 
 @media (min-width: 1000px) {
   html[data-monde="ke"].en-jeu { --sh-w: min(1180px, 100vw - 116px); }
-  .ke-machine { max-width: min(560px, calc((100dvh - 480px) * 1.664)); min-width: 420px; } .ke-dit { font-size: 16px; } .ke-dit b { font-size: 52px; } .ke-dit b.gain { font-size: 42px; } .ke-dit small { font-size: 14px; }
+  .ke-machine { max-width: min(560px, calc((100dvh - 540px) * 1.664)); min-width: 380px; } .ke-dit { font-size: 16px; } .ke-dit b { font-size: 52px; } .ke-dit b.gain { font-size: 42px; } .ke-dit small { font-size: 14px; }
   .ke-plateau { grid-template-columns: repeat(10, 1fr); padding: 10px; max-width: 700px; width: 100%; margin: 0 auto; } .ke-plateau span { font-size: 20px; } .ke-echelle, .ke-outils { max-width: 700px; width: 100%; margin: 0 auto; } .ke-echelle b { font-size: 15px !important; }
   .ke-plateau button { aspect-ratio: 1 / .92; }
 }

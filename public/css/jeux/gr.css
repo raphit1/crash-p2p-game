@@ -99,7 +99,7 @@ html[data-monde="gr"] #ciel > svg { display: none; }
 .gr-nb { display: grid; grid-template-columns: repeat(3, 1fr); } .gr-nb button { min-height: 44px; font-weight: 600; white-space: nowrap; }
 .gr-cta { display: flex; gap: 10px; z-index: 6; } .gr-cta .cz-btn { flex: 1.5; min-width: 0; flex-direction: column; gap: 3px; padding: 8px 12px; } .gr-cta .gr-b2 { flex: 1; font-size: 15.5px; } .gr-cta small { font: 600 13px/1.1 var(--cz-font); opacity: .82; } .gr-cta small .k-i { width: 14px; height: 14px; }
 .gr-cta .cz-btn span { white-space: nowrap; } .gr-cta .hidden { display: none; }
-.gr-panneau h4 { margin: 0 0 10px; font: 700 16px/1.2 var(--cz-display); color: #fff; }
+.gr-panneau h4 { margin: 0 0 10px; text-align: left; font: 700 16px/1.2 var(--cz-display); color: #fff; }
 .gr-lots { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; } .gr-lots li { display: grid; grid-template-columns: 74px 1fr auto; align-items: center; gap: 8px; min-height: 34px; padding: 0 2px; border-bottom: 1px solid rgb(255 255 255 / .06); font: 500 14px/1 var(--cz-font); color: #fff; } .gr-lots li:last-child { border: 0; }
 .gr-lots b { font: 700 16px/1 var(--cz-num); color: rgb(var(--ac)); font-variant-numeric: tabular-nums; } .gr-lots small { font-size: 12.5px; color: rgb(var(--ac1) / .62); } .gr-lots .gros b { font-size: 20px; color: #ffe6ae; }
 .gr-rtp { margin: 10px 0 0; font: 500 12.5px/1.45 var(--cz-font); color: rgb(var(--ac1) / .62); }

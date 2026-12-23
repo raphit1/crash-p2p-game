@@ -3,16 +3,16 @@
    JEUX/KE.JS — le keno (écran)
    Le serveur tire les dix boules ; ici on les fait vivre : quarante boules d'ivoire brassées dans un globe de verre,
    qui sortent une à une par le tube, roulent sur le rail et allument leur case sur le plateau.
-     1. Géométrie : la même que le rendu 3D de la machine (atelier/tickets/keno3d.py), 1 unité = 100 points d'une image de 366 × 220
+     1. Géométrie : la même que le rendu 3D de la machine (atelier/tickets/keno3d.py), 1 unité = 100 points d'une image de 366 × 222
      2. Le brassage : une petite simulation de quarante billes
      3. Le dessin des boules : WebGL (ivoire laqué, numéros qui tournent vraiment) ou simple en mode léger
      4. Le plateau, l'échelle des gains, la partie, le mode automatique
    ===================================================================== */
 (() => {
-  const IMG = '/img/ke/', LARG = 366, HAUT = 220, E = 7 * Math.PI / 180, CE = Math.cos(E), SE = Math.sin(E);
+  const IMG = '/img/ke/', LARG = 366, HAUT = 222, E = 7 * Math.PI / 180, CE = Math.cos(E), SE = Math.sin(E);
   const G = { x: -.40, y: .1, z: 1.21, r: .735 }, R = .148, RAIL = { y: -.62, z: .318 }, TUBE = [[.26, 1.00], [.74, 1.00], [1.40, 1.02], [1.60, .88], [1.60, .62]];
   const place = i => -1.49 + i * .303; // position des dix boules sur le rail
-  const ecranX = x => 183 + x * 100, ecranY = (y, z) => HAUT - ((z - 1.10) * CE + y * SE + 1.10) * 100;
+  const ecranX = x => 183 + x * 100, ecranY = (y, z) => HAUT - ((z - 1.004) * CE + y * SE + 1.11) * 100;
   const fr = (n, d = 1) => n.toLocaleString('fr-FR', { maximumFractionDigits: d }), plein = n => Math.round(n).toLocaleString('fr-FR');
   const RISQUES = [['calme', 'Calme'], ['vif', 'Vif'], ['ardent', 'Ardent']], AUTOS = [0, 10, 25, 50, 100];
   const J = { ouvert: false, nums: new Set(), risque: 'vif', tables: null, hash: '', preuve: null, hist: [], enJeu: null, touches: 0, sorties: 0, auto: 0, autoN: 0, rapide: false, gen: 0, raf: 0, son: null, mode: 'repos', boules: [], sale: true, net: 0 };
@@ -61,13 +61,13 @@
       if(o.x>.5){float a=.62*smoothstep(1.42,.72,length(p-vec2(.04,.10)));gl_FragColor=vec4(0,0,0,a*o.w);return;}
       float al=smoothstep(1.+px,1.-px,r);if(al<=0.){discard;}
       vec3 n=vec3(p.x,-p.y,sqrt(max(0.,1.-min(r*r,1.)))),q=m*n,h=abs(q);vec2 u=h.z>h.x&&h.z>h.y?vec2(q.z>0.?q.x:-q.x,q.y):h.x>h.y?vec2(q.x>0.?-q.z:q.z,q.y):vec2(q.x,q.y>0.?-q.z:q.z);
-      float d=length(u),w=px*1.3;vec3 c=vec3(.80,.665,.445);c=mix(c,en,smoothstep(.56+w,.56-w,d));c=mix(c,vec3(.93,.86,.70),smoothstep(.475+w,.475-w,d));
-      if(d<.47){vec2 v=u/.94+.5;v.y=1.-v.y;c=mix(c,vec3(.010,.008,.006),texture2D(at,nu.xy+v*nu.zw).a);}
+      float d=length(u),w=px*1.3;vec3 c=vec3(.90,.76,.53);float vu=smoothstep(.10,.34,n.z);c=mix(c,en,smoothstep(.63+w,.63-w,d)*vu);c=mix(c,vec3(1.,.94,.79),smoothstep(.55+w,.55-w,d)*vu);
+      if(d<.55){vec2 v=u/1.10+.5;v.y=1.-v.y;c=mix(c,vec3(.010,.008,.006),texture2D(at,nu.xy+v*nu.zw).a*vu);}
       vec3 l=normalize(vec3(-.46,.62,.64));float di=max(0.,(dot(n,l)+.28)/1.28);
-      vec3 k=c*(vec3(1.02,.97,.88)*di*di*1.12+mix(vec3(.10,.062,.030),vec3(.13,.145,.17),n.y*.5+.5)*1.15);
+      vec3 k=c*(vec3(1.02,.97,.88)*di*(.45+.75*di)*1.18+mix(vec3(.15,.095,.045),vec3(.17,.18,.20),n.y*.5+.5)*1.2);
       k+=c*vec3(.55,.26,.09)*pow(1.-n.z,2.)*.55*max(0.,-n.y+.35);
       vec3 f=reflect(vec3(0,0,-1),n);float fr=.045+.55*pow(1.-n.z,4.);
-      k+=vec3(1.,.97,.92)*(bo(f.xy,vec2(-.52,.66),vec2(.17,.12),.07)*1.05+bo(f.xy,vec2(.80,.10),vec2(.03,.42),.10)*.28)+fr*mix(vec3(.10,.065,.035),vec3(.24,.28,.33),smoothstep(-.4,.7,f.y));
+      k+=vec3(1.,.97,.92)*(bo(f.xy,vec2(-.50,.64),vec2(.24,.15),.08)*1.15+bo(f.xy,vec2(.80,.10),vec2(.03,.42),.10)*.28)+fr*mix(vec3(.10,.065,.035),vec3(.24,.28,.33),smoothstep(-.4,.7,f.y));
       k*=o.y;k+=o.z*vec3(1.,.55,.16)*(.10+1.5*pow(1.-n.z,1.6));k=pow(clamp(k/(1.+k*.10),0.,1.),vec3(1./2.2));float a=al*o.w;gl_FragColor=vec4(k*a,a);}`;
     const P = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) { console.error('Keno :', gl.getShaderInfoLog(o)); return null; } gl.attachShader(P, o); } gl.linkProgram(P); gl.useProgram(P);
     const u = n => gl.getUniformLocation(P, n), U = { b: u('b'), t: u('t'), m: u('m'), o: u('o'), en: u('en'), nu: u('nu'), px: u('px') }, B = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, B); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); const la = gl.getAttribLocation(P, 'a'); gl.enableVertexAttribArray(la); gl.vertexAttribPointer(la, 2, gl.FLOAT, false, 0, 0);
@@ -75,7 +75,7 @@
     atlas(); if (document.fonts) document.fonts.load('800 60px Bricolage').then(() => { atlas(); J.sale = true; }).catch(() => {});
     const EN = ENCRES.map(h => [1, 3, 5].map(i => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2))); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     return { gl: true, perdu: () => gl.isContextLost(), dessine(L, k) { gl.viewport(0, 0, c.width, c.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform2f(U.t, LARG, HAUT);
-      for (const b of L) { const r = R * 100 * (b.e || 1); gl.uniform1f(U.px, 1 / (r * k)); gl.uniform4f(U.b, b.sx, b.sy, r, 0); gl.uniform4f(U.o, 1, 0, 0, b.op); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      for (const b of L) { const r = R * 100 * (b.e || 1); gl.uniform1f(U.px, 1 / (r * k)); gl.uniform4f(U.b, b.sx, b.sy, r, 0); gl.uniform4f(U.o, 1, 0, 0, b.rail ? b.op * .45 : b.op); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         const [x, y, z, w] = b.q; // matrice inverse (monde → boule), rangée par colonnes pour WebGL ; repère de l'écran : x droite, y haut, z vers le joueur
         gl.uniformMatrix3fv(U.m, false, [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]);
         gl.uniform4f(U.o, 0, b.om, b.lu, b.op); gl.uniform3f(U.en, ...EN[(b.n - 1) / 10 | 0]); gl.uniform4f(U.nu, ((b.n - 1) % 8) / 8, ((b.n - 1) >> 3) / 5, 1 / 8, 1 / 5); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } } };
@@ -96,7 +96,7 @@
     if (!bouge) return; J.sale = false; dessine();
   }
   function dessine() {
-    const L = J.boules.map(b => { const g = b.ou === 'globe', X = g ? G.x + b.x : b.px, Y = g ? G.y + b.y : b.py, Z = g ? G.z + b.z : b.pz; return { n: b.n, q: b.q, sx: ecranX(X), sy: ecranY(Y, Z), prof: Y - Z * .02, op: b.op == null ? 1 : b.op, lu: b.lu || 0, om: g ? Math.max(.45, Math.min(1.05, .92 - b.y * .50 + b.z * .22)) : 1 }; }).sort((a, b) => b.prof - a.prof); moteur.dessine(L, J.k);
+    const L = J.boules.map(b => { const g = b.ou === 'globe', X = g ? G.x + b.x : b.px, Y = g ? G.y + b.y : b.py, Z = g ? G.z + b.z : b.pz; return { n: b.n, q: b.q, sx: ecranX(X), sy: ecranY(Y, Z), prof: Y - Z * .02, op: b.op == null ? 1 : b.op, lu: b.lu || 0, rail: !g, om: g ? Math.max(.45, Math.min(1.05, .92 - b.y * .50 + b.z * .22)) : 1 }; }).sort((a, b) => b.prof - a.prof); moteur.dessine(L, J.k);
   }
   function avance(b, t) { // une boule en route vers le rail
     const k = Math.max(0, Math.min(1, (t - b.t0) / b.dur)), a = Math.min(1, k / .2), T = TRAJETS[b.slot];
@@ -203,7 +203,7 @@
       q('.ke-risque').addEventListener('click', x => { const b = x.target.closest('button'); if (!b || J.enJeu || J.auto) return; J.risque = b.dataset.r; risque(); echelle(); });
       q('.ke-autos').addEventListener('click', x => { const b = x.target.closest('button'); if (!b || J.auto) return; J.autoN = +b.dataset.a; q('.ke-autos').querySelectorAll('button').forEach(y => y.classList.toggle('on', y === b)); bouton(); });
       q('.ke-vite').addEventListener('click', () => { J.rapide = !J.rapide; q('.ke-vite').classList.toggle('on', J.rapide); q('.ke-vite').setAttribute('aria-pressed', J.rapide); });
-      q('.ke-b1').addEventListener('click', () => { if (J.auto) { J.auto = 0; if (!J.enJeu && !J.attend) { J.gen++; verrou(false); } else bouton(); return; } J.auto = J.autoN; J.net = 0; son('clic'); joue(); }); q('.ke-grand').onclick = () => q('.ke-grand').classList.remove('on');
+      q('.ke-b1').addEventListener('click', () => { if (J.auto) { J.auto = 0; if (!J.enJeu && !J.attend) { J.gen++; verrou(false); } else bouton(); return; } J.auto = J.autoN; J.net = 0; son('clic'); if (scrollY > 60 && innerWidth < 1000) scrollTo({ top: 0, behavior: calme() ? 'auto' : 'smooth' }); joue(); }); q('.ke-grand').onclick = () => q('.ke-grand').classList.remove('on');
       addEventListener('resize', () => { if (J.ouvert) mesure(); }); remplis(); historique();
     },
     ouvre() { J.ouvert = true; J.gen++; J.enJeu = null; J.attend = false; J.auto = 0; J.mode = 'repos'; choisitMoteur(); mesure(); demarre(); verrou(false); plateau(); invite(); Jeux.envoie('ke-etat'); },
