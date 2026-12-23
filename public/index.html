@@ -34,6 +34,8 @@
     <link rel="stylesheet" href="/css/roulette.css?v=1">
     <link rel="stylesheet" href="/css/plinko.css?v=1">
     <link rel="stylesheet" href="/css/crash.css?v=1">
+    <link rel="stylesheet" href="/css/glace.css?v=1">
+    <link rel="stylesheet" href="/css/poulet.css?v=1">
     <link rel="stylesheet" href="/css/mines.css?v=1">
     <link rel="stylesheet" href="/css/des.css?v=1">
     <link rel="preload" href="/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
@@ -144,45 +146,32 @@
         </div>
 
         <!-- 5. ÉCRAN ICEFIELD -->
-        <div id="icefield-screen" class="hidden cz-game jb-game">
+        <div id="icefield-screen" class="hidden cz-game gl-jeu">
             <div class="cz-topbar">
                 <button class="cz-btn cz-btn--ghost cz-btn--icon cz-back" onclick="returnToHub()" aria-label="Retour aux jeux">‹</button>
                 <span class="cz-tb-timer">⏳ <span class="sessionTimerDisplay">--:--</span></span>
                 <span class="cz-tb-bal"><span class="playerBalance">1000</span> 🪙</span>
                 <button class="musicBtn cz-btn cz-btn--ghost cz-btn--icon" onclick="toggleMusic()" title="Musique on/off">🎵</button>
             </div>
-            <div class="jb-head">
-                <h3 class="jb-title">🧊 Icefield <small>La traversée du Yéti</small></h3>
-                <p id="iceStatusText" class="jb-status"></p>
-            </div>
-            <div class="cz-stage jb-stage jb-ice">
-                <div id="iceBoard" class="ice-board"><div id="yeti" class="yeti"><svg viewBox="0 0 64 72"><ellipse cx="32" cy="67" rx="16" ry="3.5" fill="rgba(0,0,0,.3)"/><ellipse cx="22" cy="60" rx="8" ry="6" fill="#e8f4ff"/><ellipse cx="42" cy="60" rx="8" ry="6" fill="#e8f4ff"/><path d="M14 56Q8 36 18 26Q32 18 46 26Q56 36 50 56Q32 64 14 56Z" fill="#f4faff" stroke="#bcd6ea" stroke-width="1.2"/><ellipse cx="11" cy="42" rx="6" ry="10" fill="#eaf4ff" stroke="#bcd6ea" transform="rotate(14 11 42)"/><ellipse cx="53" cy="42" rx="6" ry="10" fill="#eaf4ff" stroke="#bcd6ea" transform="rotate(-14 53 42)"/><ellipse cx="32" cy="26" rx="14" ry="13" fill="#f4faff" stroke="#bcd6ea"/><ellipse cx="32" cy="28" rx="10" ry="9" fill="#7ec8f0"/><circle cx="27.5" cy="25" r="3" fill="#fff"/><circle cx="36.5" cy="25" r="3" fill="#fff"/><circle cx="28" cy="25.5" r="1.5" fill="#12263a"/><circle cx="36" cy="25.5" r="1.5" fill="#12263a"/><path d="M26 32Q32 37 38 32Z" fill="#12263a"/><path d="M20 16Q15 8 22 5Q22 12 25 14ZM44 16Q49 8 42 5Q42 12 39 14Z" fill="#cfe3f3"/></svg></div><div id="iceToast" class="ice-toast"></div></div>
-            </div>
+            <section class="cz-stage gl-scene" id="glScene" aria-label="La traversée du lac gelé">
+                <canvas id="glToile" aria-hidden="true"></canvas>
+                <div class="gl-tete"><div><h3>Icefield</h3><p id="iceStatusText" role="status"></p></div><div class="gl-gain" id="glGain" aria-live="polite"></div></div>
+                <ol class="gl-pas" id="glPas" aria-label="Multiplicateur de chaque rangée"></ol>
+                <div class="gl-dalles" id="glDalles" role="group" aria-label="Choisis une dalle"></div>
+                <div id="iceToast" class="gl-resultat" role="status"></div>
+            </section>
             <div class="cz-controls">
-                <div class="cz-panel jb-panel" id="iceQuick">
-                    <div class="jb-panel-head"><span class="cz-label">Mise</span></div>
-                    <div class="jb-bet">
-                        <button type="button" class="cz-btn cz-btn--ghost" data-f=".5" aria-label="Diviser la mise par 2">÷2</button>
-                        <input type="number" id="iceBetAmount" value="50" min="1" inputmode="numeric" class="jb-amt" aria-label="Mise">
-                        <button type="button" class="cz-btn cz-btn--ghost" data-f="2" aria-label="Doubler la mise">×2</button>
-                        <button type="button" class="cz-btn cz-btn--ghost" data-f="max">Max</button>
-                    </div>
-                    <div class="jb-chips"><button type="button" class="cz-chip cz-chip--10" data-a="10">10</button><button type="button" class="cz-chip cz-chip--50" data-a="50">50</button><button type="button" class="cz-chip cz-chip--100" data-a="100">100</button><button type="button" class="cz-chip cz-chip--500" data-a="500">500</button></div>
-                </div>
-                <div class="cz-panel jb-panel jb-line">
-                    <span class="cz-label">Blocs par colonne<small>2 à 10 · plus de blocs = moins de risque</small></span>
-                    <div class="jb-step">
-                        <button type="button" class="cz-btn cz-btn--ghost cz-btn--icon" onclick="iceColsStep(-1)" aria-label="Moins de blocs">−</button>
-                        <input type="number" id="iceColsInput" value="3" min="2" max="10" inputmode="numeric" oninput="onColsChange()" aria-label="Blocs par colonne">
-                        <button type="button" class="cz-btn cz-btn--ghost cz-btn--icon" onclick="iceColsStep(1)" aria-label="Plus de blocs">+</button>
-                    </div>
+                <div class="cz-panel gl-regl">
+                    <div id="glMise"></div>
+                    <div class="gl-blocs"><span><b>Dalles par rangée</b><small id="glRisque"></small></span>
+                        <div><button type="button" class="k-mb" onclick="iceColsStep(-1)" aria-label="Moins de dalles" data-ic="moins"></button><input type="number" id="iceColsInput" value="3" min="2" max="10" inputmode="numeric" oninput="onColsChange()" aria-label="Dalles par rangée"><button type="button" class="k-mb" onclick="iceColsStep(1)" aria-label="Plus de dalles" data-ic="plus"></button></div></div>
                 </div>
             </div>
-            <div class="card rank-card jb-rank"><h4>🏆 Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
-            <div class="cz-cta jb-cta" data-hint="Touche un bloc de la 1re colonne">
-                <button id="iceStartBtn" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block" onclick="startIcefieldGame()">Lancer la traversée 🧊</button>
-                <button id="iceCashoutBtn" class="cz-btn cz-btn--green cz-btn--xl cz-btn--block hidden" onclick="cashoutIcefield()">ENCAISSER</button>
+            <div class="cz-cta gl-cta">
+                <button id="iceStartBtn" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block" data-son="" onclick="startIcefieldGame()"></button>
+                <button id="iceCashoutBtn" class="cz-btn cz-btn--green cz-btn--xl cz-btn--block hidden" onclick="cashoutIcefield()"></button>
             </div>
+            <div class="card rank-card"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
         </div>
 
         <!-- 6. ÉCRAN JUST MIXED -->
@@ -463,48 +452,35 @@
             <details class="ja-fair"><summary>Équité</summary><div id="cfProof" class="ja-proof"></div></details>
             <div class="card rank-card ja-rank"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
         </div>
-        <div id="cr-screen" class="hidden cz-game jb-game">
+        <!-- 7. ÉCRAN CHICKEN ROAD -->
+        <div id="cr-screen" class="hidden cz-game rt-jeu">
             <div class="cz-topbar">
                 <button class="cz-btn cz-btn--ghost cz-btn--icon cz-back" onclick="returnToHub()" aria-label="Retour aux jeux">‹</button>
                 <span class="cz-tb-timer">⏳ <span class="sessionTimerDisplay">--:--</span></span>
                 <span class="cz-tb-bal"><span class="playerBalance">1000</span> 🪙</span>
                 <button class="musicBtn cz-btn cz-btn--ghost cz-btn--icon" onclick="toggleMusic()" title="Musique on/off">🎵</button>
             </div>
-            <div class="jb-head">
-                <h3 class="jb-title">🐔 Chicken Road</h3>
-                <p id="crStatus" class="jb-status">Choisis un mode, mise, puis fais traverser le poulet. Encaisse avant la prochaine voiture !</p>
-            </div>
-            <div class="cr-stage cz-stage" id="crStage"><div class="cr-world" id="crWorld"></div><div id="crToast" class="ice-toast"></div></div>
-            <div class="jb-stats">
-                <div class="cz-stat"><small>Multiplicateur</small><b id="crMult">x1.00</b></div>
-                <div class="cz-stat"><small>Gain actuel</small><b id="crGain">0 🪙</b></div>
-                <div class="cz-stat"><small>Voie suivante</small><b id="crNext">—</b></div>
-            </div>
-            <div class="history-bar jb-hist" id="crHist"></div>
+            <section class="cz-stage rt-scene" id="crStage" aria-label="La route à traverser">
+                <canvas id="rtToile" aria-hidden="true"></canvas>
+                <div class="rt-tete"><div><h3>Chicken Road</h3><p id="crStatus" role="status"></p></div><div class="rt-gain" id="rtGain" aria-live="polite"></div></div>
+                <div class="rt-fil" aria-hidden="true"><i id="rtFil"></i></div>
+                <div id="crToast" class="rt-resultat" role="status"></div>
+            </section>
             <div class="cz-controls">
-                <div class="cz-panel jb-panel" id="crQuick">
-                    <div class="jb-panel-head"><span class="cz-label">Mise</span></div>
-                    <div class="jb-bet">
-                        <button type="button" class="cz-btn cz-btn--ghost" data-f=".5" aria-label="Diviser la mise par 2">÷2</button>
-                        <input type="number" id="crBetAmount" value="50" min="1" inputmode="numeric" class="jb-amt" aria-label="Mise">
-                        <button type="button" class="cz-btn cz-btn--ghost" data-f="2" aria-label="Doubler la mise">×2</button>
-                        <button type="button" class="cz-btn cz-btn--ghost" data-f="max">Max</button>
-                    </div>
-                    <div class="jb-chips"><button type="button" class="cz-chip cz-chip--10" data-a="10">10</button><button type="button" class="cz-chip cz-chip--50" data-a="50">50</button><button type="button" class="cz-chip cz-chip--100" data-a="100">100</button><button type="button" class="cz-chip cz-chip--500" data-a="500">500</button></div>
-                </div>
-                <div class="cz-panel jb-panel">
-                    <div class="jb-panel-head"><span class="cz-label">Difficulté</span></div>
-                    <div class="cr-modes cz-seg jb-seg" id="crModes"></div>
-                    <div class="cr-info jb-info" id="crInfo"></div>
+                <div class="cz-panel rt-regl">
+                    <div class="cz-seg rt-modes" id="crModes" role="group" aria-label="Difficulté"></div>
+                    <div id="rtMise"></div>
+                    <p class="rt-info" id="crInfo"></p>
                 </div>
             </div>
-            <details class="jb-fair"><summary>🔒 Équité de la partie (hash)</summary><div class="jb-proof">Hash SHA-256 de la partie : <span id="crHash">—</span><br><span id="crProof"></span></div></details>
-            <div class="card rank-card jb-rank"><h4>🏆 Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
-            <div class="cz-cta jb-cta">
-                <button id="crStartBtn" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block" onclick="crStart()">Lancer la traversée 🐔</button>
-                <button id="crCashBtn" class="cz-btn cz-btn--green cz-btn--xl cz-btn--block hidden" onclick="crCash()">ENCAISSER</button>
-                <button id="crGoBtn" data-garde="non" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block hidden jb-go" onclick="crGo()">Avancer ➜</button>
+            <div class="history-bar rt-histo" id="crHist"></div>
+            <div class="cz-cta rt-cta">
+                <button id="crStartBtn" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block" data-son="" onclick="crStart()"></button>
+                <button id="crCashBtn" class="cz-btn cz-btn--green cz-btn--xl hidden" onclick="crCash()"></button>
+                <button id="crGoBtn" data-garde="non" data-son="" class="cz-btn cz-btn--gold cz-btn--xl hidden" onclick="crGo()"></button>
             </div>
+            <div class="card rank-card"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
+            <details class="ja-fair rt-fair"><summary>Équité de la partie</summary><div class="rt-preuve"><p>Empreinte de la partie, publiée avant ton premier pas<code id="crHash">Lance une traversée pour la voir</code></p><p id="crProof"></p></div></details>
         </div>
 
         <!-- 8. ÉCRAN ARROWS X -->
@@ -706,6 +682,8 @@
     <script src="/js/skins-crash.js?v=1"></script>
     <script src="/js/crash.js?v=1"></script>
     <script src="/js/jeux1.js?v=1"></script>
+    <script src="/js/glace.js?v=1"></script>
+    <script src="/js/poulet.js?v=1"></script>
     <script src="/js/jeux2.js?v=1"></script>
     <script src="/js/mines.js?v=1"></script>
     <script src="/js/des.js?v=1"></script>
