@@ -192,7 +192,7 @@ function buildJm() { // appelé par app.js à la première ouverture
   const suite = window.soldeVers; if (suite) window.soldeVers = v => { if (GB.vol && S.view === 'jm') GB.solde = v; else suite(v); }; // le solde ne bouge à l'écran qu'une fois le gobelet levé
   new ResizeObserver(() => jmPlaces()).observe($('jmScene'));
   Bus.sur('vue', v => { if (v === 'jm') jmOuvre(); else { GB.scene.ferme(); jmSolde(); } }); Bus.sur('leger', () => { if (S.view === 'jm') GB.scene.bascule(); }); Bus.sur('room', () => jmReprise());
-  $('jmScene').dataset.phase = 'idle'; jmDit('Deux perles, trois gobelets', 'Touche Jouer : elles se cachent dans le noir'); jmPeint();
+  $('jmScene').dataset.phase = 'idle'; jmDit('Deux perles, trois gobelets', 'Touche Jouer : elles se cachent dans le noir', 'accueil'); jmPeint();
 }
 function jmOuvre() { GB.scene.ouvre(); GB.scene.pret.then(jmPlaces).catch(() => {}); jmPlaces(); jmReprise(); jmPeint(); }
 const jmSolde = () => { GB.vol = false; if (GB.solde !== null) { const v = GB.solde; GB.solde = null; if (window.soldeVers) soldeVers(v); } };
