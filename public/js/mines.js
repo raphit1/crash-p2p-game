@@ -54,7 +54,7 @@ g.drawImage(R.plateau, 0, 0, W, H); const fermee = c => c.o < .04, ouvertes = C.
       dehors.forEach(c => { const f = c.o * IMAGES; if (f > .8 && f < 11) { const h = Math.sin(Math.min(1, f / 7) * Math.PI / 2) * (f > 8 ? (11 - f) / 3 : 1), x = cx(c) + .28 * P * h, y = cy(c) - .42 * P, r = .85 * P, o = g.createRadialGradient(x, y, 0, x, y, r); o.addColorStop(0, `rgba(0,0,0,${.62 * h})`); o.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = o; g.fillRect(x - r, y - r, 2 * r, 2 * r); } });
       dehors.forEach(dalle);
       // la lanterne : chaude en haut, les coins tombent dans le noir ; elle monte quand la partie commence
-      const la = g.createRadialGradient(W * .46, H * .20, 0, W * .5, H * .42, W * .82), n = .74 - foyer * .22; la.addColorStop(0, `rgba(6,5,9,${.30 * (1 - foyer)})`); la.addColorStop(.42, `rgba(6,5,9,${n * .36})`); la.addColorStop(1, `rgba(4,3,7,${n})`); g.fillStyle = la; g.fillRect(0, 0, W, H);
+      const la = g.createRadialGradient(W * .46, H * .20, 0, W * .5, H * .42, W * .82), n = .66 - foyer * .16; la.addColorStop(0, `rgba(6,5,9,${.20 * (1 - foyer)})`); la.addColorStop(.42, `rgba(6,5,9,${n * .36})`); la.addColorStop(1, `rgba(4,3,7,${n})`); g.fillStyle = la; g.fillRect(0, 0, W, H);
       if (boum) flammes(t); else if (cb.style.display !== 'none') cb.style.display = 'none';
     }
     /* ----- explosion : film de la simulation de fumée, éclats de pierre, étincelles, lueur ----- */
@@ -177,7 +177,7 @@ socket.on('mn-result', d => {
     if (st) { st.active = false; st.picks = d.picks; } S.mnEnd = { mines: d.mines, picks: d.picks, hit: d.idx }; const part = MN.part;
     if (S.view === 'mn') {
       MN.scene.leve(d.idx, { quoi: 'cratere', vite: 90 }); MN.scene.explose(d.idx); MN.scene.joue(false); Sons.joue('explosion', { pan: pan(d.idx) }); if (navigator.vibrate) try { navigator.vibrate([90, 40, 60]); } catch (e) {}
-      $('mnBoite').classList.remove('choc'); $('mnBoite').offsetWidth; $('mnBoite').classList.add('choc'); setTimeout(() => { if (part === MN.part && S.mnEnd) MN.scene.lumiere(d.idx, .35); }, 1500);
+      $('mnBoite').classList.remove('choc'); $('mnBoite').offsetWidth; $('mnBoite').classList.add('choc'); setTimeout(() => { if (part === MN.part && S.mnEnd) MN.scene.lumiere(d.idx, .75); }, 1500);
     }
     mnMontre(S.view !== 'mn'); s.innerHTML = `Une mine<small>${fmtN(st ? st.bet : S.mnBet || 0)} jetons perdus</small>`;
   } else if (d.cashout) {
