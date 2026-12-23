@@ -55,7 +55,7 @@ function meHero() {
 }
 function meRender() {
   if (!meOpen) return;
-  const tabs = [['ov', 'Aperçu'], ['q', 'Quêtes'], ['ap', 'Apparence'], ['pa', 'Paramètres']];
+  const tabs = [['ov', 'Aperçu'], ['q', 'Quêtes'], ['ap', 'Apparence'], ['pa', 'Réglages']];
   const top = meEl.querySelector('.me-body') ? meEl.querySelector('.me-body').scrollTop : 0;
   let h = `<div class="me-wrap"><div class="me-bar"><span>Mon profil</span><button class="me-x" data-a="close" aria-label="Fermer">${Kit.icone('fermer', 22)}</button></div>`;
   if (!meD) h += '<div class="feed-empty">Chargement…</div>';

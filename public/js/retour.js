@@ -14,7 +14,7 @@
     [() => q('.tu:not(.part)'), () => Tuto.ferme()],
     [() => q('.am-grand'), clic('.am-grand')],
     [() => q('.am-voile.on:not(.am-pan)'), clic('.am-voile.on:not(.am-pan) [data-f=non]')],
-    [() => q('#boutique.la'), clic('#boutique [data-a=ferme]')],
+    [() => document.body.classList.contains('bq-ouverte'), clic('#boutique [data-a=ferme]')],
     [() => q('.fin.bi:not(.part)'), echap],
     [() => vu('historyModal'), () => closeHistoryModal()],
     [() => vu('phFond'), () => phAchatFermer()],
@@ -32,8 +32,9 @@
   let pose = false, prevenu = 0;
   const arme = () => { if (pose || (!dessus() && !(enPartie() && Date.now() - prevenu > 4000))) return; pose = true; history.pushState({ garde: 1 }, ''); };
   // posée juste après un geste du joueur : les navigateurs ignorent les étapes ajoutées sans geste
-  ['click', 'keyup'].forEach(ev => document.addEventListener(ev, () => setTimeout(arme, 60), true));
-  Bus.sur('vue', () => setTimeout(arme, 60));
+  const bientot = () => [40, 350, 1200].forEach(t => setTimeout(arme, t)); // plusieurs essais : un panneau peut mettre un instant à s'ouvrir
+  ['click', 'keyup'].forEach(ev => document.addEventListener(ev, bientot, true));
+  Bus.sur('vue', bientot);
   addEventListener('popstate', () => {
     pose = false; const c = dessus();
     if (c) { try { c[1](); } catch (e) { console.error(e); } setTimeout(arme, 500); }
