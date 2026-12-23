@@ -21,14 +21,14 @@ const server = http.createServer(app);
 const io = new Server(server, { perMessageDeflate: false });
 
 // index.html doit être dans le dossier "public/"
-// La page d'accueil : chaque « ?v=1 » y est remplacé par un numéro propre à ce démarrage du serveur → après une mise en ligne, tout le monde reçoit les nouveaux fichiers, sans rien changer à la main
-const VERSION = Date.now().toString(36);
+// Fichiers du site : version (empreinte du contenu), compression et cache → voir statique.js
+const STATIQUE = require('./statique')(__dirname, { '/shared-constants.js': path.join(__dirname, 'shared-constants.js'), '/js/socket.io.min.js': path.join(path.dirname(require.resolve('socket.io')), '..', 'client-dist', 'socket.io.min.js') });
+// La page d'accueil : chaque « ?v=1 » y est remplacé par la version du site → après une mise en ligne, tout le monde reçoit les nouveaux fichiers, sans rien changer à la main
 // … et « IMAGES_JEUX » devient la liste des photos de jeux présentes (tuile.webp, banniere.webp) : le menu ne demande jamais une image qui n'existe pas
 const imagesJeux = q => { const f = require('fs'), d = path.join(__dirname, 'public', 'img'); return f.readdirSync(d).filter(x => f.existsSync(path.join(d, x, q + '.webp'))); };
-const PAGE = require('fs').readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8').replace(/\?v=1\b/g, '?v=' + VERSION).replace('/*IMAGES*/null', JSON.stringify({ tuile: imagesJeux('tuile'), banniere: imagesJeux('banniere') }));
-const accueil = (req, res) => res.set('Cache-Control', 'no-cache').type('html').send(PAGE);
-app.get(['/', '/index.html'], accueil);
-app.use(express.static(path.join(__dirname, 'public'), { index: false, setHeaders: (res, f) => { if (/\.(webp|woff2|mp3|m4a|png|svg)$/.test(f)) res.set('Cache-Control', 'public, max-age=3600'); } }));
+const PAGE = require('fs').readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8').replace(/\?v=1\b/g, '?v=' + STATIQUE.version).replace('/*IMAGES*/null', JSON.stringify({ tuile: imagesJeux('tuile'), banniere: imagesJeux('banniere') }));
+app.get(['/', '/index.html'], STATIQUE.page(PAGE));
+app.use(STATIQUE.fichiers, express.static(path.join(__dirname, 'public'), { index: false, lastModified: false }));
 // Petite page ultra légère pour qu'un service de surveillance (UptimeRobot…) "réveille" le serveur toutes les 5 min et l'empêche de s'endormir sur Render gratuit
 // Photo de profil (petite image JPEG ; ?v=… sert juste à rafraîchir le cache du navigateur)
 app.get('/avatar/:name', async (req, res) => {
@@ -36,8 +36,7 @@ app.get('/avatar/:name', async (req, res) => {
     catch (e) { res.status(404).end(); }
 });
 app.get('/health', (req, res) => res.type('text/plain').send('ok'));
-// Le client charge les mêmes constantes que le serveur (window.GAMES) : zéro duplication.
-app.get('/shared-constants.js', (req, res) => res.type('application/javascript').sendFile(path.join(__dirname, 'shared-constants.js')));
+// Le client charge les mêmes constantes que le serveur (window.GAMES) : zéro duplication (/shared-constants.js, servi par statique.js).
 
 const rooms = {};
 const ROOM_TTL_AFTER_END = 10 * 60 * 1000; // la room est supprimée 10 min après la fin
