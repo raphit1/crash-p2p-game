@@ -213,7 +213,7 @@ const Plinko = (() => {
         const yF = ah * (1 - (CASE.bas + CASE.facade) / (CASE.bas + CASE.haut)), d = tc.createLinearGradient(0, yF, 0, ah); d.addColorStop(0, css(co.map((v, z2) => v * lerp([.92, .95, 1][z2], 1.05, kk)), .55 + .4 * kk)); d.addColorStop(1, css(co.map(v => v * .62), .6 + .35 * kk)); tc.globalCompositeOperation = 'multiply'; tc.fillStyle = d; tc.fillRect(1.5, yF, tl - 3, ah - yF - 4); tc.globalCompositeOperation = 'destination-in'; tc.drawImage(at, ax, ay, al, ah, 0, 0, tl, ah);
         c.drawImage(t, x, yT, dx + .4, hT);
         if (kk > .5) { const b = c.createRadialGradient(x + dx / 2, g.zero - CASE.facade * dx, 1, x + dx / 2, g.zero - CASE.facade * dx, dx * .95); c.globalCompositeOperation = 'screen'; b.addColorStop(0, css(co, .34 * (kk - .4))); b.addColorStop(1, css(co, 0)); c.fillStyle = b; c.fillRect(x - dx, yT - dx * .3, dx * 3, hT + dx * .3); c.globalCompositeOperation = 'source-over'; } // les bords couvent comme une braise
-        const s = texte(m, true), yt = g.zero - .065 * dx + px * .38; c.font = `${px}px Anton, Bricolage, sans-serif`; c.textAlign = 'center'; const lm = dx * .86; c.fillStyle = 'rgb(255 250 240 / .55)'; c.fillText(s, x + dx / 2, yt + .9, lm); c.fillStyle = 'rgb(10 8 7 / .93)'; c.fillText(s, x + dx / 2, yt, lm);
+        const s = texte(m, true), yt = g.zero - .065 * dx + px * .38; c.font = `${px}px Anton, Bricolage, sans-serif`; c.textAlign = 'center'; const lm = dx * .8; c.fillStyle = 'rgb(255 250 240 / .55)'; c.fillText(s, x + dx / 2, yt + .9, lm); c.fillStyle = 'rgb(10 8 7 / .93)'; c.fillText(s, x + dx / 2, yt, lm);
       });
       g.pxG = px; g.ytG = g.zero - .065 * dx + px * .38; g.fac = { y: g.zero - CASE.facade * dx, h: g.y0 + g.h - (g.zero - CASE.facade * dx) }; g.fondC = c0; art.fond(c0);
     }
@@ -268,11 +268,11 @@ const Plinko = (() => {
       // 4. façades devant les billes qui s'enfoncent, puis tout ce qui brille
       const fa = g.fac; L2.pose([g.x0 * k, fa.y * k, g.l * k, fa.h * k], g.x0 + g.l / 2, fa.y + fa.h / 2, g.l, fa.h); if (eclair > .01) L2.pose([g.x0 * k, fa.y * k, g.l * k, fa.h * k], g.x0 + g.l / 2, fa.y + fa.h / 2, g.l, fa.h, 0, ec.c[0], ec.c[1], ec.c[2], eclair * .85, 1);
       const hl = 196 / 72 * dx, yl = g.zero + CASE.bas * dx - hl / 2; for (let i = 0; i <= n; i++) { const f = flash[i]; if (f.i <= .01) continue; const x = X(caseX(i)), a = f.i; L3.pose(A.lueur, x, yl, 3 * dx, hl, 0, f.c[0], f.c[1], f.c[2], a * 1.25, 1); L3.pose(A.halo, x, g.zero - .1 * dx, dx * 1.7, dx * 1.5, 0, f.c[0], f.c[1], f.c[2], a * .5, 1);
-        const s = etiq(texte(mults[i], true), 'grave'), z = g.pxG / 36, tl = Math.min(1, dx * .86 / (z * 122)); L3.pose(s, x, g.ytG - 15 * z, TX.w * z, TX.h * z, 0, .6 + .4 * f.c[0], .6 + .4 * f.c[1], .6 + .4 * f.c[2], smooth(a, .3, .55)); f.i *= Math.exp(-dt * 4.6); }
+        const s = etiq(texte(mults[i], true), 'grave'), z = g.pxG / 36, tl = Math.min(1, dx * .8 / (z * 122)); L3.pose(s, x, g.ytG - 15 * z, TX.w * z, TX.h * z, 0, .6 + .4 * f.c[0], .6 + .4 * f.c[1], .6 + .4 * f.c[2], smooth(a, .3, .55)); f.i *= Math.exp(-dt * 4.6); }
       for (const b of boums) { const u = (t - b.t) / b.d; if (u >= 1) continue; const i = b.f * Math.pow(1 - u, 2), c = b.c, z = dx * (9 + 13 * b.f); L3.pose(A.rayons, b.x, b.y, z * (1 + u * .35), z * (1 + u * .35), b.a + u * .5, c[0], c[1], c[2], i * .85, 1); L3.pose(A.rayons, b.x, b.y, z * .8, z * .8, -b.a - u * .7, 1, .92, .8, i * .5, 1); const cr = Math.pow(1 - u, 5); L3.pose(A.halo, b.x, b.y, dx * 7 * (1 + b.f), dx * 5.4 * (1 + b.f), 0, 1, .93, .82, cr * 1.2, 1); const ro = doux(Math.min(1, u * 2.6)); L3.pose(A.anneau, b.x, b.y, dx * 26 * b.f * ro + dx, dx * 26 * b.f * ro + dx, 0, c[0], c[1], c[2], (1 - ro) * .55, 1); }
       for (let i = etins.length - 1; i >= 0; i--) { const s = etins[i], u = (t - s.t) / s.d; if (u >= 1) { etins[i] = etins[etins.length - 1]; etins.pop(); continue; } s.vy += 17 * dx * dt; s.vx *= Math.exp(-dt * 1.2); s.vy *= Math.exp(-dt * .5); s.x += s.vx * dt; s.y += s.vy * dt; const v = Math.hypot(s.vx, s.vy), a = 1 - u; L3.pose(A.trait, s.x, s.y, Math.max(dx * .2, v * .035) * s.l * 1.5, dx * .11 * s.l, Math.atan2(s.vy, s.vx), 1, .55 + .4 * a, .2 + .55 * a * a, a * 1.4, 1); }
       // 5. col d'où tombent les billes
-      const lc = 230 / 72 * dx, hc = 2 * dx, yc = Y(-1.62 * 1) - dx * .34; L3.pose(A.col, g.cx, yc, lc, hc); if (colLueur > .01) { L3.pose(A.halo, g.cx, yc + dx * .55, dx * 3.4, dx * 2, 0, 1, .8, .5, colLueur * .5, 1); colLueur *= Math.exp(-dt * 3.4); }
+      const lc = 230 / 72 * dx, hc = 2 * dx, yc = Math.max(Y(-1.62) - dx * .34, g.y0 + g.e * .35 + dx * .8); L3.pose(A.col, g.cx, yc, lc, hc); if (colLueur > .01) { L3.pose(A.halo, g.cx, yc + dx * .55, dx * 3.4, dx * 2, 0, 1, .8, .5, colLueur * .5, 1); colLueur *= Math.exp(-dt * 3.4); }
       for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i], u = (t - p.t) / p.d; if (u >= 1) { pops.splice(i, 1); continue; } const s = etiq(p.s, 'pop'), e = 1 - Math.pow(1 - Math.min(1, u * 3.2), 3), z = p.g * (dx > 34 ? .62 : .5) * (.6 + .4 * e) * (p.g > 1.5 ? 1 + .12 * Math.exp(-u * 9) : 1), c = teinte(Math.max(.22, p.k)), a = Math.min(1, (1 - u) * 2.4), x = clamp(p.x, g.x0 + g.e + 30 * z, g.x0 + g.l - g.e - 30 * z); L3.pose(s, x, p.y - e * dx * 1.0 - u * dx * .5, TX.w * z, TX.h * z, 0, lerp(1, c[0], .6), lerp(1, c[1], .6), lerp(1, c[2], .6), a); }
       if (txSale) { txSale = false; art.textes(txCv); }
       art.image([['fond', L0], ['atlas', L1], ['fond', L2], ['atlas', L3]], W, H);
@@ -284,12 +284,12 @@ const Plinko = (() => {
       const nb = billes.length, dt = t - dernSon; if (dt < (nb > 90 ? 62 : nb > 30 ? 46 : nb > 8 ? 34 : 18) || !b.moi && Math.random() < .55) return; dernSon = t;
       Sons.picot(1 - r / (g.n - 1), { v: (b.moi ? .42 : .17) * (.35 + .65 * c[3]) / (1 + nb / 45), pan: clamp(X(c[2] - (r + 2) / 2) / W * 1.6 - .8, -.8, .8) });
     }
-    let recents = [], tP = 0;
+    let recents = [], tP = 0, msJ = 0;
     function boucle(t) {
       raf = 0; if (!marche || mort) return; if (sale) prepare(); if (!g || !art || sale) { raf = requestAnimationFrame(boucle); return; }
       const h = horloge(); while (attente.length && attente[0].t0 <= h + 20) { const b = attente.shift(); if (b.n !== rangs || h - b.t1 > 400 || !naissance(b)) { if (h < b.t1) { b.vu = false; fantomes.push(b); } else arrivee(b, true); continue; } if (h - b.t0 < 500) { colLueur = Math.min(1.2, colLueur + .5); if (o.son !== false && b.i % 3 === 0 && b.i) Sons.joue('bille_lachee', { v: (b.moi ? .3 : .1) / (1 + billes.length / 30) }); } billes.push(b); }
       for (let i = fantomes.length - 1; i >= 0; i--) if (fantomes[i].t1 <= h) { const b = fantomes[i]; fantomes.splice(i, 1); arrivee(b, true); }
-      dessine(t);
+      const tj = performance.now(); dessine(t); msJ += (performance.now() - tj - msJ) * .08;
       if (billes.length > 4) { recents.push(t - tP); if (recents.length > 50) { recents.sort((a, b) => a - b); const m = recents[25]; recents = []; if (m > 27 && t - tP < 200) allege(); } } tP = t; // téléphone lent : on baisse la finesse avant que ça saccade
       const vivant = billes.length || pops.length || boums.length || etins.length || colLueur > .02 || flash.some(f => f.i > .01) || coups.some(c => c && t - c.t < 330); if (vivant) statique = 3; else statique--;
       if (vivant || statique > 0) raf = requestAnimationFrame(boucle); else if (attente.length || fantomes.length) setTimeout(reveille, Math.max(4, Math.min(120, (attente.length ? attente[0].t0 : fantomes[0].t1) - horloge() - 12)));
@@ -312,7 +312,7 @@ const Plinko = (() => {
       regle(x) { const n = x.rangs || rangs, r = x.risque || risque; if (n === rangs && r === risque) return; if (n !== rangs) { for (const b of billes) if (!b.pose) { b.vu = false; fantomes.push(b); } billes = []; } rangs = n; risque = r; sale = true; statique = 3; reveille(); },
       marche(v) { marche = v; if (v) reveille(); else { cancelAnimationFrame(raf); raf = 0; } }, vide() { billes = []; attente = []; fantomes.length = 0; pops = []; etins = []; boums = []; },
       solde() { const l = [...billes.filter(b => !b.pose), ...fantomes, ...attente]; this.vide(); l.forEach(b => arrivee(b, true)); }, // on quitte l'écran : tout est compté d'un coup
-      enVol: () => billes.length + attente.length + fantomes.length, geo: () => g, etat: () => ({ billes: billes.length, attente: attente.length, lent, k, peintre: boite.dataset.peintre }),
+      enVol: () => billes.length + attente.length + fantomes.length, geo: () => g, etat: () => ({ billes: billes.length, attente: attente.length, lent, k, ms: +msJ.toFixed(2), peintre: boite.dataset.peintre }),
       lueur() { colLueur = 1; reveille(); }, eclat(K, m) { boum(K, m, teinte(chaleur(m))); flash[K].i = 1; flash[K].c = teinte(chaleur(m)); reveille(); },
       detruit() { mort = true; marche = false; cancelAnimationFrame(raf); obs.disconnect(); modeObs.disconnect(); if (art) art.detruit(); cv.remove(); boite.classList.remove('pl-pret'); }
     };
@@ -324,7 +324,7 @@ const Plinko = (() => {
      5. LES COMMANDES — mise par bille, nombre de billes, risque (et rangées en solo), toujours sous le pouce
      Plinko.commandes(el, { id, rangs: true|false, change(v){}, lance(v){} }) → { v, bloque(bool), actualise() }   v = { mise, billes, risque, rangs }
      ===================================================================== */
-  const RISQUES = { low: 'Faible', medium: 'Moyen', high: 'Élevé', ultra: 'Extrême' }, NB = [1, 5, 10, 25, 50, 100], MAX = 100;
+  const RISQUES = { low: 'Faible', medium: 'Moyen', high: 'Élevé', ultra: 'Ultra' }, NB = [1, 5, 10, 25, 50, 100], MAX = 100;
   function commandes(el, o) {
     const T = PlinkoTables, cle = 'plinko-' + o.id, v = { mise: 10, billes: 1, risque: 'medium', rangs: 12 }; try { const g = JSON.parse(localStorage.getItem(cle)); if (g) { if (g.mise >= 1) v.mise = Math.floor(g.mise); if (g.billes >= 1 && g.billes <= MAX) v.billes = Math.floor(g.billes); if (RISQUES[g.risque]) v.risque = g.risque; if (o.rangs && g.rangs >= T.MIN_ROWS && g.rangs <= T.MAX_ROWS) v.rangs = Math.floor(g.rangs); } } catch (e) {}
     const court = n => n >= 1e6 ? (n / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + 'M' : n >= 1e4 ? (n / 1e3).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + 'k' : n.toLocaleString('fr-FR');
@@ -344,7 +344,7 @@ const Plinko = (() => {
       try { localStorage.setItem(cle, JSON.stringify(v)); } catch (e) {} const tot = v.mise * v.billes, r = el.querySelectorAll('.pl-regl b');
       r[0].textContent = v.mise ? court(v.mise) : '–'; r[1].textContent = v.billes; r[2].textContent = RISQUES[v.risque]; if (r[3]) r[3].textContent = v.rangs;
       el.querySelectorAll('.pl-nb button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.n === v.billes))); if (document.activeElement !== champ) champ.value = NB.includes(v.billes) ? '' : v.billes; champ.parentNode.classList.toggle('on', !NB.includes(v.billes));
-      el.querySelectorAll('.pl-risque button').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.r === v.risque)); b.lastElementChild.textContent = 'jusqu\'à ×' + texte(T.multipliers(v.rangs, b.dataset.r)[0]); }); el.querySelectorAll('.pl-rangs button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.g === v.rangs)));
+      el.querySelectorAll('.pl-risque button').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.r === v.risque)); b.lastElementChild.textContent = 'max ×' + texte(T.multipliers(v.rangs, b.dataset.r)[0]); }); el.querySelectorAll('.pl-rangs button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.g === v.rangs)));
       go.firstElementChild.textContent = v.billes > 1 ? `Lâcher ${v.billes} billes` : 'Lâcher la bille'; go.lastElementChild.innerHTML = tot ? `${court(tot)} ${Kit.icone('jeton')}` : 'Choisis ta mise'; solde(); if (!muet && o.change) o.change(v);
     }
     function solde() { const trop = v.mise * v.billes > S.balance; go.classList.toggle('trop', trop); }
