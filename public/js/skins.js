@@ -129,10 +129,11 @@ const Skins = typeof document === 'undefined' ? null : (() => {
   }
   const photo = q => mien('piece') === DEPART.piece ? `/img/cf/${q}.webp` : `${IMG}pieces/${mien('piece')}-${q}.webp`; // ma pièce, côté pile ou côté face
   /* tapis : la photo de la table est repeinte avec le tissu choisi, là où le masque dit « feutre » ; les dorures et le bois ne bougent pas.
-     masque = /img/skins/tapis/<jeu>-<v|h>.webp (gris = lumière reçue, transparence = feutre). Résultat gardé en mémoire. */
+     masque = /img/skins/tapis/<jeu>-<v|h>.webp (gris = lumière reçue, transparence = feutre). Résultat gardé en mémoire.
+     Le baccara garde son tapis : ses cases de couleur disent où miser. */
   const peints = new Map(), charge = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
   function tapis(src, id = mien('feutre')) {
-    const m = /^\/img\/(\w+)\/table-([vh])\.webp$/.exec(src || ''); if (!m || id === DEPART.feutre || !PAR_ID[id]) return Promise.resolve(src);
+    const m = /^\/img\/(bj|bt|po)\/table-([vh])\.webp$/.exec(src || ''); if (!m || id === DEPART.feutre || !PAR_ID[id]) return Promise.resolve(src);
     const cle = id + src; if (peints.has(cle)) return peints.get(cle); if (peints.size > 5) peints.delete(peints.keys().next().value);
     const p = Promise.all([charge(src), charge(`${IMG}tapis/${m[1]}-${m[2]}.webp`), charge(`${IMG}tapis/${id}.webp`)]).then(([t, q, f]) => {
       const L = t.naturalWidth, H = t.naturalHeight, toile = () => Object.assign(document.createElement('canvas'), { width: L, height: H }), a = toile(), x = a.getContext('2d'), k = L / 1500 * (m[2] === 'v' ? 1.35 : .9);

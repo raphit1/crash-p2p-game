@@ -192,7 +192,7 @@ const Boutique = (() => {
     if (cat === 'avion' && !leger()) { if (V) V.v.marche(false); const cv = bloc(scene, 'bq-plein bq-avion', 'canvas'); let st = null, fini = false; Crash.vitrine(cv, s.id).then(v => { if (fini) { if (v) v.stop(); } else if (v) st = v; else { cv.remove(); vivant = photo(s.id); } }).catch(() => { cv.remove(); if (!fini) vivant = photo(s.id); }); vivant = { stop() { fini = true; if (st) st.stop(); cv.remove(); } }; return; }
     if (cat === 'roulette' && !leger()) { if (V) V.v.marche(false); const d = bloc(scene, 'bq-plein bq-roue'), W = RlRoue.cree(d, { habit: s.id, teinte: [.16, .13, .15], expo: 1.18 }); W.marche(true); W.repos({ num: [17, 0, 32, 26][parCat('roulette').indexOf(s)] || 0, v: 5, t0: Date.now() - 9e3, D: 4000, libre: true }); vivant = { stop() { W.detruit(); d.remove(); } }; return; }
     if (cat === 'effet') { if (V) V.v.marche(false); vivant = leger() ? photo(s.id) : ESSAI.effet(scene, s.id); return; }
-    const v = vitrine3D(); if (!v) { vivant = photo(s.id); return; } v.etat.dy = dy; v.marche(true); v.montre(cat, s.id, neuf).catch(e => { console.warn('vitrine', e); if (!vivant) vivant = photo(s.id); });
+    const v = vitrine3D(); if (!v) { vivant = photo(s.id); return; } v.etat.dy = scene.clientHeight < 340 ? .03 : dy; v.etat.champ = scene.clientHeight < 340 ? 32 : 27; v.marche(true); v.montre(cat, s.id, neuf).catch(e => { console.warn('vitrine', e); if (!vivant) vivant = photo(s.id); });
   }
 
   /* ---------- choix ---------- */
