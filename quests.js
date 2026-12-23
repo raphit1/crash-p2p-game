@@ -107,8 +107,8 @@ const incFor = (spec, ev) => {
         if (m === 'b') return !g || g === ev.g ? 1 : 0;
         if (m === 'w') return won && (!g || g === ev.g) ? 1 : 0;
         if (/^m\d+$/.test(m)) return won && ev.mult >= +m.slice(1) ? 1 : 0;
-        if (m === 'wg') return Math.max(0, ev.bet | 0);
-        if (m === 'gn') return Math.max(0, ev.net | 0);
+        if (m === 'wg') return Math.max(0, Math.floor(ev.bet) || 0);
+        if (m === 'gn') return Math.max(0, Math.floor(ev.net) || 0);
         if (m === 'dist') return 0; // géré à part
     } else if (ev.t === 'msg') return m === 'msg' ? 1 : 0;
     else if (ev.t === 'sess') { if (m === 'sess') return 1; if (m === 'su') return ev.pct > 0 ? 1 : 0; if (m === 'ch') return ev.champ ? 1 : 0; }
@@ -154,7 +154,7 @@ function claim(u, id, now = Date.now()) {
         const l = LIFE_BY_ID[id]; if (!l || u.qc.includes(id) || (u.lc[l.spec] || 0) < l.t) return 0;
         u.qc.push(id); u.xp = (u.xp || 0) + l.xp; GEM.quete(u, id, l.xp); return l.xp;
     }
-    const [per, n] = id.split('#'); const P = q[per]; const it = P && P.it[+n]; if (!it) return 0;
+    const [per, n] = id.split('#'); const P = q[per]; const it = P && P.it && P.it[+n]; if (!it) return 0;
     const T = TPL[it.i]; if (!T || it.c || it.p < T.t) return 0;
     it.c = 1; u.xp = (u.xp || 0) + T.xp; GEM.quete(u, id, T.xp); return T.xp;
 }

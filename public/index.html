@@ -511,7 +511,7 @@
             <div class="cz-controls">
                 <div class="cz-panel rr-panneau"><h4>Derniers numéros</h4><div id="rlStats"></div></div>
                 <div class="cz-panel rr-panneau"><h4>Ce que ça paie</h4><div id="rlPaie" class="rl-paie"></div></div>
-                <details class="rr-equite"><summary id="rlEquite">Tirage vérifiable</summary><div>Empreinte publiée avant que la bille tombe : <code id="rlHash">—</code><p id="rlProof"></p></div></details>
+                <details class="rr-equite"><summary id="rlEquite">Tirage vérifiable</summary><div>Empreinte du prochain tirage, publiée avant tes mises : <code id="rlHash">—</code><p id="rlProof"></p></div></details>
                 <div class="card rank-card"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
             </div>
             <div class="cz-cta rr-cta">
@@ -541,7 +541,7 @@
                 <li><b>Séparer :</b> deux cartes de même valeur font deux mains, une mise chacune, quatre mains au plus. Un As séparé ne reçoit qu'une carte ; 21 après séparation est payé 1 pour 1.</li>
                 <li><b>Assurance :</b> si le croupier montre un As, la moitié de ta mise te protège, payée 2 pour 1 s'il a blackjack.</li>
                 <li><b>Égalité :</b> ta mise est rendue.</li></ul></details>
-            <details class="tc-pli"><summary>Équité de la main</summary><div class="tc-preuve"><p>Le paquet est mélangé avant la donne à partir d'une graine secrète. Son empreinte SHA-256 :</p><code id="bjHash">—</code><p>La graine, révélée à la fin de la main :</p><code id="bjSeed">—</code></div></details>
+            <details class="tc-pli"><summary>Équité de la main</summary><div class="tc-preuve"><p>Le paquet est mélangé avant la donne à partir d'une graine secrète. Son empreinte SHA-256 :</p><code id="bjHash">—</code><p>La graine, révélée à la fin de la main :</p><code id="bjSeed">—</code><p>Empreinte de la prochaine main, déjà fixée avant ta mise :</p><code id="bjSuite">—</code></div></details>
             <div class="card rank-card czc-rank"><h4>🏆 Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
         </div>
     </div>

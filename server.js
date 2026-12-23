@@ -71,7 +71,11 @@ function tilt(player, bet, winnings) {
 /* ---------------- Plinko : chaque bille est réglée toute seule, quand elle touche sa case ---------------- */
 const PK_STEP = 205, PK_MAX_BALLS = 100, PK_MAX_INFLIGHT = 600; // ms par rangée, billes max par lancer / en l'air
 const pkEcart = n => n <= 1 ? 0 : Math.round(Math.min(190, 6500 / n)), pkDuree = rows => (rows + 1) * PK_STEP + 230; // délai entre deux billes d'un lancer ; durée d'une chute
-const pkGraine = player => player.pkG || (player.pkG = (s => ({ seed: s, hash: crypto.createHash('sha256').update(s).digest('hex') }))(crypto.randomBytes(16).toString('hex'))); // engagée AVANT le lancer
+const graineNeuve = () => { const seed = crypto.randomBytes(16).toString('hex'); return { seed, hash: crypto.createHash('sha256').update(seed).digest('hex') }; };
+const pkGraine = player => player.pkG || (player.pkG = graineNeuve()); // engagée AVANT le lancer
+// Roulette et Blackjack seuls : la graine du prochain tour est tirée d'avance, son empreinte part chez le joueur AVANT qu'il mise ; prendGraine() la consomme et engage la suivante
+const graineDe = (player, jeu) => { const g = player.graines = player.graines || {}; return g[jeu] || (g[jeu] = graineNeuve()); };
+const prendGraine = (player, jeu) => { const g = graineDe(player, jeu); player.graines[jeu] = graineNeuve(); return g; };
 function pkLand(room, player, ball) {
     if (ball.done) return; ball.done = true; if (ball.timer) { clearTimeout(ball.timer); ball.timer = null; }
     const q = player.pkQ || [], i = q.indexOf(ball), bt = ball.batch; if (i >= 0) q.splice(i, 1);
@@ -210,7 +214,7 @@ function publicRoom(room, full = false) {
             isAdmin: p.isAdmin,
             inGame: p.inGame,
             connected: p.connected,
-            slots: p.slots,
+            slots: p.slots.map(({ bet, next, auto, nextAuto, cashed, win }) => ({ bet, next, auto, nextAuto, cashed, win })), // sans les numéros de ligne, inutiles à l'écran
             iceState: p.iceState ? {
                 cols: p.iceState.cols, bet: p.iceState.bet, active: p.iceState.active,
                 currentStep: p.iceState.currentStep, path: p.iceState.path, lost: !!p.iceState.lost,
@@ -271,8 +275,8 @@ function broadcast(room) {
 /*  Chaque entry : { id, game, icon, name, bet, mult, win, net, status } */
 /*   - status 'pending' : mise en cours (encore jouable)               */
 /*   - status 'won'/'lost' : tour réglé                                */
-/*  On émet le flux complet (30 dernières lignes) à chaque changement : */
-/*  c'est peu de données et ça reste toujours cohérent côté client.     */
+/*  On émet le flux complet (40 dernières lignes), changements regroupés : */
+/*  ça reste toujours cohérent côté client.                              */
 /* ------------------------------------------------------------------ */
 function noteMult(room, it) { // meilleur multiplicateur gagné (badges)
     if (it.status !== 'won' || !(it.mult > 0)) return;
@@ -282,12 +286,12 @@ function noteMult(room, it) { // meilleur multiplicateur gagné (badges)
 /* Quêtes + XP : tout tour réglé passe par le flux « Paris en direct » → un seul point d'entrée pour toutes les quêtes */
 const qTimers = new Map();
 function qState(u) { const xp = XPL.levelInfo(u.xp || 0); return Object.assign(Q.view(u), { xp }); }
-function qPush(account, socketId) { // renvoie l'état des quêtes au joueur (au plus toutes les 3 s)
+function qPush(account, socketId) { // renvoie l'état des quêtes au joueur (14 Ko : au plus toutes les 8 s ; le panneau le demande lui-même à l'ouverture)
     if (qTimers.has(account)) return;
     qTimers.set(account, setTimeout(() => {
         qTimers.delete(account);
         const u = A.userRec(account); if (u) io.to(socketId).emit('q-state', qState(u));
-    }, 3000));
+    }, 8000));
 }
 function qEvent(pl, ev) {
     const u = pl && pl.account && A.userRec(pl.account); if (!u) return;
@@ -306,18 +310,23 @@ function feedAdd(room, entry) {
     if (!room.feed) room.feed = [];
     room.feed.unshift(entry);
     if (room.feed.length > 80) room.feed.length = 80;
+    if (entry.status === 'pending') (room.ouvertes = room.ouvertes || new Map()).set(entry.id, entry); // mise en cours : gardée jusqu'au résultat, même si la ligne est sortie du flux
     const pl = room.players.find(p => p.name === entry.name); // journal personnel (même objet : il suit les mises à jour de la ligne)
     if (pl) { (pl.betLog = pl.betLog || []).unshift(entry); if (pl.betLog.length > 150) pl.betLog.length = 150; (pl.gamesSeen = pl.gamesSeen || new Set()).add(entry.game); noteMult(room, entry); questRound(room, entry); }
-    io.to(room.code).emit('bet-feed', room.feed.slice(0, 60));
+    feedEnvoie(room);
 }
 function feedUpdate(room, id, patch) { // met à jour une ligne existante (ex. poulet qui avance, crash en vol)
-    if (!room.feed) return;
-    const it = room.feed.find(x => x.id === id);
+    const it = room.ouvertes && room.ouvertes.get(id);
     if (!it) return;
     Object.assign(it, patch);
+    if (it.status !== 'pending') room.ouvertes.delete(id);
     noteMult(room, it); questRound(room, it);
-    io.to(room.code).emit('bet-feed', room.feed.slice(0, 60));
+    feedEnvoie(room);
 }
+// Le flux part au plus 4 fois par seconde (une pluie de billes changeait 30 lignes par seconde, renvoyées en entier à chaque fois à tout le monde)
+function feedEnvoie(room) { if (!room._ft) room._ft = setTimeout(() => feedPart(room), 250); }
+function feedPart(room) { if (!room._ft) return; clearTimeout(room._ft); room._ft = null; io.to(room.code).emit('bet-feed', feedVue(room)); } // envoi en attente : tout de suite
+const feedVue = room => (room.feed || []).slice(0, 40); // l'écran en montre 40
 const feedId = () => crypto.randomBytes(6).toString('hex');
 const crashRoom = room => room.code + ':crash';
 
@@ -338,7 +347,7 @@ function destroyRoom(code) {
     const room = rooms[code];
     if (!room) return;
     clearRoomTimers(room);
-    clearTimeout(room._bt);
+    clearTimeout(room._bt); clearTimeout(room._ft);
     JEUX.detruire(room);
     delete rooms[code];
 }
@@ -405,43 +414,19 @@ function settlePending(room, player) {
             if (player.ph && player.ph.active) phFinish(room, player, 'collect');
             if (player.sl && player.sl.active) slFinish(room, player, 'collect'); // un gain de machine à sous en attente est encaissé // règle les parties en cours d'un joueur qui part pour de bon
             pkSettle(room, player);
-            // les lignes "en cours" du panneau latéral se règlent proprement à la déconnexion (pas de ligne bloquée en pending)
-            if (player.cr && player.cr.active) {
-                if (player.cr.feedId) feedUpdate(room, player.cr.feedId, { status: 'lost', win: 0, net: -player.cr.bet });
-                player.cr.active = false;
-            }
-            if (player.hl && player.hl.active) {
-                if (player.hl.feedId) feedUpdate(room, player.hl.feedId, { status: 'lost', win: 0, net: -player.hl.bet });
-                player.hl.active = false;
-            }
-            if (player.mn && player.mn.active) {
-                if (player.mn.feedId) feedUpdate(room, player.mn.feedId, { status: 'lost', win: 0, net: -player.mn.bet });
-                player.mn.active = false;
-            }
-            if (player.ar && player.ar.active) {
-                if (player.ar.feedId) feedUpdate(room, player.ar.feedId, { status: 'lost', win: 0, net: -player.ar.bet });
-                player.ar.active = false;
-            }
-            if (player.jm && player.jm.active) {
-                if (player.jm.feedId) feedUpdate(room, player.jm.feedId, { status: 'lost', win: 0, net: -player.jm.bet });
-                player.jm.active = false;
-            }
-            if (player.iceState && player.iceState.active) {
-                if (player.iceState.feedId) feedUpdate(room, player.iceState.feedId, { status: 'lost', win: 0, net: -player.iceState.bet });
-                player.iceState.active = false;
-            }
-            if (player.rl && player.rl.active) {
-                if (player.rl.feedId) feedUpdate(room, player.rl.feedId, { status: 'lost', win: 0, net: -player.rl.total });
-                player.rl.active = false;
-            }
-            if (bjPending(player.bj)) {
-                if (player.bj.feedId) feedUpdate(room, player.bj.feedId, { status: 'lost', win: 0, net: -player.bj.round.bet });
-                player.bj.round.phase = 'done';
-            }
+            // parties commencées et abandonnées : mise perdue, comptée dans ses statistiques comme dans le flux des paris
+            const perdu = (jeu, mise) => {
+                player.stats.gamesPlayed++; player.stats.totalProfit -= mise;
+                if (jeu.feedId) feedUpdate(room, jeu.feedId, { status: 'lost', win: 0, net: -mise });
+            };
+            for (const jeu of [player.cr, player.hl, player.mn, player.ar, player.jm, player.iceState]) if (jeu && jeu.active) { jeu.active = false; perdu(jeu, jeu.bet); }
+            if (player.rl && player.rl.active) { const rl = player.rl, mise = rl.total; rl.active = false; rl.bets = []; rl.total = 0; perdu(rl, mise); }
+            if (bjPending(player.bj)) { const mise = player.bj.round.bet; player.bj.round.phase = 'done'; perdu(player.bj, mise); }
+            // Crash : une mise déjà en vol est réglée par la manche elle-même ; une mise prévue pour la suivante est rendue
             player.slots.forEach(sl => {
-                if (sl.bet > 0 && !sl.cashed && sl.feedId) feedUpdate(room, sl.feedId, { status: 'lost', win: 0, net: -sl.bet });
-                sl.feedId = null;
-                if (sl.next > 0 && sl.nextFeedId) feedUpdate(room, sl.nextFeedId, { status: 'void', net: 0, queued: false });
+                if (!(sl.next > 0)) return;
+                player.balance += sl.next; sl.next = 0; sl.nextAuto = 0;
+                if (sl.nextFeedId) feedUpdate(room, sl.nextFeedId, { status: 'void', net: 0, queued: false });
                 sl.nextFeedId = null;
             });
 }
@@ -450,9 +435,9 @@ function finalizeLeave(code, player) {
     const room = rooms[code];
     if (!room || player.connected) return;
     const idx = room.players.indexOf(player);
-    if (idx === -1) return;
+    if (idx === -1 || room.status === 'ended') return; // partie finie : tout est réglé, la room garde ses résultats (et la roue de l'Espace privé) jusqu'à sa date de fin
     settlePending(room, player);
-    if (room.status === 'waiting' || room.status === 'choosing_game') room.players.splice(idx, 1);
+    if (!sessionLive(room)) room.players.splice(idx, 1); // chrono lancé : il reste dans les comptes jusqu'à la fin et peut revenir (avant, il disparaissait si personne n'avait ouvert le Crash)
     if (!room.players.some(p => p.connected)) return destroyRoom(code);
     if (player.isAdmin) {
         player.isAdmin = false;
@@ -502,7 +487,7 @@ function resumeRoom(socket, name) {
         return true;
     }
     socket.emit('resumed', { room: publicRoom(room), started: room.status !== 'waiting' });
-    socket.emit('bet-feed', (room.feed || []).slice(0, 60));
+    socket.emit('bet-feed', feedVue(room));
     socket.emit('chat-log', room.chat || []);
     broadcast(room);
     return true;
@@ -558,6 +543,7 @@ io.on('connection', (socket) => {
     console.log(`Connexion : ${socket.id}`);
     const ip = socket.handshake.address || '';
 
+    socket.use((paquet, suite) => { if (paquet[1] === null) paquet[1] = {}; suite(); }); // un message vide (null) ne provoque plus d'erreur dans les journaux
     JEUX.socket(socket); // événements des jeux du dossier jeux/
 
     // ---- Comptes ----
@@ -578,10 +564,11 @@ io.on('connection', (socket) => {
         try { const r = await A.login(username, password, ip); r.error ? socket.emit('auth-error', r.error) : authOk(r.name, r.token); }
         catch (e) { console.error(e); socket.emit('auth-error', 'Erreur serveur.'); }
     });
-    socket.on('auth-token', async ({ token } = {}) => {
+    socket.on('auth-token', async function essai({ token } = {}) {
         try {
             const r = await A.resume(token);
             if (!r) return socket.emit('auth-invalid');
+            if (r.panne) { if (socket.connected) setTimeout(() => essai({ token }), 3000); return; } // stockage momentanément injoignable : la session reste valable, on réessaie
             authOk(r.name, token);
         } catch (e) { console.error(e); }
     });
@@ -714,7 +701,7 @@ io.on('connection', (socket) => {
 
         socket.emit('joined-success', publicRoom(room));
         // le nouveau joueur reçoit tout de suite le flux des paris en cours/récents du panneau latéral
-        socket.emit('bet-feed', (room.feed || []).slice(0, 60));
+        socket.emit('bet-feed', feedVue(room));
         socket.emit('chat-log', room.chat || []);
         // si l'hôte a déjà ouvert le jeu, on envoie directement le nouveau joueur dessus
         if (room.status !== 'waiting') {
@@ -1319,27 +1306,27 @@ io.on('connection', (socket) => {
     socket.on('jm-start', ({ roomCode, amount } = {}) => {
         const { room, player } = findPlayer(socket, roomCode);
         if (!room || !player || !player.inGame || room.status === 'ended') return;
-        if (player.jm && player.jm.active) return;
+        if (player.jm && player.jm.active) return socket.emit('jm-started', { bet: player.jm.bet, hash: player.jm.hash, resume: true }); // page rechargée pendant une partie : on la reprend (rien n'est débité)
 
         amount = Math.floor(Number(amount)); // entier > 0
         { const a2 = stakeOf(socket, player, amount); if (a2 === null) return; }
 
         player.balance -= amount;
-        player.jm = { active: true, bet: amount };
+        player.jm = Object.assign({ active: true, bet: amount }, graineNeuve());
         player.jm.feedId = feedId();
         feedAdd(room, stamp({ id: player.jm.feedId, game: 'jm', icon: GAME_ICONS.jm, name: player.name, bet: amount, mult: null, win: 0, net: -amount, status: 'pending' }));
-        socket.emit('jm-started', { bet: amount });
+        socket.emit('jm-started', { bet: amount, hash: player.jm.hash });
         broadcast(room);
     });
 
-    // Le gobelet vide est tiré par le serveur AU MOMENT DU CLIC : l'animation de mélange est purement visuelle
+    // Le gobelet vide (0, 1 ou 2) = partie entière de HMAC(graine, "gobelet") × 3 : fixé avant le choix, empreinte dans jm-started, graine dans jm-result. L'animation de mélange est purement visuelle
     socket.on('jm-pick', ({ roomCode, cup } = {}) => {
         const { room, player } = findPlayer(socket, roomCode);
         if (!room || !player || !player.jm || !player.jm.active || room.status === 'ended') return;
         cup = parseInt(cup);
         if (!(cup >= 0 && cup <= 2)) return;
 
-        const empty = crypto.randomInt(3), win = cup !== empty, bet = player.jm.bet;
+        const empty = Math.floor(slU(player.jm.seed, 'gobelet') * 3), win = cup !== empty, bet = player.jm.bet;
         let winnings = 0;
         if (win) { // arrondi aléatoire pondéré : l'espérance de gain reste exactement 98,5 %
             const raw = bet * JM_MULT, fl = Math.floor(raw);
@@ -1354,7 +1341,7 @@ io.on('connection', (socket) => {
 
         const sm = win ? shown(player, bet, winnings, JM_MULT) : JM_MULT;
         if (player.jm.feedId) feedUpdate(room, player.jm.feedId, { status: win ? 'won' : 'lost', mult: sm, win: winnings, net: winnings - bet });
-        socket.emit('jm-result', { cup, empty, win, multiplier: sm, winnings,
+        socket.emit('jm-result', { cup, empty, win, multiplier: sm, winnings, seed: player.jm.seed, hash: player.jm.hash,
             message: win ? `🎉 Gagné ! +${winnings} 🪙 (x${sm})` : '😬 Gobelet vide, perdu !' });
         broadcast(room);
     });
@@ -1421,6 +1408,7 @@ io.on('connection', (socket) => {
 
     /* ---------------- Roulette européenne (probabilités classiques, plein x36, edge naturel du 0) ---------------- */
     // player.rl = { active, bets:[{kind,sel,amount}], total } ; les mises sont débitées jeton par jeton puis remboursées au tour
+    for (const jeu of ['rl', 'bj']) socket.on(jeu + '-ouvre', ({ roomCode } = {}) => { const { player } = findPlayer(socket, roomCode); if (player) socket.emit(jeu + '-hash', { hash: graineDe(player, jeu).hash }); }); // ouverture de l'écran : empreinte du prochain tour
     socket.on('rl-clear', ({ roomCode } = {}) => {
         const { room, player } = findPlayer(socket, roomCode);
         if (!room || !player || !player.rl || player.rl.active) return;
@@ -1484,8 +1472,7 @@ io.on('connection', (socket) => {
             rl.feedId = feedId();
             feedAdd(room, stamp({ id: rl.feedId, game: 'rl', icon: GAME_ICONS.rl, name: player.name, bet: stake, mult: null, win: 0, net: -stake, status: 'pending' }));
         }
-        const seed = crypto.randomBytes(16).toString('hex');
-        const publicHash = crypto.createHash('sha256').update(seed).digest('hex');
+        const { seed, hash: publicHash } = prendGraine(player, 'rl'); // empreinte déjà envoyée avant les mises (rl-hash, ou nextHash du tour d'avant)
         const u = parseInt(crypto.createHmac('sha256', seed).update('roulette').digest('hex').slice(0, 13), 16) / 4503599627370496;
         const num = Math.floor(u * 37); // 0..36 équiprobables : roue européenne réelle (un seul zéro)
         const duration = RL_SPIN_MIN + crypto.randomInt(RL_SPIN_MAX - RL_SPIN_MIN + 1); // 3 à 6 secondes, au hasard
@@ -1509,7 +1496,7 @@ io.on('connection', (socket) => {
             feedUpdate(room, rl.feedId, { status: winnings > 0 ? 'won' : 'lost', mult: stake > 0 ? Math.round(winnings / stake * 100) / 100 : 0, win: winnings, net: winnings - stake });
             const cname = rlColor(num) === 'green' ? 'vert' : rlColor(num) === 'red' ? 'rouge' : 'noir';
             const net = winnings - stake;
-            socket.emit('rl-result', { number: num, color: rlColor(num), stake, winnings, seed, publicHash, betsSnapshot,
+            socket.emit('rl-result', { number: num, color: rlColor(num), stake, winnings, seed, publicHash, nextHash: graineDe(player, 'rl').hash, betsSnapshot,
                 message: winnings > 0 ? `🎉 Le ${num} ${cname} ! Tu récupères ${winnings} 🪙 (${net >= 0 ? '+' : ''}${net} net)` : `😬 Le ${num} ${cname}… perdu !` });
             broadcast(room);
         }, duration + RL_REVEAL_MS);
@@ -1536,8 +1523,8 @@ io.on('connection', (socket) => {
         { const a2 = stakeOf(socket, player, amount); if (a2 === null) return; }
 
         player.balance -= amount;
-        // mélange provably fair : Fisher-Yates piloté par HMAC(seed, "shuffle:i") — la graine est révélée à la fin de la main
-        const seed = crypto.randomBytes(16).toString('hex');
+        // mélange provably fair : Fisher-Yates piloté par HMAC(seed, "shuffle:i") — empreinte envoyée avant la mise, graine révélée à la fin de la main
+        const { seed } = prendGraine(player, 'bj');
         const deck = BJ_DECK.slice();
         for (let i = deck.length - 1; i > 0; i--) {
             const j = parseInt(crypto.createHmac('sha256', seed).update('shuffle:' + i).digest('hex').slice(0, 8), 16) % (i + 1);
@@ -1629,7 +1616,7 @@ io.on('connection', (socket) => {
         const head = net > 0 ? `🎉 +${net} 🪙` : net === 0 ? '🤝 Mise rendue' : `😬 ${net} 🪙`;
         const message = `${head} — ${parts.join(' · ')}` + (res.dealerBJ ? ' (blackjack du croupier)' : ds > 21 ? ' (le croupier saute)' : ` (croupier : ${ds})`);
 
-        socket.emit('bj-result', { net, winnings, committed, message, hash: sha256(bj.seed), seed: bj.seed,
+        socket.emit('bj-result', { net, winnings, committed, message, hash: sha256(bj.seed), seed: bj.seed, nextHash: graineDe(player, 'bj').hash,
             insurance: { stake: res.insuranceStake, win: res.insuranceWin },
             state: bjPublic(bj, player.balance), outcomes: res.hands.map(h => h.outcome) });
         broadcast(room);
@@ -1646,12 +1633,14 @@ io.on('connection', (socket) => {
         { const a2 = stakeOf(socket, player, amount); if (a2 === null) return; }
 
         player.balance -= amount;
-        const traps = [], multipliers = [];
+        // piège de la colonne i = partie entière de HMAC(graine, "piege:i") × nombre de blocs ; empreinte dans icefield-started, graine dans le dernier icefield-result
+        const traps = [], multipliers = [], g = graineNeuve();
         for (let i = 0; i < ICE_STEPS; i++) {
-            traps.push(crypto.randomInt(cols));
+            traps.push(Math.floor(slU(g.seed, 'piege:' + i) * cols));
             multipliers.push(calculateIcefieldMultiplier(cols, i + 1));
         }
-        player.iceState = { cols, bet: amount, active: true, currentStep: 0, traps, multipliers, path: [], revealedTraps: [] };
+        player.iceState = { cols, bet: amount, active: true, currentStep: 0, traps, multipliers, path: [], revealedTraps: [], seed: g.seed };
+        socket.emit('icefield-started', { hash: g.hash });
         // ligne "en cours" dans le panneau latéral : elle se met à jour à chaque case glacée franchie
         if (!hasPending(room, player.name, 'ice')) {
             player.iceState.feedId = feedId();
@@ -1676,7 +1665,7 @@ io.on('connection', (socket) => {
             player.stats.gamesPlayed++;
             player.stats.totalProfit -= st.bet;
             if (st.feedId) feedUpdate(room, st.feedId, { status: 'lost', mult: null, win: 0, net: -st.bet }); st.feedId = null;
-            socket.emit('icefield-result', { success: false, message: "🧊 La glace s'est brisée !" });
+            socket.emit('icefield-result', { success: false, seed: st.seed, message: "🧊 La glace s'est brisée !" });
         } else {
             st.path.push(tileIndex);
             st.currentStep++;
@@ -1686,7 +1675,7 @@ io.on('connection', (socket) => {
                 st.active = false; st.revealedTraps = st.traps.slice();
                 player.stats.gamesPlayed++; player.stats.wins++; player.stats.totalProfit += winnings - st.bet;
                 if (st.feedId) feedUpdate(room, st.feedId, { status: 'won', mult: shown(player, st.bet, winnings, mult), win: winnings, net: winnings - st.bet }); st.feedId = null;
-                socket.emit('icefield-result', { success: true, completed: true, multiplier: shown(player, st.bet, winnings, mult), winnings, message: `🎉 Traversée réussie ! +${winnings} 🪙` });
+                socket.emit('icefield-result', { success: true, completed: true, seed: st.seed, multiplier: shown(player, st.bet, winnings, mult), winnings, message: `🎉 Traversée réussie ! +${winnings} 🪙` });
             } else {
                 if (st.feedId) feedUpdate(room, st.feedId, { mult: dm(player, st.multipliers[st.currentStep - 1]) }); // le Yéti avance : multiplicateur en direct
                 socket.emit('icefield-result', { success: true, completed: false, step: st.currentStep });
@@ -1706,7 +1695,7 @@ io.on('connection', (socket) => {
         player.stats.gamesPlayed++; player.stats.wins++; player.stats.totalProfit += winnings - st.bet;
         const sm = shown(player, st.bet, winnings, mult);
         if (st.feedId) feedUpdate(room, st.feedId, { status: 'won', mult: sm, win: winnings, net: winnings - st.bet }); st.feedId = null;
-        socket.emit('icefield-result', { success: true, cashout: true, multiplier: sm, winnings, message: `💰 Encaissé : +${winnings} 🪙 (x${sm})` });
+        socket.emit('icefield-result', { success: true, cashout: true, seed: st.seed, multiplier: sm, winnings, message: `💰 Encaissé : +${winnings} 🪙 (x${sm})` });
         broadcast(room);
     });
 
@@ -1858,6 +1847,10 @@ function endSession(room) {
         if (bjPending(p.bj)) { p.balance += p.bj.round.bet; p.bj.round.phase = 'done'; }
     });
 
+    // les mises rendues ci-dessus : leur ligne passe en « annulé » (sinon elle resterait « en cours » dans les résultats)
+    if (room.ouvertes) [...room.ouvertes.keys()].forEach(id => feedUpdate(room, id, { status: 'void', net: 0, win: 0, queued: false }));
+    feedPart(room); // avant les résultats : l'écran de fin cache ce panneau
+
     // Redistribution du pot : performance de chacun (solde final vs mise de départ), voir G.settlePot
     const settled = G.settlePot(room.players.map(p => ({ stake: p.stake, initial: p.initialBalance, final: p.balance })));
     const leaderboard = room.players.map((p, i) => ({
@@ -1910,7 +1903,7 @@ function endSession(room) {
         }).catch(e => console.error('profil :', e.message));
     });
 
-    setTimeout(() => destroyRoom(room.code), room.result.spicy ? 3 * 3600 * 1000 : ROOM_TTL_AFTER_END); // room épicée : le temps de faire le défi et de répondre
+    room.timers.fin = setTimeout(() => destroyRoom(room.code), room.result.spicy ? 3 * 3600 * 1000 : ROOM_TTL_AFTER_END); // room épicée : le temps de faire le défi et de répondre
 }
 
 function startCrashLoop(room) {
@@ -1930,7 +1923,7 @@ function startCrashLoop(room) {
             sl.bet = sl.next; sl.auto = sl.next > 0 ? sl.nextAuto : 0;
             sl.next = 0; sl.nextAuto = 0; sl.cashed = false; sl.win = 0;
             sl.feedId = sl.nextFeedId || null; sl.nextFeedId = null; // la ligne « manche suivante » devient la ligne « en vol »
-            if (sl.feedId) { const it = room.feed && room.feed.find(x => x.id === sl.feedId); if (it) it.queued = false; }
+            if (sl.feedId) { const it = room.ouvertes && room.ouvertes.get(sl.feedId); if (it) it.queued = false; }
         }));
 
         let countdown = 5;
