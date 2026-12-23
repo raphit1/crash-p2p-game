@@ -13,6 +13,7 @@
      Skins.mien('bille')            ce que je porte
      Kit.dos(style, { de: joueur }) dos de carte de ce joueur (sans « de » : le mien) ; 'maison' ou rien d'équipé = le style du jeu
      Skins.tapis('/img/bj/table-v.webp')  → Promise : la même table avec mon tapis
+     Skins.photo('pile'|'face')     → image de ma pièce
      Skins.jetons(joueur)           → attribut style « --sj:url(…) » : tous les jetons à l'intérieur prennent sa série
      Bus.sur('skins', f)            prévient quand mes choix changent
    ===================================================================== */
@@ -123,8 +124,10 @@ const Skins = typeof document === 'undefined' ? null : (() => {
   function applique() {
     const r = document.documentElement, v = mien('jetons'); for (const [k, s] of [['--sj', ''], ['--sjp', '-po']]) v === DEPART.jetons ? r.style.removeProperty(k) : r.style.setProperty(k, `url(${IMG}jetons/${v}${s}.webp)`);
     const f = mien('feutre'); if (f === DEPART.feutre) { delete r.dataset.feutre; r.style.removeProperty('--tissu'); } else { r.dataset.feutre = f; r.style.setProperty('--tissu', `url(${IMG}tapis/${f}.webp)`); }
+    ['pile', 'face'].forEach((q, i) => document.querySelectorAll(`#cfPlat img:nth-child(${i + 1}), #cf${q[0].toUpperCase() + q.slice(1)} img`).forEach(e => { if (e.getAttribute('src') !== photo(q)) e.src = photo(q); }));
     if (typeof Bus !== 'undefined') Bus.dit('skins', S.skins);
   }
+  const photo = q => mien('piece') === DEPART.piece ? `/img/cf/${q}.webp` : `${IMG}pieces/${mien('piece')}-${q}.webp`; // ma pièce, côté pile ou côté face
   /* tapis : la photo de la table est repeinte avec le tissu choisi, là où le masque dit « feutre » ; les dorures et le bois ne bougent pas.
      masque = /img/skins/tapis/<jeu>-<v|h>.webp (gris = lumière reçue, transparence = feutre). Résultat gardé en mémoire. */
   const peints = new Map(), charge = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
@@ -141,5 +144,5 @@ const Skins = typeof document === 'undefined' ? null : (() => {
   function porte(e) { const n = Object.assign({}, DEPART); for (const c in e) if (bon(c, e[c])) n[c] = e[c]; if (Object.keys(n).every(c => n[c] === S.skins[c])) return; S.skins = n; applique(); }
   socket.on('auth-ok', () => socket.emit('bout-get'));
   socket.on('bout-etat', d => { etat = d; porte(d.e); if (typeof Bus !== 'undefined') Bus.dit('bout', d); });
-  return { mien, de, dos, jetons, tapis, porte, applique, IMG, DEPART, PAR_ID, get etat() { return etat; } };
+  return { mien, de, dos, jetons, tapis, photo, porte, applique, IMG, DEPART, PAR_ID, get etat() { return etat; } };
 })();

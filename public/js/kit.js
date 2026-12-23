@@ -148,16 +148,17 @@ const Kit = (() => {
   const RG = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'], CL = ['♠', '♥', '♦', '♣'];
   const NR = ['As', 'Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept', 'Huit', 'Neuf', 'Dix', 'Valet', 'Dame', 'Roi'], NC = ['pique', 'cœur', 'carreau', 'trèfle'];
   const nomCarte = (r, c) => `${NR[r]} de ${NC[c]}`;
-  let cartesP = null;
+  let cartesP = null, cartesDe = null, feuilleC = null;
   // Les 52 faces vectorielles arrivent en un seul fichier ; chacune devient un fond CSS (.k-c<couleur>-<rang>), net à toutes les tailles.
   function chargeCartes() {
-    if (cartesP) return cartesP;
-    return cartesP = fetch(`${IMG}cartes.json`).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => {
+    const jeu = typeof Skins !== 'undefined' && Skins ? Skins.mien('faces') : 'classique', DOS_ = jeu === 'classique' ? null : `/img/skins/faces/${jeu}`; if (cartesP && cartesDe === jeu) return cartesP; cartesDe = jeu; // jeu de cartes de la boutique
+    return cartesP = fetch(DOS_ ? DOS_ + '.json' : `${IMG}cartes.json`).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => {
       let css = '';
-      for (const k in d) { const u = URL.createObjectURL(new Blob([d[k]], { type: 'image/svg+xml' })), [c, r] = k.split('-'); css += `.k-c${k}{background-image:url(${u})${r > 9 ? `,url(${IMG}figure-${c}-${r}.webp)` : ''}}`; }
-      const st = document.createElement('style'); st.textContent = css; document.head.append(st); document.documentElement.classList.add('k-cartes');
+      for (const k in d) { const u = URL.createObjectURL(new Blob([d[k]], { type: 'image/svg+xml' })), [c, r] = k.split('-'); css += `.k-c${k}{background-image:url(${u})${r > 9 && jeu !== 'grand' ? `,url(${DOS_ ? DOS_ + '-' : IMG + 'figure-'}${c}-${r}.webp)` : ''}}`; }
+      if (cartesDe !== jeu) return; const st = document.createElement('style'), H = document.documentElement; st.textContent = css; document.head.append(st); if (feuilleC) feuilleC.remove(); feuilleC = st; H.dataset.faces = jeu; H.classList.add('k-cartes');
     }).catch(() => { cartesP = null; });
   }
+  if (typeof Bus !== 'undefined') Bus.sur('skins', () => { if (cartesP) chargeCartes(); }); else addEventListener('DOMContentLoaded', () => Bus.sur('skins', () => { if (cartesP) chargeCartes(); }));
   const tcarte = o => o && o.taille ? ` style="--k-t:${o.taille}px"` : '';
   const face = (r, c) => `k-c${c}-${r}${c === 1 || c === 2 ? ' k-rouge' : ''}`;
   function carte(r, c, o = {}) { chargeCartes(); return `<div class="k-carte ${face(r, c)} ${o.classe || ''}"${tcarte(o)} data-ix="${RG[r]}${CL[c]}" role="img" aria-label="${nomCarte(r, c)}"></div>`; }
@@ -237,7 +238,7 @@ const Kit = (() => {
     })(t0);
   }
   const image = (nom, taille, alt = '') => `<img class="k-img" src="${IMG}${nom}.webp" alt="${alt}"${taille ? ` style="width:${taille}px"` : ''} loading="lazy" draggable="false">`;
-  const precharge = (...q) => Promise.all((q.length ? q : ['cartes', 'pieces']).map(x => x === 'pieces' ? chargePieces() : chargeCartes().then(() => { for (let c = 0; c < 4; c++) for (let r = 10; r < 13; r++) new Image().src = `${IMG}figure-${c}-${r}.webp`; new Image().src = IMG + 'dos-bordeaux.svg'; })));
+  const precharge = (...q) => Promise.all((q.length ? q : ['cartes', 'pieces']).map(x => x === 'pieces' ? chargePieces() : chargeCartes().then(() => { if (cartesDe !== 'grand') for (let c = 0; c < 4; c++) for (let r = 10; r < 13; r++) new Image().src = cartesDe === 'classique' ? `${IMG}figure-${c}-${r}.webp` : `/img/skins/faces/${cartesDe}-${c}-${r}.webp`; new Image().src = IMG + 'dos-bordeaux.svg'; })));
 
   return { icone, icones: ['jeton', ...Object.keys(I)], montant, jeton, pile, carte, dos, carte3d, revele, cache, nomCarte, mise, pieces, compte, calme, image, precharge };
 })();

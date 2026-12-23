@@ -87,7 +87,7 @@
   function dit(a, b, cl = '') { const d = q('.du-dit'); d.className = 'du-dit ' + cl; d.firstElementChild.innerHTML = a; d.lastElementChild.innerHTML = b || ''; void d.offsetWidth; if (a || b) d.classList.add('vu'); }
   function etiq(on) { const [g, d] = qa('.du-etiq'); if (on && D.choix && D.jeu === 'pfc') { g.textContent = NOMS[D.choix[0]]; d.textContent = NOMS[D.choix[1]]; } g.classList.toggle('vu', !!on); d.classList.toggle('vu', !!on); }
   function plat() { // mode léger : les photos remplacent la scène
-    const b = q('.du-plat'); if (D.jeu === 'pf') return setH(b, `<i class="du-pp" style="transform:rotateX(${(D.choix && (D.phase !== 'revele' || passe() > .1) ? D.choix[0] : avantFace() || 0) * 180 + (D.phase === 'revele' ? 720 : 0)}deg)"><img src="/img/cf/pile.webp" alt=""><img src="/img/cf/face.webp" alt=""></i>`);
+    const b = q('.du-plat'); if (D.jeu === 'pf') return setH(b, `<i class="du-pp" style="transform:rotateX(${(D.choix && (D.phase !== 'revele' || passe() > .1) ? D.choix[0] : avantFace() || 0) * 180 + (D.phase === 'revele' ? 720 : 0)}deg)"><img src="${Skins.photo('pile')}" alt=""><img src="${Skins.photo('face')}" alt=""></i>`);
     const c = D.choix, vu = c && passe() >= 1.4; setH(b, [0, 1].map(i => `<img class="${vu ? D.gagnant === i ? 'gagne' : D.gagnant < 0 ? '' : 'perd' : 'cache'}" src="/img/du/${vu ? IMG[c[i]] : 'pierre'}.webp" alt="">`).join('')); b.classList.add('deux');
   }
   function peint(neuf) {

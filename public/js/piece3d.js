@@ -65,10 +65,10 @@ const Rendu3D = (() => {
       if(vU.w<1.5){ vec3 B=cross(N,T); vec2 uv=vU.xy; vec3 vt=vec3(dot(V,T),dot(V,B),dot(V,N)); vec4 q=vU.w<.5?texture(uA,uv):texture(uB,uv); uv+=vt.xy/max(vt.z,.35)*(q.a-.35)*.024; q=vU.w<.5?texture(uA,uv):texture(uB,uv);
         vec2 n=q.xy*2.-1.; ao=q.z; h=q.a; N=normalize(T*n.x*.80+B*n.y*.80+N*sqrt(max(.05,1.-dot(n,n)))); r=mix(.29,.16,smoothstep(.05,.45,h))+.03*bruit(vec3(vU.xy*9.,1.)); }
       else { float a=vU.x*942.478,w=fwidth(a); float f=1.-smoothstep(.8,2.6,w); N=normalize(N+T*sin(a)*.62*f*(1.-smoothstep(.70,.86,abs(vU.y)))); ao=mix(.72,.55+.45*cos(a),f*.8); r=.26+(1.-f)*.12; }
-      if(uMx.w>0.&&vU.w<1.5){ float hi=smoothstep(uMx.w*.45,uMx.w,h); F0=mix(uF1,F0,hi); pierre=(1.-uMx.y)*(1.-hi); r=mix(r,.09,pierre); }
+      if(uMx.w>0.&&vU.w<1.5){ float hi=smoothstep(uMx.w*.45,uMx.w,h); F0=mix(uF1,F0,hi); pierre=(1.-uMx.y)*(1.-hi); r=mix(r,.13,pierre); }
       if(uMx.z>1.5){ float t=length(vL.xy)*.78+(bruit(vL*2.3+4.)-.5)*.55; vec3 b=mix(vec3(.045,.11,.46),vec3(.24,.07,.42),smoothstep(.50,.80,t)); b=mix(b,vec3(.78,.44,.15),smoothstep(.86,1.04,t)); F0=mix(b,vec3(.56,.60,.70),smoothstep(.52,.92,h)*.55); } // acier passé à la flamme
       else if(uMx.z>.5){ float w=0.; for(int i=0;i<3;i++){ float an=float(i)*1.0472+.35; vec2 p=mat2(cos(an),sin(an),-sin(an),cos(an))*vL.xy*7.5; float l=floor(p.y),b=step(.50,bruit(vec3(l*7.3+float(i)*31.,p.x*.33,float(i)*5.)))*(1.-smoothstep(.30,.42,abs(fract(p.y)-.5))); w=max(w,b*(.55+.45*bruit(vec3(l*3.1,float(i)*9.,2.)))); } F0*=mix(.42,1.12,w); r+=.13*(1.-w); } // fer météorique : cristaux croisés
-      r=lisse(N,r+uMx.x); vec3 R=reflect(-V,N); float nv=max(dot(N,V),0.); vec3 Fz=mix(F0,vec3(.05),pierre),F=Fz+(1.-Fz)*pow(1.-nv,5.);
+      r=lisse(N,r+uMx.x); vec3 R=reflect(-V,N); float nv=max(dot(N,V),0.); vec3 Fz=mix(F0,vec3(.018),pierre),F=Fz+(1.-Fz)*pow(1.-nv,5.);
       float occ=clamp(pow(ao,1.7)+.02,0.,1.); vec3 e=env(R,r)*.80+env(R,r+.34)*.20; // un éclat net + un voile satiné
       c=e*F*occ+F0*F0*dif(N)*.10*ao+F0*F0*F0*vec3(.20,.13,.07)*(1.-ao)*.55*uNoir+uF1*dif(N)*pierre*ao;
     } else if(uType==5){ // matière libre : couleur, relief, rugosité, métal
