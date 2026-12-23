@@ -11,6 +11,7 @@ const XPL = require('./xp');
 // Constantes et formules de probabilité PARTAGÉES avec le client (une seule source de vérité).
 // Servi au navigateur via GET /shared-constants.js (voir plus bas) : le client l'expose en window.GAMES.
 const G = require('./shared-constants');
+const BILAN = require('./bilan'); // chiffres du récap de fin de partie
 const SPM = require('./spicy-memoire'); // Mode Épicé : qui a fait quoi
 const SPICY = require('./spicy'); // Mode Épicé : défis de fin de partie (fichier modifiable)
 
@@ -21,7 +22,9 @@ const io = new Server(server, { perMessageDeflate: false });
 // index.html doit être dans le dossier "public/"
 // La page d'accueil : chaque « ?v=1 » y est remplacé par un numéro propre à ce démarrage du serveur → après une mise en ligne, tout le monde reçoit les nouveaux fichiers, sans rien changer à la main
 const VERSION = Date.now().toString(36);
-const PAGE = require('fs').readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8').replace(/\?v=1\b/g, '?v=' + VERSION);
+// … et « IMAGES_JEUX » devient la liste des photos de jeux présentes (tuile.webp, banniere.webp) : le menu ne demande jamais une image qui n'existe pas
+const imagesJeux = q => { const f = require('fs'), d = path.join(__dirname, 'public', 'img'); return f.readdirSync(d).filter(x => f.existsSync(path.join(d, x, q + '.webp'))); };
+const PAGE = require('fs').readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8').replace(/\?v=1\b/g, '?v=' + VERSION).replace('/*IMAGES*/null', JSON.stringify({ tuile: imagesJeux('tuile'), banniere: imagesJeux('banniere') }));
 const accueil = (req, res) => res.set('Cache-Control', 'no-cache').type('html').send(PAGE);
 app.get(['/', '/index.html'], accueil);
 app.use(express.static(path.join(__dirname, 'public'), { index: false, setHeaders: (res, f) => { if (/\.(webp|woff2|mp3|m4a|png|svg)$/.test(f)) res.set('Cache-Control', 'public, max-age=3600'); } }));
@@ -288,6 +291,7 @@ function questRound(room, it) {
     if (it._qd || (it.status !== 'won' && it.status !== 'lost')) return;
     it._qd = true;
     const pl = room.players.find(p => p.name === it.name);
+    if (pl) BILAN.note(pl, it, room.startedAt);
     qEvent(pl, { t: 'round', g: it.game, bet: it.bet || 0, net: it.net != null ? it.net : (it.win || 0) - (it.bet || 0), mult: it.mult || 0, status: it.status });
 }
 function feedAdd(room, entry) {
@@ -1780,6 +1784,7 @@ function checkAutoStop(room) {
 }
 
 function startSessionTimer(room) {
+    room.startedAt = Date.now();
     room.timers.session = setInterval(() => {
         room.timeRemaining--;
         io.to(room.code).emit('timer-update', { timeRemaining: Math.max(0, room.timeRemaining) });
@@ -1856,11 +1861,13 @@ function endSession(room) {
         payout: settled.rows[i].payoutCents / 100,
         net: settled.rows[i].netCents / 100,
         netCents: settled.rows[i].netCents,
+        cos: A.cosOf(p.account), // avatar et cadre, pour le podium
         stats: p.stats
     })).sort((a, b) => b.netCents - a.netCents || b.finalBalance - a.finalBalance);
     room.endedAt = Date.now();
     room.players.forEach(p => { const h = p.eqHist = p.eqHist || []; const last = h[h.length - 1]; if (last && Date.now() - last[0] < 700) last[1] = p.balance; else h.push([Date.now(), p.balance]); }); // dernier point de la courbe = solde final
     room.result = {
+        code: room.code, finie: room.endedAt, bilan: BILAN.resume(room), // récap de la soirée
         charts: { t: Date.now(), players: room.players.map(p => ({ name: p.name, vip: !!ADMIN_USER && String(p.name).toLowerCase() === ADMIN_USER, initial: p.initialBalance, eq: p.balance, connected: true, pts: (p.eqHist || []).slice(-400), bets: pubBets(p), stats: p.stats })) },
         leaderboard,
         pot: settled.potCents / 100,

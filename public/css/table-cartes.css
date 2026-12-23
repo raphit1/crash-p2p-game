@@ -1,0 +1,62 @@
+/* =====================================================================
+   TABLE-CARTES.CSS — habillage de js/table-cartes.js (mode d'emploi dans l'en-tête du JS)
+   Réglables par jeu, sur le bloc .tc ou l'écran :
+     --tc-anneau  couleur (r g b) de l'anneau de temps et du halo   (défaut : --ac du monde)
+     --tc-voile   dégradé posé sur le décor (ambiance)              (défaut : aucun)
+   ===================================================================== */
+.tc { position: relative; overflow: hidden; isolation: isolate; contain: layout paint; --tc-anneau: var(--ac, 244 214 150); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.tc-cam { position: absolute; transform-origin: 0 0; }
+.tc-fond, .tc-jetons, .tc-persp, .tc-devant, .tc-html { position: absolute; inset: 0; }
+.tc-fond { background-size: 100% 100%; background-repeat: no-repeat; }
+.tc-fond::after { content: ""; position: absolute; inset: 0; background: var(--tc-voile, none); }
+.tc-fond.k-feutre { background-size: auto, auto, 220px; background-repeat: no-repeat, no-repeat, repeat; }
+.tc-jetons, .tc-persp, .tc-devant { pointer-events: none; }
+.tc-devant img { position: absolute; display: block; height: auto; -webkit-user-drag: none; }
+.tc-html { pointer-events: none; } .tc-html > * { pointer-events: auto; }
+.tc-ancre { position: absolute; transform: translate(-50%, -50%); }
+
+/* ---------- le plan du tapis ---------- */
+.tc-plan { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+.tc-c { --k-t: var(--tc-c); position: absolute; left: calc(var(--tc-c) / -2); top: calc(var(--tc-c) * -.7); width: var(--tc-c); height: calc(var(--tc-c) * 1.4); transform-style: preserve-3d; }
+.tc-vole { will-change: transform; }
+.tc-v { position: absolute; inset: 0; transform-style: preserve-3d; }
+.tc-v.tc-dessous { transform: rotateY(180deg); }
+.tc-v > .k-carte { position: absolute; inset: 0; width: 100%; --t: var(--tc-c); -webkit-backface-visibility: hidden; backface-visibility: hidden; transform: translateZ(.35px); }
+.tc-v > .k-dos { transform: rotateY(180deg) translateZ(.35px); }
+.tc-vole .tc-v > .k-carte { box-shadow: inset 0 0 0 calc(var(--tc-c) * .004 + .3px) rgb(70 55 35 / .35); } /* en vol, l'ombre est celle du tapis */
+.tc-o { position: absolute; inset: 1%; border-radius: 12%; transform: translateZ(-.5px); background: rgb(0 0 0 / .5); box-shadow: 0 0 calc(var(--tc-c) * .13) calc(var(--tc-c) * .05) rgb(0 0 0 / .5); opacity: .55; }
+/* reflet qui glisse sur le vernis, et la tranche : on la voit une fraction de seconde quand la carte est debout */
+.tc-l { position: absolute; inset: 0; border-radius: calc(var(--tc-c) * .062); opacity: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; transform: translateZ(.8px); background: linear-gradient(112deg, rgb(255 246 225 / 0) 18%, rgb(255 246 225 / .9) 46%, rgb(255 246 225 / .25) 60%, rgb(255 246 225 / 0) 82%); }
+.tc-l2 { transform: rotateY(180deg) translateZ(.8px); }
+.tc-e { position: absolute; left: calc(50% - .8px); top: 1%; width: 1.6px; height: 98%; transform: rotateY(90deg); border-radius: 1px; background: linear-gradient(180deg, #fff9ea, #cbbf9f 40%, #f4ead2); }
+
+/* ---------- jetons ---------- */
+.tc-pile { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.tc-pile > span { position: absolute; left: calc(var(--tc-j) / -2); bottom: calc(var(--tc-j) * -.46); width: var(--tc-j); height: calc(var(--tc-j) * .92); }
+.tc-pile img { position: absolute; left: calc(var(--tc-j) * var(--h, 0)); bottom: calc(var(--tc-j) * .048 * var(--i)); width: 100%; height: auto; display: block; }
+.tc-pile > i { position: absolute; left: calc(var(--tc-j) * -.62); top: calc(var(--tc-j) * -.44); width: calc(var(--tc-j) * 1.3); height: calc(var(--tc-j) * 1.06); border-radius: 50%; background: radial-gradient(closest-side, rgb(0 0 0 / .72) 58%, transparent); }
+.tc-pile > em { position: absolute; left: 0; top: calc(var(--tc-j) * .5); transform: translateX(-50%); padding: 3px 7px 4px; border-radius: 9px; font: 700 12px/1 var(--cz-num); letter-spacing: -.01em; white-space: nowrap; color: #fff3d8; background: rgb(8 9 14 / .74); box-shadow: 0 1px 3px rgb(0 0 0 / .5); font-variant-numeric: tabular-nums; }
+.tc-gain > em { color: #17120a; background: linear-gradient(180deg, #ffe9b8, #e2b767); }
+
+/* ---------- total d'une main ---------- */
+.tc-total { position: absolute; transform: translate(-50%, -50%); min-width: 34px; padding: 5px 10px 6px; border-radius: 13px; text-align: center; font: 800 16px/1 var(--cz-num); letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: #fff; background: rgb(10 11 17 / .82); box-shadow: 0 0 0 1px rgb(255 255 255 / .13), 0 5px 12px -2px rgb(0 0 0 / .7); pointer-events: none !important; transition: background-color .3s, color .3s, box-shadow .3s; animation: tcNait .28s var(--ressort, ease); }
+.tc-total b { display: block; font-weight: inherit; white-space: nowrap; }
+.tc-total[data-etat="actif"] { box-shadow: 0 0 0 1.5px rgb(var(--tc-anneau)), 0 0 16px rgb(var(--tc-anneau) / .45), 0 5px 12px -2px rgb(0 0 0 / .7); }
+.tc-total[data-etat="gagne"], .tc-total[data-etat="fort"] { color: #1a1206; background: linear-gradient(180deg, #ffedc2, #e4b85f); box-shadow: 0 0 0 1px rgb(255 240 205 / .6), 0 0 24px rgb(255 206 112 / .5), 0 5px 12px -2px rgb(0 0 0 / .7); }
+.tc-total[data-etat="perd"] { color: #c9bfb8; background: rgb(24 18 20 / .86); box-shadow: 0 0 0 1px rgb(255 255 255 / .07), 0 5px 12px -2px rgb(0 0 0 / .7); }
+.tc-total[data-etat="egal"] { color: #dfe6f2; background: rgb(52 60 78 / .9); }
+.tc-part { opacity: 0; transition: opacity .18s; }
+@keyframes tcNait { from { opacity: 0; transform: translate(-50%, -50%) scale(.7); } }
+
+/* ---------- lumière au sol, anneau de temps ---------- */
+.tc-halo, .tc-chrono { position: absolute; width: 0; height: 0; }
+.tc-halo::before { content: ""; position: absolute; left: calc(var(--r) * -2); top: calc(var(--r) * -2); width: calc(var(--r) * 4); height: calc(var(--r) * 4); border-radius: 50%; background: radial-gradient(closest-side, rgb(var(--tc-anneau) / .42), rgb(var(--tc-anneau) / .14) 48%, transparent); opacity: 0; transform: scale(.6); transition: opacity .4s, transform .7s var(--glisse, ease); }
+.tc-halo.on::before { opacity: 1; transform: none; }
+.tc-chrono svg { position: absolute; left: calc(var(--r) * -1.12); top: calc(var(--r) * -1.12); width: calc(var(--r) * 2.24); height: calc(var(--r) * 2.24); overflow: visible; transform: rotate(-90deg); }
+.tc-chrono circle { fill: none; stroke: rgb(0 0 0 / .35); stroke-width: 6; } .tc-chrono .b { stroke: rgb(var(--tc-anneau)); stroke-linecap: round; stroke-dasharray: 100; filter: drop-shadow(0 0 4px rgb(var(--tc-anneau) / .7)); }
+.tc-chrono.vite .b { stroke: #ff8a5c; }
+.tc-sol { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+
+html.leger .tc-chrono .b { filter: none; } html.leger .tc-total { animation: none; }
+@media (prefers-reduced-motion: reduce) { .tc-total { animation: none; } }
+@media (min-width: 1000px) { .tc-total { font-size: 18px; padding: 6px 12px 7px; } .tc-pile > em { font-size: 13px; } }

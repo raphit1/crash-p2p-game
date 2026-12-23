@@ -102,7 +102,7 @@ function arPose(now) {
   E.feather.setAttribute('d', `M3 -73Q${(-6 + sw).toFixed(1)} -81 ${(-15 + sw * 1.4).toFixed(1)} -77Q${(-6 + sw).toFixed(1)} -76 3 -71Z`);
   E.torso.setAttribute('transform', `translate(0 ${br.toFixed(2)}) rotate(${(-2.2 * P.p).toFixed(2)} 0 -28)`);
 }
-function arArcherLoop(now) { if (S.view !== 'ar') { S.arLoop = false; return; } arPose(now); requestAnimationFrame(arArcherLoop); }
+function arArcherLoop(now) { if (S.view !== 'ar') { S.arLoop = false; return; } arPose(now); if (Leger.actif() && !S.arThrowing) return void setTimeout(() => requestAnimationFrame(arArcherLoop), 180); requestAnimationFrame(arArcherLoop); } // mode léger : l'archer ne respire presque plus quand il attend
 function arBuild(mode) {
   const svg = $('arSvg'), cx = 420, cy = 132, R = 104, rows = AR_MODES[mode].rows;
   const rad = arRadii(mode); // rad[i] = rayon extérieur normalisé de l'anneau i (l'anneau i va de rad[i+1]… à rad[i])

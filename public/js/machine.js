@@ -67,7 +67,7 @@ function slSpin(buy) {
 // affichage : si les rouleaux sont hors de l'écran (on a lancé depuis le bas de la page), on remonte la borne
 function slShowStage() {
   const c = $('slCab').getBoundingClientRect(), vh = window.innerHeight || 800;
-  if (c.top < 90 || c.top > vh * .45) { let rm = false; try { rm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('rm'); } catch (e) {} $('slBox').scrollIntoView({ block: 'start', behavior: rm ? 'auto' : 'smooth' }); }
+  if (c.top < 90 || c.top > vh * .45) { let rm = false; try { rm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('leger'); } catch (e) {} $('slBox').scrollIntoView({ block: 'start', behavior: rm ? 'auto' : 'smooth' }); }
 }
 function slStartSpinAnim() {
   SL.reel = [true, true, true, true, true]; SL.cells.forEach(el => { el.className = 'sc spin'; });
