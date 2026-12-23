@@ -188,153 +188,36 @@ $('admPanel').addEventListener('click', e => {
 setInterval(admRefresh, 2500);
 
 /* ============================================================
-   PLINKO 🔴 — 8 à 16 rangées, 4 risques (Faible / Moyen / Élevé / ULTRA), jusqu'à 20 billes par lancer.
-   Le serveur tire le chemin de chaque bille (graine HMAC, vérifiable) et l'envoie ; ici on ne fait que l'animer.
-   Tables de multiplicateurs : /plinko-tables.js (partagé avec le serveur, RTP exact 98,5 %).
+   PLINKO (solo) — 8 à 16 rangées, 4 risques, 1 à 100 billes par lancer.
+   Le serveur tire la case de chaque bille (graine engagée d'avance, vérifiable) ; le plateau, la chute et les commandes
+   viennent de plinko-moteur.js (partagé avec Plinko en direct). Tables : /plinko-tables.js, RTP exact 98,5 %.
    ============================================================ */
-const PKT = window.PlinkoTables;
-const PK_NAMES = { low: 'Faible', medium: 'Moyen', high: 'Élevé', ultra: 'ULTRA' };
-const pkLabel = m => m >= 10000 ? Math.round(m / 1000) + 'k' : m >= 1000 ? (m / 1000).toFixed(1).replace('.0', '') + 'k' : m >= 100 ? String(Math.round(m)) : m >= 10 ? m.toFixed(1).replace('.0', '') : m.toFixed(2).replace(/\.?0+$/, '');
-const pkColor = m => { const t = Math.max(0, Math.min(1, (Math.log10(Math.max(m, .1)) + 1) / 4.2)); return `hsl(${Math.round(58 - 58 * t)} 92% ${Math.round(54 - 8 * t)}%)`; };
-const pkGeo = n => { const W = 680, dx = Math.min(44, (W - 24) / (n + 2)), dy = Math.min(32, 470 / n), top = 26, slotH = 30, slotY = top + (n - 1) * dy + 36;
-  return { W, H: Math.round(slotY + slotH + 14), dx, dy, top, n, cx: W / 2, slotY, slotH, pr: Math.max(2.6, dx * .085), br: Math.max(4.4, dx * .16) }; };
-const pkX = (g, r, k) => g.cx + (k - r / 2) * g.dx; // x du piton frappé à la rangée r par une bille qui a fait k "droite"
-let pkLastSnd = 0;
-const pkSnd = (name, note) => { const t = performance.now(); if (t - pkLastSnd < 16 && name === 'pkpeg') return; pkLastSnd = t; S.pkNote = note == null ? Math.random() : note; sound(name); };
-
-function pkDrawStatic() {
-  const n = S.pkRows, g = S.pkGeo = pkGeo(n), mults = PKT.multipliers(n, S.pkRisk), cv = $('pkCanvas'), dpr = Leger.actif() ? 1 : Math.min(2, window.devicePixelRatio || 1);
-  cv.width = g.W * dpr; cv.height = g.H * dpr; cv.style.aspectRatio = g.W + ' / ' + g.H;
-  const off = S.pkStatic = document.createElement('canvas'); off.width = cv.width; off.height = cv.height;
-  const c = off.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  for (let r = 0; r < n; r++) for (let j = 0; j < r + 3; j++) {
-    const x = g.cx + (j - (r + 2) / 2) * g.dx, y = g.top + r * g.dy;
-    c.beginPath(); c.arc(x, y, g.pr, 0, 7); c.fillStyle = '#ffffff'; c.shadowColor = 'rgba(255,122,208,.95)'; c.shadowBlur = 9; c.fill();
-  }
-  c.shadowBlur = 0;
-  const sw = g.dx - 3;
-  mults.forEach((m, k) => {
-    const x = g.cx + (k - n / 2) * g.dx - sw / 2, y = g.slotY;
-    c.fillStyle = pkColor(m); c.beginPath(); c.roundRect(x, y, sw, g.slotH, 6); c.fill();
-    c.fillStyle = 'rgba(0,0,0,.78)'; c.font = `800 ${Math.max(9, Math.min(15, sw * .38))}px system-ui,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText(pkLabel(m), x + sw / 2, y + g.slotH / 2 + 1);
-  });
-  S.pkMults = mults; S.pkPegHit = {}; S.pkFlash = {};
-  pkPaintFrame(performance.now());
-}
-function pkPaintFrame(now) {
-  const cv = $('pkCanvas'), g = S.pkGeo; if (!cv || !g || !S.pkStatic) return;
-  const c = cv.getContext('2d'), dpr = cv.width / g.W; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, g.W, g.H); c.drawImage(S.pkStatic, 0, 0, g.W, g.H);
-  for (const key in S.pkPegHit) { // éclat des pitons touchés
-    const age = now - S.pkPegHit[key]; if (age > 350) { delete S.pkPegHit[key]; continue; }
-    const [r, j] = key.split(',').map(Number), x = g.cx + (j - (r + 2) / 2) * g.dx, y = g.top + r * g.dy, a = 1 - age / 350;
-    c.beginPath(); c.arc(x, y, g.pr + 3 + 5 * (1 - a), 0, 7); c.fillStyle = `rgba(255,255,255,${(.45 * a).toFixed(2)})`; c.fill();
-  }
-  for (const k in S.pkFlash) { // case qui s'illumine quand une bille y tombe
-    const age = now - S.pkFlash[k], a = 1 - age / 520; if (a <= 0) { delete S.pkFlash[k]; continue; }
-    const sw = g.dx - 3, x = g.cx + (k - g.n / 2) * g.dx - sw / 2;
-    c.fillStyle = `rgba(255,255,255,${(.55 * a).toFixed(2)})`; c.beginPath(); c.roundRect(x, g.slotY + 3 * a, sw, g.slotH, 6); c.fill();
-  }
-  const pops = S.pkPops || [];
-  for (let i = pops.length - 1; i >= 0; i--) { // multiplicateur qui s'envole au-dessus de la case
-    const p = pops[i], age = now - p.t; if (age > 800) { pops.splice(i, 1); continue; }
-    c.globalAlpha = 1 - age / 800; c.fillStyle = p.col; c.font = '800 15px system-ui,sans-serif'; c.textAlign = 'center'; c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineWidth = 3;
-    c.strokeText(p.txt, p.x, p.y - age * .05); c.fillText(p.txt, p.x, p.y - age * .05); c.globalAlpha = 1;
-  }
-  for (const b of S.pkBalls || []) { // billes
-    if (b.pos && b.vis) { const gr = c.createRadialGradient(b.pos.x - g.br * .35, b.pos.y - g.br * .35, 1, b.pos.x, b.pos.y, g.br);
-      gr.addColorStop(0, '#fff'); gr.addColorStop(.35, b.col); gr.addColorStop(1, '#7a0f2a'); c.beginPath(); c.arc(b.pos.x, b.pos.y, g.br, 0, 7); c.fillStyle = gr; if (!Leger.actif()) { c.shadowColor = b.col; c.shadowBlur = 8; } c.fill(); c.shadowBlur = 0; }
-  }
-}
-function pkBallPos(b, now) { // position de la bille (ou null) + événements (touche un piton / tombe dans une case)
-  const el = now - b.t0; if (el < 0) return null;
-  const g = b.g, n = g.n, st = b.step, seg = Math.floor(el / st), u = (el - seg * st) / st;
-  b.vis = b.n === S.pkRows && b.risk === S.pkRisk; // si tu changes de plateau, les billes déjà lâchées continuent "hors écran" (historique compris)
-  const kBefore = i => { let k = 0; for (let q = 0; q < i; q++) k += +b.bits[q]; return k; };
-  const C = i => ({ x: pkX(g, i, kBefore(i)), y: g.top + i * g.dy - g.pr - g.br + 1 });
-  while (b.ev < Math.min(seg, n + 1)) { // seg = nombre de contacts déjà faits
-    const i = b.ev; // contact n°i : piton de la rangée i (i < n) ou case d'arrivée (i == n)
-    if (i < n) { if (b.vis) { const k = kBefore(i); S.pkPegHit[i + ',' + (k + 1)] = now; pkSnd('pkpeg'); } }
-    else { b.done = true; pkLanded(b, now); }
-    b.ev++;
-  }
-  if (seg > n) return null; // arrivée : la bille disparaît dans la case
-  let a, z, hop = 0;
-  if (seg === 0) { a = { x: g.cx, y: g.top - g.dy * 1.4 }; z = C(0); }
-  else if (seg < n) { a = C(seg - 1); z = C(seg); hop = g.dy * .42; }
-  else { a = C(n - 1); z = { x: g.cx + (b.slot - n / 2) * g.dx, y: g.slotY + g.slotH * .45 }; }
-  const e = seg === 0 || seg === n ? u * u : u; // 1re chute et plongeon final : accélèrent ; entre les pitons : rebond
-  const xe = seg > 0 && seg < n ? (1 - Math.cos(Math.PI * u)) / 2 : u;
-  return { x: a.x + (z.x - a.x) * xe, y: a.y + (z.y - a.y) * e - hop * 4 * u * (1 - u) * (seg > 0 && seg < n ? 1 : 0) };
-}
-function pkLanded(b, now) { // UNE bille est arrivée : case qui s'allume, multiplicateur, ligne d'historique rien que pour elle
-  const g = b.g, net = b.win - b.unit;
-  if (b.vis) {
-    S.pkFlash[b.slot] = now; (S.pkPops = S.pkPops || []).push({ x: g.cx + (b.slot - g.n / 2) * g.dx, y: g.slotY - 4, t: now, txt: '×' + pkLabel(b.mult), col: pkColor(b.mult) });
-  }
-  pkSnd('pkland', Math.min(1, Math.max(0, (Math.log10(Math.max(b.mult, .1)) + 1) / 4.2))); if (b.mult >= 10) sound('win');
-  S.pkHist = S.pkHist || []; S.pkHist.unshift({ cls: b.win >= b.unit ? 'cr-win' : 'cr-lose', txt: '×' + pkLabel(b.mult) }); S.pkHist.length = Math.min(S.pkHist.length, 40);
-  setH($('pkHist'), S.pkHist.map(h => `<div class="history-pill ${h.cls}">${h.txt}</div>`).join(''));
-  $('pkStatus').textContent = `Bille : ×${pkLabel(b.mult)} → ${net > 0 ? '+' : ''}${net} 🪙`;
-}
-function pkLoop(now) {
-  if (S.view !== 'pk') { S.pkBalls.filter(b => !b.done).forEach(b => { b.done = true; b.vis = false; pkLanded(b, now); }); S.pkBalls = []; S.pkRun = false; return; } // tu quittes l'écran : les billes en vol sont comptées d'un coup
-  for (const b of S.pkBalls) b.pos = pkBallPos(b, now);
-  pkPaintFrame(now);
-  S.pkBalls = S.pkBalls.filter(b => !b.done);
-  if (S.pkBalls.length || Object.keys(S.pkFlash).length || (S.pkPops || []).length || Object.keys(S.pkPegHit).length) requestAnimationFrame(pkLoop); else S.pkRun = false;
-}
-function pkLaunch(d) {
-  const now = performance.now(), g = pkGeo(d.rows); S.pkBalls = S.pkBalls || [];
-  d.paths.forEach((bits, j) => S.pkBalls.push({ bits, slot: d.slots[j], mult: d.mults[j], win: d.wins[j], unit: d.unit, n: d.rows, risk: d.risk, g, t0: now + 60 + j * d.stagger, step: d.step, ev: 0, done: false, vis: true, col: ['#ff4d6d', '#ffb703', '#4cc9f0', '#80ed99', '#c77dff'][j % 5], pos: null }));
-  if (!S.pkRun) { S.pkRun = true; requestAnimationFrame(pkLoop); }
-}
-const pkBallsVal = () => Math.max(1, Math.min(20, parseInt($('pkBalls').value) || 1));
-function pkTotal() {
-  const amt = parseInt($('pkBetAmount').value) || 0, n = pkBallsVal();
-  document.querySelectorAll('#pkBallQuick button').forEach(b => b.classList.toggle('on', +b.dataset.n === n));
-  $('pkTotal').textContent = amt > 0 ? `Mise totale : ${(amt * n).toLocaleString('fr-FR')} 🪙 (${n} bille${n > 1 ? 's' : ''} × ${amt.toLocaleString('fr-FR')})` : 'Mise totale : —';
-}
-function pkPaint() { // jamais de bouton bloqué : on peut relancer des billes à tout moment
-  document.querySelectorAll('#pkRisks .cr-mode').forEach(b => { b.classList.toggle('on', b.dataset.r === S.pkRisk); b.querySelector('small').textContent = 'max ×' + pkLabel(PKT.multipliers(S.pkRows, b.dataset.r)[0]); });
-  document.querySelectorAll('#pkRowQuick button').forEach(b => b.classList.toggle('on', +b.dataset.n === S.pkRows)); // affichage : valeur choisie surlignée
-  pkTotal();
-}
-function pkSetRows(v, force) {
-  v = Math.max(PKT.MIN_ROWS, Math.min(PKT.MAX_ROWS, v | 0)); if (v === S.pkRows && !force) return;
-  S.pkRows = v; $('pkRows').value = v; pkDrawStatic(); pkPaint();
-}
+let pkP = null, pkCmd = null, pkSuite = null; const pkHist = [], pkVol = new Map(); let pkId = 0;
 function pkInit() {
-  if (!S.pkInited) {
-    S.pkInited = true; S.pkRows = 12; S.pkRisk = 'medium'; S.pkBalls = [];
-    $('pkRisks').innerHTML = PKT.RISKS.map(r => `<button class="cr-mode${r === 'ultra' ? ' pk-ultra' : ''}" data-r="${r}">${PK_NAMES[r]}<small></small></button>`).join('');
-    $('pkRisks').addEventListener('click', e => { const b = e.target.closest('.cr-mode'); if (!b) return; S.pkRisk = b.dataset.r; pkDrawStatic(); pkPaint(); });
-    $('pkRowsMinus').onclick = () => pkSetRows(S.pkRows - 1); $('pkRowsPlus').onclick = () => pkSetRows(S.pkRows + 1);
-    $('pkRows').addEventListener('change', () => pkSetRows(parseInt($('pkRows').value) || 12, true));
-    $('pkRowQuick').addEventListener('click', e => { const b = e.target.closest('button'); if (b) pkSetRows(+b.dataset.n); });
-    $('pkBallQuick').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { $('pkBalls').value = b.dataset.n; pkTotal(); } });
-    $('pkBalls').addEventListener('input', pkTotal); $('pkBetAmount').addEventListener('input', pkTotal);
-    $('pkQuick').addEventListener('click', e => {
-      const b = e.target.closest('button'), amt = $('pkBetAmount'); if (!b) return;
-      if (b.dataset.a) amt.value = b.dataset.a;
-      else if (b.dataset.f === 'max') amt.value = Math.max(1, Math.floor(S.balance / pkBallsVal()));
-      else amt.value = Math.max(1, Math.floor((parseFloat(amt.value) || 0) * b.dataset.f));
-      pkTotal();
-    });
+  if (!pkCmd) {
+    pkCmd = Plinko.commandes($('pkCmd'), { id: 'pk', rangs: true, change: v => { if (pkP) pkP.regle({ rangs: v.rangs, risque: v.risque }); }, lance: v => { socket.emit('pk-start', { roomCode: S.code, amount: v.mise, rows: v.rangs, risk: v.risque, balls: v.billes }); if (pkP) pkP.lueur(); } });
+    const fermer = () => { if (!pkP) return; pkP.solde(); pkP.detruit(); pkP = null; pkCmd.ferme(); }; // on quitte l'écran : les billes en l'air sont comptées d'un coup
+    Bus.sur('vue', id => { if (id !== 'pk') fermer(); }); Bus.sur('room', () => { if (S.view === 'pk') pkCmd.actualise(); else fermer(); });
+    socket.on('connect', () => setTimeout(() => { if (S.view === 'pk') socket.emit('pk-ouvre', { roomCode: S.code }); }, 700));
   }
-  pkSetRows(S.pkRows, true); pkPaint();
+  if (!pkP) { pkP = Plinko.cree($('pkBoite'), { theme: 'pk', rangs: pkCmd.v.rangs, risque: pkCmd.v.risque, halo: false, arrive: pkArrive }); pkP.marche(true); }
+  pkCmd.actualise(); pkEntete(); socket.emit('pk-ouvre', { roomCode: S.code });
 }
-function pkStart() { // aucun cooldown : tu peux spammer, même avec 20 billes déjà en l'air
-  const amount = parseInt($('pkBetAmount').value), balls = pkBallsVal();
-  if (!amount || amount <= 0) return (typeof czToast === 'function' ? czToast : alert)('Entre une mise valide !');
-  sound('bet'); $('pkBalls').value = balls;
-  socket.emit('pk-start', { roomCode: S.code, amount, rows: S.pkRows, risk: S.pkRisk, balls });
+function pkArrive(b) { // une bille est dans sa case
+  const l = b.lot; if (!pkSuite || pkSuite.id !== l.id) pkSuite = { id: l.id, g: 0, n: 0, m: 0 }; pkSuite.g += l.gains[b.i]; pkSuite.n++; pkSuite.m = l.mise * pkSuite.n; pkSuite.tot = l.cases.length;
+  pkHist.unshift(b.m); if (pkHist.length > 40) pkHist.length = 40; pkEntete(true);
 }
+function pkEntete(neuf) {
+  const rgb = m => Plinko.teinte(Math.max(.12, Plinko.chaleur(m))).map(v => Math.round(v * 255)).join(' ');
+  $('pkHist').innerHTML = pkHist.length ? pkHist.slice(0, 18).map((m, i) => `<span class="pl-pastille${neuf && !i ? ' neuf' : ''}" style="--t:${rgb(m)}">×${Plinko.texte(m)}</span>`).join('') : '<span class="pk-vide">Plus la case est proche du bord, plus elle rapporte.</span>';
+  const s = pkSuite, d = $('pkStatus'); d.classList.toggle('la', !!s); if (s) { const n = s.g - s.m; d.innerHTML = `<small>${s.tot > 1 ? `${s.n} sur ${s.tot}` : 'Ta bille'}</small><b class="${n > 0 ? 'plus' : n < 0 ? 'moins' : ''}">${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toLocaleString('fr-FR')}</b>`; }
+}
+socket.on('pk-hash', d => { $('pkEmpreinte').textContent = d.hash; });
 socket.on('pk-started', d => {
-  $('pkProof').textContent = 'Hash SHA-256 de la graine : ' + d.hash;
-  pkLaunch(d); sound('pkdrop');
+  $('pkEmpreinte').textContent = d.suivant;
+  const l = { id: ++pkId, t0: Date.now() + 30, pas: d.pas, duree: d.duree, cases: d.slots, mults: d.mults, gains: d.wins, mise: d.unit, c: 8, moi: true, rangs: d.rows, risque: d.risk }; if (pkP) pkP.lache(l);
 });
 socket.on('pk-result', d => { // dernière bille d'un lancer arrivée : la graine est révélée
-  $('pkProof').textContent = `Graine révélée : ${d.seed} — SHA-256(graine) = hash du lancer ; bille j, rangée i : bit = 1er chiffre hexa de HMAC-SHA256(graine, "plinko:j:i") modulo 2 (1 = droite). Cases : ${d.slots.join(', ')}.`;
+  $('pkProof').innerHTML = `Graine de ton dernier lancer : <code>${esc(d.seed)}</code><br>Son empreinte SHA-256 est celle qui était affichée avant le lancer. Bille j, rangée i : on prend le chiffre hexa n° i de HMAC-SHA256(graine, « plinko:j ») ; impair = droite, pair = gauche. Case = nombre de « droite ». Cases : ${d.slots.join(', ')}.`;
 });
 

@@ -1,6 +1,6 @@
 /* =====================================================================
    jeux-a.css — Crash, Plinko, Dés, Pile ou Face, Hi-Lo (voir DESIGN.md)
-   Tout est limité aux 5 écrans : #game-screen, #pk-screen, #dc-screen,
+   Tout est limité aux 4 écrans : #game-screen, #dc-screen,
    #cf-screen, #hl-screen (classe commune locale .ja-game, préfixe ja-).
    Ordre téléphone : barre d'infos → scène (cadre doré) → tuiles chiffrées
    → mise → mode/risque → action principale collante → équité, classement.
@@ -115,8 +115,6 @@
 .ja-game .ja-seg > button:not(:disabled):hover { box-shadow: none; transform: none; color: var(--cz-gold-1); filter: none; }
 .ja-game .ja-seg > button.on,
 .ja-game .ja-seg > button.on:not(:disabled):hover { background: var(--cz-gold-grad); color: var(--on-ac); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6); }
-.ja-game .ja-seg > button.pk-ultra { color: #ff8aa2; }
-.ja-game .ja-seg > button.pk-ultra.on { background: linear-gradient(180deg, #ff4b6e, #d11a43 55%, #8c0c29); color: #fff; box-shadow: 0 0 14px rgba(255, 60, 90, .55); }
 
 /* Ligne « libellé … valeur » */
 .ja-game .ja-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; }
@@ -158,16 +156,6 @@
 .ja-game .ja-rank h4 small { margin-left: 6px; font: 600 11px var(--cz-font); letter-spacing: 0; color: var(--cz-muted); }
 .ja-game .ja-players ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.5; }
 .ja-game .ja-players .stats-badge { background: rgba(0, 0, 0, .35); }
-
-/* =====================================================================
-   PLINKO (#pk-screen)
-   ===================================================================== */
-#pk-screen .pk-wrap {
-  max-width: none; margin: 0; padding: 6px 4px 8px; border: 0; border-radius: 0; box-shadow: none;
-  background: radial-gradient(120% 80% at 50% 0%, #2d1430, rgb(var(--m2)) 60%, rgb(var(--m2)) 100%);
-}
-#pk-screen .ja-risk > button { padding: 4px 2px; font-size: 13px; }
-#pk-screen .ja-mini > button { font-size: 15px; }
 
 /* =====================================================================
    DÉS (#dc-screen)
@@ -301,7 +289,6 @@ html.leger .cf-plat > i { transition-duration: .35s; }
   #hl-screen .ja-hl-table { gap: 16px; }
   #hl-screen .ja-deck { width: 84px; height: 120px; }
   #hl-screen .ja-hl-btn { font-size: 14px; }
-  #pk-screen .ja-risk > button { font-size: 12px; }
 }
 /* Plus haut / Plus bas : or tous les deux (le vert reste réservé à « Encaisser ») */
 #hl-screen #hlHi, #hl-screen #hlLo { background: var(--cz-gold-grad); color: var(--on-ac); }

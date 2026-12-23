@@ -32,6 +32,7 @@
     <link rel="stylesheet" href="/css/tuto.css?v=1">
     <link rel="stylesheet" href="/css/leger.css?v=1">
     <link rel="stylesheet" href="/css/roulette.css?v=1">
+    <link rel="stylesheet" href="/css/plinko.css?v=1">
     <link rel="stylesheet" href="/css/crash.css?v=1">
     <link rel="preload" href="/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 </head>
@@ -227,8 +228,8 @@
             </div>
         </div>
 
-        <!-- 7. ÉCRAN CHICKEN ROAD -->
-        <div id="pk-screen" class="hidden cz-game ja-game">
+        <!-- ÉCRAN PLINKO (solo) — plateau et commandes : js/plinko-moteur.js -->
+        <div id="pk-screen" class="hidden cz-game">
             <div class="cz-topbar">
                 <button class="cz-btn cz-btn--ghost cz-btn--icon cz-back" onclick="returnToHub()" aria-label="Retour aux jeux">‹</button>
                 <span class="cz-tb-timer">⏳ <span class="sessionTimerDisplay">--:--</span></span>
@@ -236,38 +237,15 @@
                 <button class="musicBtn cz-btn cz-btn--ghost cz-btn--icon" onclick="toggleMusic()" title="Musique on/off">🎵</button>
             </div>
 
-            <section class="cz-stage ja-frame ja-pk">
-                <div class="ja-head"><span class="ja-name">Plinko</span><div class="history-bar" id="pkHist"></div></div>
-                <div class="pk-wrap"><canvas id="pkCanvas" width="680" height="560"></canvas></div>
-            </section>
-            <p id="pkStatus" class="ja-status">Choisis le risque, les rangées et le nombre de billes, puis lâche-les !</p>
+            <div class="cz-stage pl-scene pk-scene">
+                <div class="pl-ligne pk-haut"><div id="pkStatus" class="pk-lancer" aria-live="off"></div><div id="pkHist" class="pk-hist"></div></div>
+                <div class="pl-boite" id="pkBoite"></div>
+            </div>
             <div class="cz-controls">
-            <div class="cz-panel ja-panel">
-                <div class="ja-bet" id="pkQuick">
-                    <div class="ja-amt-row">
-                        <label class="ja-amt"><small>Mise par bille</small><span class="ja-amt-in"><input type="number" id="pkBetAmount" value="50" min="1" inputmode="numeric"><i>🪙</i></span></label>
-                        <button type="button" class="cz-btn cz-btn--ghost" data-f=".5">÷2</button><button type="button" class="cz-btn cz-btn--ghost" data-f="2">×2</button><button type="button" class="cz-btn cz-btn--ghost" data-f="max">Max</button>
-                    </div>
-                    <div class="ja-chips"><button type="button" class="cz-chip cz-chip--10" data-a="10">10</button><button type="button" class="cz-chip cz-chip--50" data-a="50">50</button><button type="button" class="cz-chip cz-chip--100" data-a="100">100</button><button type="button" class="cz-chip cz-chip--500" data-a="500">500</button></div>
-                </div>
-                <div id="pkTotal" class="ja-total">Mise totale : —</div>
+                <details class="pl-equite"><summary>🔒 Tirage vérifiable</summary><div>Empreinte de ton prochain lancer : <code id="pkEmpreinte">…</code><p id="pkProof">La graine sera révélée quand ta dernière bille sera arrivée.</p></div></details>
+                <div class="card rank-card ja-rank"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
             </div>
-            <div class="cz-panel ja-panel">
-                <div class="cz-label">Risque</div>
-                <div class="cz-seg ja-seg ja-risk" id="pkRisks"></div>
-                <div class="ja-line"><span class="cz-label">Rangées</span>
-                    <div class="mn-count ja-step"><button id="pkRowsMinus" type="button" class="cz-btn cz-btn--ghost cz-btn--icon" aria-label="Une rangée de moins">−</button><input type="number" id="pkRows" value="12" min="8" max="16" inputmode="numeric"><button id="pkRowsPlus" type="button" class="cz-btn cz-btn--ghost cz-btn--icon" aria-label="Une rangée de plus">+</button></div>
-                </div>
-                <div class="cz-seg ja-seg ja-mini" id="pkRowQuick"><button type="button" data-n="8">8</button><button type="button" data-n="10">10</button><button type="button" data-n="12">12</button><button type="button" data-n="14">14</button><button type="button" data-n="16">16</button></div>
-                <div class="ja-line"><span class="cz-label">Billes</span>
-                    <input type="number" id="pkBalls" value="1" min="1" max="20" inputmode="numeric" class="ja-num">
-                </div>
-                <div class="cz-seg ja-seg ja-mini" id="pkBallQuick"><button type="button" data-n="1">1</button><button type="button" data-n="3">3</button><button type="button" data-n="5">5</button><button type="button" data-n="10">10</button><button type="button" data-n="20">20</button></div>
-            </div>
-            </div>
-            <div class="cz-cta"><button id="pkStartBtn" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block" onclick="pkStart()">Lâcher les billes</button></div>
-            <details class="ja-fair"><summary>🔒 Équité prouvable (hash SHA-256)</summary><div id="pkProof" class="ja-proof"></div></details>
-            <div class="card rank-card ja-rank"><h4>🏆 Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
+            <div class="cz-cta" id="pkCmd"></div>
         </div>
         <div id="mn-screen" class="hidden cz-game jb-game">
             <div class="cz-topbar">
@@ -745,6 +723,7 @@
 
     <script src="/socket.io/socket.io.js"></script>
     <script src="/plinko-tables.js"></script>
+    <script src="/js/plinko-moteur.js?v=1"></script>
     <script src="/js/leger.js?v=1"></script>
     <script src="/js/core.js?v=1"></script>
     <script src="/js/sons.js?v=1"></script>
