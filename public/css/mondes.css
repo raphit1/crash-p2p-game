@@ -40,7 +40,6 @@ html[data-monde="ar"]    { --ac: 178 226 120; --ac1: 230 246 208; --m1: 30 62 60
 html[data-monde="rl"]    { --ac: 240 200 110; --ac1: 255 238 200; --m1: 12 66 48; --m2: 3 26 19; --on-ac: #261a03; --f1: #0f7350; --f2: #053022; }
 html[data-monde="bj"]    { --ac: 244 226 190; --ac1: 238 236 228; --m1: 20 48 98; --m2: 6 17 42; --on-ac: #12203f; --f1: #2358a8; --f2: #0a2352; }
 html[data-monde="mn"]    { --ac: 74 226 178; --ac1: 208 247 233; --m1: 44 50 66; --m2: 14 17 26; --on-ac: #02271b; --f1: #3a4258; --f2: #171b28; }
-html[data-monde="pk"]    { --ac: 255 116 205; --ac1: 255 214 240; --m1: 42 32 104; --m2: 14 9 44; --on-ac: #35021f; }
 html[data-monde="dc"]    { --ac: 92 224 226; --ac1: 210 246 246; --m1: 12 74 84; --m2: 3 28 35; --on-ac: #02272a; --f1: #11808a; --f2: #053740; }
 html[data-monde="hl"]    { --ac: 158 180 255; --ac1: 222 230 255; --m1: 40 48 116; --m2: 12 15 48; --on-ac: #0a1140; --f1: #4153bb; --f2: #171f5a; }
 html[data-monde="cf"]    { --ac: 255 206 96; --ac1: 255 238 204; --m1: 70 38 100; --m2: 25 11 42; --on-ac: #2e1c02; --f1: #6b3a98; --f2: #2a1144; }
@@ -246,8 +245,6 @@ html.spicy .sa-code b, html.spicy .cz-num { font-style: normal; }
 #dc-screen .dc-bar { height: 26px; border-radius: 13px; background: #ff7a5c; box-shadow: inset 0 2px 5px rgb(0 0 0 / .3); }
 #dc-screen .dc-zone { border-radius: 13px; background: #3fe39a; }
 #cf-screen .cf-stage { min-height: 230px; }
-#pk-screen .pk-wrap { background: radial-gradient(80% 60% at 50% 30%, rgb(140 70 255 / .4), transparent); }
-#pk-screen .ja-frame { background: linear-gradient(180deg, #2a1a78, #120a3c); }
 .czc-stage-title { font-size: 16px !important; letter-spacing: -.01em !important; text-transform: none !important; color: #fff !important; background: none !important; }
 #ar-screen .czc-ar-frame, #ar-screen .ar-stage { background: radial-gradient(60% 90% at 66% 40%, #a7e0b4, transparent 75%), linear-gradient(180deg, #2d7d7b, #123c42) !important; }
 .czc-cta-row .cz-btn, .sl-cta .cz-btn, .czc-rl-side * { text-transform: none !important; letter-spacing: 0 !important; }
@@ -262,7 +259,6 @@ html.spicy .sa-code b, html.spicy .cz-num { font-style: normal; }
 input[type=checkbox] { appearance: none; -webkit-appearance: none; flex: none; width: 46px !important; height: 28px !important; margin: 0; border-radius: 999px !important; border: 0; background: radial-gradient(circle 11px at 14px 50%, #fff 96%, transparent), rgb(255 255 255 / .2); cursor: pointer; transition: background-position .35s var(--glisse), background-color .25s; background-repeat: no-repeat; }
 input[type=checkbox]:checked { background-color: var(--accent); background-position: 18px 0, 0 0; }
 html.spicy #mn-screen .mn-cell:not(.safe, .mine, .hit) { background: radial-gradient(120% 90% at 30% 10%, rgb(255 255 255 / .24), transparent 55%), linear-gradient(160deg, color-mix(in oklab, var(--f1), #fff 22%), var(--f1)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), inset 0 -3px 6px rgb(0 0 0 / .22), 0 4px 0 var(--f2), 0 10px 14px -4px rgb(0 0 0 / .5); }
-html.spicy #pk-screen .ja-frame { background: linear-gradient(180deg, var(--f1), var(--f2)); } html.spicy #pk-screen .pk-wrap { background: none; }
 html.spicy :is(#roomChip b, #bj-screen .bj-label) { font-style: normal; }
 html.spicy .sp-badge { bottom: auto; top: calc(var(--sh-top) + 6px); display: none; }
 

@@ -13,7 +13,7 @@ const CATALOGUE = [
   { id: 'crash', nom: 'Crash Out', titre: 'Crash', phrase: 'Encaisse avant que l\'avion s\'envole', famille: 'direct', ecran: 'game-screen', pret: true },
   { id: 'rd', nom: 'Roulette en direct', titre: 'Roulette en direct', phrase: 'Une seule bille pour toute la table', famille: 'direct', pret: true },
   { id: 'ch', nom: 'Course de chevaux', titre: 'Course de chevaux', phrase: 'Choisis ton cheval, la course part toute seule', famille: 'direct', pret: false },
-  { id: 'pd', nom: 'Plinko en direct', titre: 'Plinko en direct', phrase: 'Les billes de tout le monde sur le même plateau', famille: 'direct', pret: false },
+  { id: 'pd', nom: 'Plinko en direct', titre: 'Plinko en direct', phrase: 'Les billes de tout le monde sur le même plateau', famille: 'direct', pret: true },
   { id: 'bt', nom: 'Blackjack entre amis', titre: 'Blackjack entre amis', phrase: 'Tous assis face au même croupier', famille: 'table', pret: false },
   { id: 'po', nom: 'Poker', titre: 'Poker', phrase: 'Texas Hold\'em entre joueurs de la room', famille: 'table', pret: true },
   { id: 'du', nom: 'Duels', titre: 'Duels', phrase: 'Pierre-feuille-ciseaux ou pile ou face, à deux', famille: 'table', pret: false },

@@ -113,7 +113,7 @@ const Plinko = (() => {
       px(A.halo, (x, y) => { const r = Math.hypot(x, y); return r > 1 ? 0 : Math.pow(1 - r, 2.6) * .75 + Math.pow(Math.max(0, 1 - r * 3.4), 2) * .5; });
       const R = Array.from({ length: 34 }, () => [H() * 6.283, .006 + H() * H() * .06, .25 + H() * .75, .35 + H() * .65]); // [angle, largeur, force, longueur]
       px(A.rayons, (x, y) => { const r = Math.hypot(x, y); if (r > 1) return 0; const a = Math.atan2(y, x); let v = 0; for (const [b, l, f, L] of R) { let e = Math.abs(a - b + 9.4248) % 6.2832 - 3.1416; e = Math.abs(e); const w = l * (1 + .5 * r); if (e < w * 3 && r < L) v += f * Math.exp(-e * e / (w * w)) * Math.pow(1 - r / L, 1.3); } return v * smooth(r, .02, .12); });
-      px(A.anneau, (x, y) => { const r = Math.hypot(x, y), e = (r - .86) / (r < .86 ? .16 : .045); return Math.exp(-e * e) * (r < 1 ? 1 : 0); });
+      px(A.anneau, (x, y) => { const r = Math.hypot(x, y), e = (r - .86) / (r < .86 ? .075 : .04); return Math.exp(-e * e) * (r < 1 ? 1 : 0); });
       px(A.colonne, (x, y) => { const h = (1 - y) / 2; return Math.pow(1 - h, 1.7) * Math.exp(-x * x * (3 + 5 * h)) * smooth(1 - Math.abs(x), 0, .25) * .95; });
       px(A.trait, (x, y) => Math.exp(-y * y * 9) * Math.exp(-x * x * 2.6) * smooth(1 - Math.abs(x), 0, .4));
       px(A.trainee, (x, y) => { const k = (x + 1) / 2; return Math.pow(k, 1.6) * Math.exp(-y * y * 5 / (.35 + .65 * k)) * smooth(1 - x, 0, .14); });
@@ -129,7 +129,7 @@ const Plinko = (() => {
 
   class PeintreGL {
     constructor(cv, at) {
-      const gl = cv.getContext('webgl2', { alpha: false, antialias: false, premultipliedAlpha: true, powerPreference: 'high-performance' }); if (!gl) throw new Error('pas de WebGL 2');
+      const gl = cv.getContext('webgl2', { alpha: true, antialias: false, premultipliedAlpha: true, powerPreference: 'high-performance' }); if (!gl) throw new Error('pas de WebGL 2');
       this.gl = gl; this.cv = cv; const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
       const p = this.p = gl.createProgram();
       gl.attachShader(p, sh(gl.VERTEX_SHADER, `#version 300 es
@@ -147,16 +147,16 @@ const Plinko = (() => {
     fond(cv) { if (this.tF) this.gl.deleteTexture(this.tF); this.tF = this.tex(cv); this.lF = cv.width; this.hF = cv.height; }
     textes(cv) { const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, this.tA); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, TX.y, gl.RGBA, gl.UNSIGNED_BYTE, cv); } // textes : seule cette bande change
     image(couches, W, H) {
-      const gl = this.gl; gl.viewport(0, 0, this.cv.width, this.cv.height); gl.uniform2f(this.uE, W, H);
+      const gl = this.gl; gl.viewport(0, 0, this.cv.width, this.cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform2f(this.uE, W, H);
       for (const [quoi, l] of couches) { if (!l.n) continue; gl.bindTexture(gl.TEXTURE_2D, quoi === 'fond' ? this.tF : this.tA); if (quoi === 'fond') gl.uniform2f(this.uT, this.lF, this.hF); else gl.uniform2f(this.uT, 1024, 2048); gl.bufferData(gl.ARRAY_BUFFER, l.t.subarray(0, l.n * N), gl.DYNAMIC_DRAW); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, l.n); }
     }
     detruit() { const e = this.gl.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); }
   }
   class Peintre2D { // mêmes listes, sans teinte des lumières (elles restent chaudes ou froides)
-    constructor(cv, at) { this.c = cv.getContext('2d', { alpha: false }); this.cv = cv; this.at = at; this.tx = null; }
+    constructor(cv, at) { this.c = cv.getContext('2d'); this.cv = cv; this.at = at; this.tx = null; }
     fond(cv) { this.f = cv; } textes(cv) { this.at.getContext('2d').clearRect(0, TX.y, 1024, 512); this.at.getContext('2d').drawImage(cv, 0, TX.y); }
     image(couches, W, H) {
-      const c = this.c, k = this.cv.width / W;
+      const c = this.c, k = this.cv.width / W; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.cv.width, this.cv.height);
       for (const [quoi, l] of couches) { const im = quoi === 'fond' ? this.f : this.at, t = l.t; let add = 0, al = 1; c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.setTransform(k, 0, 0, k, 0, 0);
         for (let i = 0; i < l.n * N; i += N) { const a = Math.min(1, t[i + 12] * (t[i + 13] ? (t[i + 9] + t[i + 10] + t[i + 11]) / 3 : 1)); if (a !== al) c.globalAlpha = al = a; if (t[i + 13] !== add) { add = t[i + 13]; c.globalCompositeOperation = add ? 'lighter' : 'source-over'; }
           const w = t[i + 2], h = t[i + 3], r = t[i + 4]; if (r) { const s = Math.sin(r) * k, o = Math.cos(r) * k; c.setTransform(o, s, -s, o, t[i] * k, t[i + 1] * k); c.drawImage(im, t[i + 5], t[i + 6], t[i + 7] - t[i + 5], t[i + 8] - t[i + 6], -w / 2, -h / 2, w, h); c.setTransform(k, 0, 0, k, 0, 0); } else c.drawImage(im, t[i + 5], t[i + 6], t[i + 7] - t[i + 5], t[i + 8] - t[i + 6], t[i] - w / 2, t[i + 1] - h / 2, w, h); } }
@@ -168,13 +168,14 @@ const Plinko = (() => {
   /* =====================================================================
      4. LE PLATEAU
      ===================================================================== */
-  const FOND = { x0: 0, x1: 1, y0: 0, y1: 1, ppu: 72, coin: 1.25 }; // zone utile de fond-*.webp (cadre), rempli par l'atelier
+  const FOND = { ppu: 72, coin: 1.25 }; // fond-*.webp : 72 pixels par unité, coins de 1,25 unité gardés intacts
+  const MG = [12, 8, 28]; // la toile déborde un peu de sa boîte (côtés, haut, bas) : la lumière n'est pas coupée net
   const CADRE = .74, CASE = { bas: .378, haut: 1.434, facade: .478, arret: .885 }; // hauteurs à l'écran (en écarts) au-dessus du bas du plateau
   function cree(boite, o = {}) {
     const theme = o.theme || 'pd', horloge = o.horloge || Date.now, calme = () => typeof Kit !== 'undefined' && Kit.calme(), leger = () => document.documentElement.classList.contains('leger');
     const cv0 = document.createElement('canvas'); cv0.className = 'pl-toile'; cv0.setAttribute('aria-hidden', 'true'); boite.prepend(cv0);
     let cv = cv0, art = null, at = null, imFond = null, mort = false, marche = false, raf = 0, W = 0, H = 0, k = 1, dprMax = 0, g = null, rangs = o.rangs || 12, risque = o.risque || 'medium', mults = [], res = null, sale = true, statique = 0;
-    let billes = [], attente = [], pops = [], etins = [], boums = [], flash = [], coups = [], colLueur = 0, der = 0, lent = 0, dernSon = 0, dernCase = 0;
+    let vuL = 0, vuH = 0, billes = [], attente = [], pops = [], etins = [], boums = [], flash = [], coups = [], colLueur = 0, der = 0, lent = 0, dernSon = 0, dernCase = 0;
     const L0 = new Liste(4), L1 = new Liste(4600), L2 = new Liste(4), L3 = new Liste(1400);
     // ---- textes : petites étiquettes préparées à l'avance
     const txCv = toile(1024, 512), txC = txCv.getContext('2d'), cles = new Map(); let txN = 0, txSale = false;
@@ -189,10 +190,10 @@ const Plinko = (() => {
 
     // ---- mise en place : tout se déduit de la taille de la boîte
     function mesure() {
-      const r = boite.getBoundingClientRect(); W = Math.round(r.width); H = Math.round(r.height); if (W < 40 || H < 40) return false;
-      const n = rangs, e = clamp(W * .046, 15, 25), li = W - 2 * e, hi = H - 2 * e, dxMax = Math.min(li / (n + 1.72), 54), fixe = 1.86 + 2.28; // hauteur prise par le col et les cases, en écarts
-      let dx = dxMax, dyE = (hi - fixe * dx) / (n - 1); const mini = .78 * CT, maxi = 1.24 * CT; if (dyE < mini * dx) { dx = hi / (fixe + mini * (n - 1)); dyE = mini * dx; } dyE = Math.min(dyE, maxi * dx);
-      const lb = Math.min(W, Math.round((n + 1.72) * dx + 2 * e + (W > 560 ? 10 : 0))), larg = W - lb < 40 ? W : lb, hb = Math.min(H, Math.round(fixe * dx + dyE * (n - 1) + 2 * e)), x0 = Math.round((W - larg) / 2), y0 = Math.round((H - hb) / 2);
+      const r = boite.getBoundingClientRect(), Lb = Math.round(r.width), Hb = Math.round(r.height); if (Lb < 40 || Hb < 40) return false; W = Lb + 2 * MG[0]; H = Hb + MG[1] + MG[2]; vuL = r.width; vuH = r.height;
+      const n = rangs, e = clamp(Lb * .046, 15, 25), li = Lb - 2 * e, hi = Hb - 2 * e, dxMax = Math.min(li / (n + 1.72), 54), fixe = 1.86 + 2.28; // hauteur prise par le col et les cases, en écarts
+      let dx = dxMax, dyE = (hi - fixe * dx) / (n - 1); const mini = .78 * CT, maxi = 1.36 * CT; if (dyE < mini * dx) { dx = hi / (fixe + mini * (n - 1)); dyE = mini * dx; } dyE = Math.min(dyE, maxi * dx);
+      const lb = Math.min(Lb, Math.round((n + 1.72) * dx + 2 * e + (Lb > 560 ? 10 : 0))), larg = Lb - lb < 40 ? Lb : lb, hb = Math.min(Hb, Math.round(fixe * dx + dyE * (n - 1) + 2 * e)), x0 = MG[0] + Math.round((Lb - larg) / 2), y0 = MG[1] + Math.round((Hb - hb) / 2);
       const bas = y0 + hb - e + e * .1, zero = bas - CASE.bas * dx, cx = W / 2, haut = zero - 2.28 * dx + CASE.bas * dx - dyE * (n - 1), dyP = dyE / dx / CT; // zero = bas du plateau ; haut = pied des picots de la 1re rangée
       const arret = (zero - CASE.arret * dx - haut - ZB * ST * dx) / dx / CT - (n - 1) * dyP; // chute après la dernière rangée, en unités du plateau
       g = { n, e, dx, dyE, dyP, x0, y0, l: larg, h: hb, cx, haut, zero, arret }; k = Math.min(dprMax || 9, W > 700 ? 2 : 2.5, window.devicePixelRatio || 1); cv.width = Math.round(W * k); cv.height = Math.round(H * k); return true;
@@ -201,11 +202,10 @@ const Plinko = (() => {
 
     // ---- décor fixe : cadre découpé en neuf morceaux, cases, chiffres gravés
     function decor() {
-      const c0 = toile(W * k, H * k), c = c0.getContext('2d'), { x0, y0, l, h, e, dx } = g, F = FOND, q = F.coin * F.ppu, z = e / (CADRE * F.ppu), Q = q * z, f = imFond, sx = F.x0, sy = F.y0, sl = F.x1 - F.x0, sh = F.y1 - F.y0; c.setTransform(k, 0, 0, k, 0, 0); c.imageSmoothingQuality = 'high';
-      const fondP = getComputedStyle(boite).getPropertyValue('--pl-fond').trim() || '#07080a'; c.fillStyle = fondP; c.fillRect(0, 0, W, H); if (o.decor) o.decor(c, W, H, g);
-      if (l < W || h < H) { c.save(); c.shadowColor = 'rgb(0 0 0 / .9)'; c.shadowBlur = 34; c.shadowOffsetY = 16; c.fillStyle = '#000'; c.fillRect(x0 + 3, y0 + 3, l - 6, h - 6); c.restore(); }
-      const col = [[sx, q, x0, Q], [sx + q, sl - 2 * q, x0 + Q, l - 2 * Q], [sx + sl - q, q, x0 + l - Q, Q]], lig = [[sy, q, y0, Q], [sy + q, sh - 2 * q, y0 + Q, h - 2 * Q], [sy + sh - q, q, y0 + h - Q, Q]], r = l < W ? 3 : 0;
-      c.save(); if (r) { c.beginPath(); c.roundRect(x0, y0, l, h, r); c.clip(); } for (const [a, b, u, v] of col) for (const [d, m, w, y] of lig) c.drawImage(f, a, d, b, m, u, w, v + (b === q ? 0 : .5), y + (m === q ? 0 : .5)); c.restore();
+      const c0 = toile(W * k, H * k), c = c0.getContext('2d'), { x0, y0, l, h, e, dx } = g, F = FOND, q = F.coin * F.ppu, z = e / (CADRE * F.ppu), Q = q * z, f = imFond, sx = 0, sy = 0, sl = f.width, sh = f.height; c.setTransform(k, 0, 0, k, 0, 0); c.imageSmoothingQuality = 'high';
+      c.save(); c.shadowColor = 'rgb(0 0 0 / .85)'; c.shadowBlur = 30 * k; c.shadowOffsetY = 14 * k; c.fillStyle = '#000'; c.fillRect(x0 + 3, y0 + 3, l - 6, h - 6); c.restore();
+      const col = [[sx, q, x0, Q], [sx + q, sl - 2 * q, x0 + Q, l - 2 * Q], [sx + sl - q, q, x0 + l - Q, Q]], lig = [[sy, q, y0, Q], [sy + q, sh - 2 * q, y0 + Q, h - 2 * Q], [sy + sh - q, q, y0 + h - Q, Q]], r = 3;
+      c.save(); c.beginPath(); c.roundRect(x0, y0, l, h, r); c.clip(); for (const [a, b, u, v] of col) for (const [d, m, w, y] of lig) c.drawImage(f, a, d, b, m, u, w, v + (b === q ? 0 : .5), y + (m === q ? 0 : .5)); c.restore();
       // cases : la même tuile d'acier, revenue à la flamme de plus en plus fort vers les bords
       const [ax, ay, al, ah] = A.case, tl = Math.ceil(al), t = toile(tl, ah), tc = t.getContext('2d'), hT = (CASE.bas + CASE.haut) * dx, yT = g.zero - CASE.haut * dx, px = clamp(dx * .47, 11.5, 21);
       mults.forEach((m, i) => {
@@ -228,7 +228,7 @@ const Plinko = (() => {
     function impact(b) {
       const m = b.m, kk = chaleur(m), co = teinte(kk), f = flash[b.K]; if (!f) return; f.i = Math.max(f.i, .55 + .75 * kk); f.c = co;
       const fort = m >= 10 && (b.moi || m >= 25); if (fort && !calme()) boum(b.K, m, co);
-      if (b.moi || m >= 10) { const x = X(caseX(b.K)), p = { x, y: g.zero - 1.05 * g.dx, t: der, s: '×' + texte(m), k: kk, g: m >= 10 ? 1.55 : m >= 2 ? 1.12 : .92, d: m >= 10 ? 1900 : 900 }; const deja = pops.filter(q => Math.abs(q.x - x) < 6 && der - q.t < 320).length; p.y -= deja * 14; pops.push(p); if (pops.length > 26) pops.shift(); }
+      if (b.moi && (m >= 2 || b.lot.cases.length < 8) || m >= 10) { const x = X(caseX(b.K)), p = { x, y: g.zero - 1.05 * g.dx, t: der, s: '×' + texte(m), k: kk, g: m >= 10 ? 1.55 : m >= 2 ? 1.12 : .92, d: m >= 10 ? 1900 : 900 }; const deja = pops.filter(q => Math.abs(q.x - x) < 6 && der - q.t < 320).length; p.y -= deja * 14; pops.push(p); if (pops.length > 26) pops.shift(); }
       if (o.son === false) return; const nb = billes.length, dt = der - dernCase; // sons : jamais une bouillie quand il pleut
       if (dt > (nb > 40 ? 70 : 34) || m >= 10) { dernCase = der; Sons.joue('case_plinko', { v: (b.moi ? .62 : .24) / (1 + nb / 60), demi: Math.round(12 * kk) - 3, pan: caseX(b.K) / g.n }); }
       if (b.moi && m >= 10) { Sons.joue(m >= 200 ? 'gain_enorme' : m >= 50 ? 'gain_gros' : 'gain_moyen', { v: .85, delai: .05 }); if (m >= 50) Sons.joue('whoosh_grave', { v: .7 }); }
@@ -250,14 +250,14 @@ const Plinko = (() => {
         if (p >= N1) { if (!b.pose) arrivee(b, h - b.t1 > 1500); const u = (h - b.t1) / 230; if (u >= 1 || !b.vu) { billes[i] = billes[billes.length - 1]; billes.pop(); continue; } const s = N1 * 3; b.x = b.T.P[s] * b.mi; const re = u < .42 ? .16 * Math.sin(u / .42 * Math.PI) : 0; b.y = b.T.P[s + 1] - re + (u > .42 ? .95 * Math.pow((u - .42) / .58, 1.6) : 0); b.a = b.T.P[s + 2] * b.mi; b.fin = u; }
         else { p = Math.max(0, p); const j = Math.min(N1 - 1, Math.floor(p)), f = p - j, s = j * 3, P = b.T.P; b.x = (P[s] + (P[s + 3] - P[s]) * f) * b.mi + b.dec * smooth(p, 0, 30) * smooth(N1 - p, 0, 60); b.y = P[s + 1] + (P[s + 4] - P[s + 1]) * f; b.a = (P[s + 2] + (P[s + 5] - P[s + 2]) * f) * b.mi; b.fin = 0; const jj = Math.max(0, j - 5) * 3; b.px = P[jj] * b.mi; b.py = P[jj + 1]; } }
       if (billes.length > 1) billes.sort((a, b) => b.y - a.y); // de bas en haut : la caméra regarde d'en haut
-      if (!zen || nb < 60) for (const b of billes) if (b.vu && !b.fin) { const x = X(b.x), y = YB(b.y); if (plein < 2) L1.pose(A.ombre, x, y, dx * 2, dx * 2, 0, 1, 1, 1, plein ? .7 : .95); }
+      if (!zen || nb < 60) for (const b of billes) if (b.vu && !b.fin) { const x = X(b.x), y = YB(b.y); if (plein < 2) L1.pose(A.ombre, x, y, dx * 2, dx * 2, 0, 1, 1, 1, plein ? .5 : .7); }
       if (plein < 2 && !zen) for (const b of billes) if (b.vu && !b.fin && b.px !== undefined) { const x = X(b.x), y = YB(b.y), xx = X(b.px), yy = YB(b.py), l = Math.hypot(x - xx, y - yy); if (l < dx * .12) continue; const c = RGB[b.c]; L1.pose(A.trainee, (x + xx) / 2, (y + yy) / 2, l + dx * .3, dx * .42, Math.atan2(y - yy, x - xx), c[0], c[1], c[2], (b.moi ? .42 : .26) * (plein ? .7 : 1), 1); }
       // 3. picots et billes, rangée par rangée en remontant
       let q = 0; const tb = dx * .60, S = A; const pose = b => { if (!b.vu) return; const x = X(b.x), y = YB(b.y), z = b.moi ? 1.06 : 1, f = ((Math.round(-b.a / 6.2832 * 16) % 16) + 16) % 16; if (b.moi && plein < 2 && o.halo !== false && !b.fin) L1.pose(A.halo, x, y, dx * 1.5, dx * 1.5, 0, RGB[b.c][0], RGB[b.c][1], RGB[b.c][2], .26, 1); BIL[0] = f * 64; BIL[1] = b.c * 64; L1.pose(BIL, x, y, tb * z, tb * z); };
       while (q < billes.length && billes[q].y > (n - 1) * g.dyP) pose(billes[q++]);
       for (let r = n - 1; r >= 0; r--) {
         const y = Y(r * g.dyP) + dx * .05, iy = r < n / 3 ? 0 : r < n * 2 / 3 ? 1 : 2;
-        for (let j = 0; j < r + 3; j++) { const px = j - (r + 2) / 2, ix = clamp(Math.round(px / (n / 2) * 2) + 2, 0, 4); PIC[0] = ix * 72; PIC[1] = 580 + iy * 72; const v = .94 + ((r * 7 + j * 13) % 5) * .025; L1.pose(PIC, X(px), y, dx, dx, 0, v, v, v, 1);
+        for (let j = 0; j < r + 3; j++) { const px = j - (r + 2) / 2, ix = clamp(Math.round(px / (n / 2) * 2) + 2, 0, 4); PIC[0] = ix * 72; PIC[1] = 580 + iy * 72; const v = 1.32 + ((r * 7 + j * 13) % 5) * .04; L1.pose(PIC, X(px), y, dx, dx, 0, v, v, v, 1);
           const c = coups[r * 24 + j]; if (c) { const a = c.f * Math.pow(Math.max(0, 1 - (t - c.t) / 320), 2); if (a > .01) L1.pose(A.picotEclat, X(px), y, dx, dx, 0, 1.2, 1.1, 1, a * 1.3, 1); }
           if (r > n - 5 || eclair > .01) { let R0 = 0, G0 = 0, B0 = 0; if (r > n - 5) for (let i = Math.max(0, j + ((n - r - 2) >> 1) - 3), z = Math.min(n, i + 6); i <= z; i++) { const f = flash[i]; if (f.i > .02) { const ex = caseX(i) - px, ey = (n - r) * .9, a = f.i / (1 + ex * ex + ey * ey) * 1.6; R0 += a * f.c[0]; G0 += a * f.c[1]; B0 += a * f.c[2]; } }
             for (const b of boums) { const u = (t - b.t) / 1000, d = Math.hypot(X(px) - b.x, y - b.y) / dx, o2 = (u * 26 - d) / 3.2, a = b.f * (Math.exp(-o2 * o2) * 1.6 + Math.pow(Math.max(0, 1 - (t - b.t) / b.d), 2) * 3 / (2 + d * .5)); R0 += a * b.c[0]; G0 += a * b.c[1]; B0 += a * b.c[2]; } // une onde de lumière remonte les picots
@@ -268,8 +268,8 @@ const Plinko = (() => {
       // 4. façades devant les billes qui s'enfoncent, puis tout ce qui brille
       const fa = g.fac; L2.pose([g.x0 * k, fa.y * k, g.l * k, fa.h * k], g.x0 + g.l / 2, fa.y + fa.h / 2, g.l, fa.h); if (eclair > .01) L2.pose([g.x0 * k, fa.y * k, g.l * k, fa.h * k], g.x0 + g.l / 2, fa.y + fa.h / 2, g.l, fa.h, 0, ec.c[0], ec.c[1], ec.c[2], eclair * .85, 1);
       const hl = 196 / 72 * dx, yl = g.zero + CASE.bas * dx - hl / 2; for (let i = 0; i <= n; i++) { const f = flash[i]; if (f.i <= .01) continue; const x = X(caseX(i)), a = f.i; L3.pose(A.lueur, x, yl, 3 * dx, hl, 0, f.c[0], f.c[1], f.c[2], a * 1.25, 1); L3.pose(A.halo, x, g.zero - .1 * dx, dx * 1.7, dx * 1.5, 0, f.c[0], f.c[1], f.c[2], a * .5, 1);
-        const s = etiq(texte(mults[i], true), 'grave'), z = g.pxG / 36, tl = Math.min(1, dx * .86 / (z * 122)); L3.pose(s, x, g.ytG - 15 * z, TX.w * z, TX.h * z, 0, .35 + .65 * f.c[0], .35 + .65 * f.c[1], .35 + .65 * f.c[2], Math.min(1, a * 1.5)); f.i *= Math.exp(-dt * 4.6); }
-      for (const b of boums) { const u = (t - b.t) / b.d; if (u >= 1) continue; const i = b.f * Math.pow(1 - u, 2), c = b.c, z = dx * (9 + 13 * b.f); L3.pose(A.rayons, b.x, b.y, z * (1 + u * .35), z * (1 + u * .35), b.a + u * .5, c[0], c[1], c[2], i * .85, 1); L3.pose(A.rayons, b.x, b.y, z * .8, z * .8, -b.a - u * .7, 1, .92, .8, i * .5, 1); const cr = Math.pow(1 - u, 5); L3.pose(A.halo, b.x, b.y, dx * 7 * (1 + b.f), dx * 5.4 * (1 + b.f), 0, 1, .93, .82, cr * 1.2, 1); const ro = doux(Math.min(1, u * 2.6)); L3.pose(A.anneau, b.x, b.y, dx * 26 * b.f * ro + dx, dx * 26 * b.f * ro + dx, 0, c[0], c[1], c[2], (1 - ro) * .5, 1); }
+        const s = etiq(texte(mults[i], true), 'grave'), z = g.pxG / 36, tl = Math.min(1, dx * .86 / (z * 122)); L3.pose(s, x, g.ytG - 15 * z, TX.w * z, TX.h * z, 0, .6 + .4 * f.c[0], .6 + .4 * f.c[1], .6 + .4 * f.c[2], smooth(a, .3, .55)); f.i *= Math.exp(-dt * 4.6); }
+      for (const b of boums) { const u = (t - b.t) / b.d; if (u >= 1) continue; const i = b.f * Math.pow(1 - u, 2), c = b.c, z = dx * (9 + 13 * b.f); L3.pose(A.rayons, b.x, b.y, z * (1 + u * .35), z * (1 + u * .35), b.a + u * .5, c[0], c[1], c[2], i * .85, 1); L3.pose(A.rayons, b.x, b.y, z * .8, z * .8, -b.a - u * .7, 1, .92, .8, i * .5, 1); const cr = Math.pow(1 - u, 5); L3.pose(A.halo, b.x, b.y, dx * 7 * (1 + b.f), dx * 5.4 * (1 + b.f), 0, 1, .93, .82, cr * 1.2, 1); const ro = doux(Math.min(1, u * 2.6)); L3.pose(A.anneau, b.x, b.y, dx * 26 * b.f * ro + dx, dx * 26 * b.f * ro + dx, 0, c[0], c[1], c[2], (1 - ro) * .55, 1); }
       for (let i = etins.length - 1; i >= 0; i--) { const s = etins[i], u = (t - s.t) / s.d; if (u >= 1) { etins[i] = etins[etins.length - 1]; etins.pop(); continue; } s.vy += 17 * dx * dt; s.vx *= Math.exp(-dt * 1.2); s.vy *= Math.exp(-dt * .5); s.x += s.vx * dt; s.y += s.vy * dt; const v = Math.hypot(s.vx, s.vy), a = 1 - u; L3.pose(A.trait, s.x, s.y, Math.max(dx * .2, v * .035) * s.l * 1.5, dx * .11 * s.l, Math.atan2(s.vy, s.vx), 1, .55 + .4 * a, .2 + .55 * a * a, a * 1.4, 1); }
       // 5. col d'où tombent les billes
       const lc = 230 / 72 * dx, hc = 2 * dx, yc = Y(-1.62 * 1) - dx * .34; L3.pose(A.col, g.cx, yc, lc, hc); if (colLueur > .01) { L3.pose(A.halo, g.cx, yc + dx * .55, dx * 3.4, dx * 2, 0, 1, .8, .5, colLueur * .5, 1); colLueur *= Math.exp(-dt * 3.4); }
@@ -305,7 +305,7 @@ const Plinko = (() => {
     }
     const polices = typeof document.fonts !== 'undefined' && document.fonts.load ? Promise.race([Promise.all([document.fonts.load('20px Anton', '0123,×'), document.fonts.load('700 20px Bricolage', '0123,×')]), new Promise(r => setTimeout(r, 1500))]).catch(() => {}) : Promise.resolve();
     let essai = 0; const demarre = () => Promise.all([atlas(), charge(IMG + `fond-${theme}.webp`), polices]).then(([a, f]) => { if (mort) return; at = a; imFond = f; neuf(); boite.classList.add('pl-pret'); reveille(); }).catch(e => { console.error('plinko :', e); if (!mort && essai++ < 5) setTimeout(demarre, 1500 * essai); }); demarre();
-    const obs = new ResizeObserver(() => { const r = boite.getBoundingClientRect(); if (Math.abs(r.width - W) > 1 || Math.abs(r.height - H) > 1) { sale = true; reveille(); } }); obs.observe(boite);
+    const obs = new ResizeObserver(() => { const r = boite.getBoundingClientRect(); if (Math.abs(r.width - vuL) > 1 || Math.abs(r.height - vuH) > 1) { sale = true; reveille(); } }); obs.observe(boite);
     const modeObs = new MutationObserver(() => { if (at && (boite.dataset.peintre === '2d') !== (leger() || o.gl === false)) { neuf(); reveille(); } }); modeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     return {
       lache, reveille, boite,
