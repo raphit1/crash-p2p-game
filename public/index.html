@@ -656,7 +656,7 @@
             <details class="ja-fair"><summary>🔒 Équité prouvable (hash SHA-256)</summary><div id="hlProof" class="ja-proof"></div></details>
             <div class="card rank-card ja-rank"><h4>🏆 Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
         </div>
-        <div id="cf-screen" class="hidden cz-game ja-game">
+        <div id="cf-screen" class="hidden cz-game cf-jeu">
             <div class="cz-topbar">
                 <button class="cz-btn cz-btn--ghost cz-btn--icon cz-back" onclick="returnToHub()" aria-label="Retour aux jeux">‹</button>
                 <span class="cz-tb-timer">⏳ <span class="sessionTimerDisplay">--:--</span></span>
@@ -664,27 +664,22 @@
                 <button class="musicBtn cz-btn cz-btn--ghost cz-btn--icon" onclick="toggleMusic()" title="Musique on/off">🎵</button>
             </div>
 
-            <section class="cz-stage ja-frame cz-felt ja-cf">
-                <div class="ja-head"><span class="ja-name">Pile ou Face</span><div class="history-bar" id="cfHist"></div></div>
-                <div class="cf-stage"><div class="cf-coin" id="cfCoin"><div class="cf-face">€</div><div class="cf-face back">👑</div></div></div>
+            <section class="cz-stage cf-scene" id="cfScene">
+                <canvas id="cfCanvas" aria-hidden="true"></canvas>
+                <div class="cf-plat" id="cfPlat" aria-hidden="true"><i><img src="/img/cf/pile.webp" alt="" loading="lazy"><img src="/img/cf/face.webp" alt="" loading="lazy"></i></div>
+                <div class="cf-haut"><div class="cf-hist" id="cfHist" aria-label="Derniers lancers"></div><div class="cf-serie"><small>Série</small><b id="cfStreak">0</b></div></div>
+                <p id="cfStatus" class="cf-dit" role="status">Choisis ton côté</p>
             </section>
-            <p id="cfStatus" class="ja-status">50 / 50, gain ×1,97. Choisis ton côté et lance la pièce !</p>
-            <div class="ja-stats"><div class="cz-stat"><small>Multiplicateur</small><b>x1.97</b></div><div class="cz-stat"><small>Gain si gagné</small><b id="cfGain">0 🪙</b></div><div class="cz-stat"><small>Série</small><b id="cfStreak">0</b></div></div>
             <div class="cz-controls">
-            <div class="cz-panel ja-panel">
-                <div class="ja-bet" id="cfQuick">
-                    <div class="ja-amt-row">
-                        <label class="ja-amt"><small>Mise</small><span class="ja-amt-in"><input type="number" id="cfBet" value="50" min="1" inputmode="numeric"><i>🪙</i></span></label>
-                        <button type="button" class="cz-btn cz-btn--ghost" data-f=".5">÷2</button><button type="button" class="cz-btn cz-btn--ghost" data-f="2">×2</button><button type="button" class="cz-btn cz-btn--ghost" data-f="max">Max</button>
-                    </div>
-                    <div class="ja-chips"><button type="button" class="cz-chip cz-chip--10" data-a="10">10</button><button type="button" class="cz-chip cz-chip--50" data-a="50">50</button><button type="button" class="cz-chip cz-chip--100" data-a="100">100</button><button type="button" class="cz-chip cz-chip--500" data-a="500">500</button></div>
+                <div class="cf-cotes" role="group" aria-label="Ton côté">
+                    <button id="cfPile" type="button" aria-pressed="true"><img src="/img/cf/pile.webp" alt="" loading="lazy"><span>Pile</span></button>
+                    <button id="cfFace" type="button" aria-pressed="false"><img src="/img/cf/face.webp" alt="" loading="lazy"><span>Face</span></button>
                 </div>
+                <div class="cz-panel cf-mise"><div id="cfMise"></div></div>
             </div>
-            <div class="cz-seg ja-seg ja-side"><button id="cfPile" class="on" type="button">€ Pile</button><button id="cfFace" type="button">👑 Face</button></div>
-            </div>
-            <div class="cz-cta"><button id="cfFlipBtn" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block" onclick="cfFlip()">Lancer la pièce 🪙</button></div>
-            <details class="ja-fair"><summary>🔒 Équité prouvable (hash SHA-256)</summary><div id="cfProof" class="ja-proof"></div></details>
-            <div class="card rank-card ja-rank"><h4>🏆 Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
+            <div class="cz-cta"><button id="cfFlipBtn" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block" data-son="" onclick="cfFlip()"><span>Lancer la pièce</span><small>×1,97 · gain <b id="cfGain">98</b></small></button></div>
+            <details class="ja-fair"><summary>Équité</summary><div id="cfProof" class="ja-proof"></div></details>
+            <div class="card rank-card ja-rank"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
         </div>
         <div id="cr-screen" class="hidden cz-game jb-game">
             <div class="cz-topbar">
@@ -955,6 +950,8 @@
     <script src="/js/table-cartes.js?v=1"></script>
     <script src="/js/catalogue.js?v=1"></script>
     <script src="/js/jeux.js?v=1"></script>
+    <script src="/js/piece3d.js?v=1"></script>
+    <script src="/js/duel-appel.js?v=1"></script>
     <script src="/shared-constants.js?v=1"></script>
     <script src="/js/roulette-roue.js?v=1"></script>
     <script src="/js/roulette-tapis.js?v=1"></script>

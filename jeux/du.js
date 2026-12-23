@@ -9,7 +9,7 @@
    - pile ou face et choix du robot : graine tirée et empreinte publiée AVANT le duel, graine révélée à la fin.
    Un joueur a au plus un défi ouvert et un duel en cours.
    ===================================================================== */
-const D = { invit: 60000, entree: 3600, entreeRobot: 2000, entreeRevanche: 1900, choix: 8000, retour: 5000, pfc: 5200, pfcEgal: 4300, piece: 5000, absent: 10000, garde: 120000 };
+const D = { invit: 60000, entree: 3600, entreeRobot: 2000, entreeRevanche: 1900, choix: 8000, retour: 5000, pfc: 5200, pfcEgal: 4300, piece: 5000, absent: 10000, pause: 260, garde: 120000 };
 const FORMATS = [1, 3, 5], ROBOT = 1.97, GARDES = 8;
 const bat = (a, b) => (a - b + 3) % 3 === 1; // 0 pierre, 1 feuille, 2 ciseaux : chacun bat le précédent
 
@@ -146,7 +146,7 @@ module.exports = ctx => {
       sur('du-choisir', (room, p, { id: q, c }) => {
         const t = T.get(room.code), d = t && typeof q === 'string' && t.duels.get(q); if (!d || d.phase !== 'choix' || d.jeu !== 'pfc' || ![0, 1, 2].includes(c)) return;
         const x = d.j.find(y => y.p === p); if (!x || x.choix != null) return; scelle(x, c); x.hasard = false; socket.emit('du-moi', { id: d.id, c });
-        if (d.j.every(y => y.choix != null)) { plus(d, 260, () => revele(d)); d.fin = Math.min(d.fin, Date.now() + 260); } montre(d);
+        if (d.j.every(y => y.choix != null)) { plus(d, D.pause, () => revele(d)); d.fin = Math.min(d.fin, Date.now() + D.pause); } montre(d);
       });
       sur('du-revanche', (room, p, { id: q }) => { // le premier qui appuie propose, le second accepte
         if (!ctx.jouable(room)) return; const t = T.get(room.code), d = t && typeof q === 'string' && t.duels.get(q); if (!d || d.phase !== 'fin') return refuse('Cette revanche n\'est plus disponible.'); const i = d.j.findIndex(x => x.p === p); if (i < 0) return; if (occupe(t, p)) return; const autre = d.j[1 - i].p;
