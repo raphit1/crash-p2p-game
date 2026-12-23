@@ -23,10 +23,10 @@
 .nl-foret > b:nth-of-type(1) { --x: 8%; --y: 24%; --d: 9s; --r: 0s; } .nl-foret > b:nth-of-type(2) { --x: 90%; --y: 40%; --d: 11s; --r: -3s; } .nl-foret > b:nth-of-type(3) { --x: 22%; --y: 12%; --d: 13s; --r: -7s; } .nl-foret > b:nth-of-type(4) { --x: 62%; --y: 20%; --d: 10s; --r: -5s; } .nl-foret > b:nth-of-type(5) { --x: 4%; --y: 78%; --d: 12s; --r: -2s; } .nl-foret > b:nth-of-type(6) { --x: 95%; --y: 84%; --d: 9.5s; --r: -6s; } .nl-foret > b:nth-of-type(7) { --x: 44%; --y: 94%; --d: 14s; --r: -9s; } .nl-foret > b:nth-of-type(8) { --x: 72%; --y: 91%; --d: 11s; --r: -1s; } .nl-foret > b:nth-of-type(9) { --x: 30%; --y: 86%; --d: 12.5s; --r: -4s; }
 @keyframes nlLuciole { 0%, 100% { opacity: 0; transform: none; } 18% { opacity: 1; } 34% { opacity: .25; transform: translate(16px, -14px); } 52% { opacity: 1; transform: translate(-8px, -26px); } 74% { opacity: .5; transform: translate(-22px, -8px); } }
 /* pendant un bonus, la lune grossit et la nuit se referme */
-.nl-scene.bonus .nl-lune { --gl: 2.15; left: 50%; } .nl-scene.bonus .nl-halo { left: 50%; transform: scale(1.7); } .nl-scene.super .nl-lune { --gl: 2.7; filter: sepia(1) saturate(3.4) hue-rotate(-36deg) brightness(.74); } .nl-scene.super .nl-halo { background: radial-gradient(closest-side, rgb(255 140 90 / .42), rgb(190 60 40 / .16) 48%, transparent); }
+.nl-scene.bonus .nl-lune { --gl: 2.15; left: 50%; filter: brightness(.80); } .nl-scene.bonus .nl-halo { left: 50%; transform: scale(1.7); } .nl-scene.super .nl-lune { --gl: 2.7; filter: sepia(1) saturate(3.4) hue-rotate(-36deg) brightness(.74); } .nl-scene.super .nl-halo { background: radial-gradient(closest-side, rgb(255 140 90 / .42), rgb(190 60 40 / .16) 48%, transparent); }
 
 /* ---------- Titre et jackpots ---------- */
-.nl-titre { margin: 0; line-height: 0; } .nl-titre img { width: min(74vw, 300px); height: auto; aspect-ratio: var(--r-logo, 4.4); filter: drop-shadow(0 6px 10px rgb(0 0 0 / .75)); }
+.nl-titre { margin: 0; line-height: 0; } .nl-titre img { width: min(74vw, 300px); height: auto; aspect-ratio: var(--r-logo, 4.4); filter: drop-shadow(0 2px 3px rgb(0 0 0 / .85)) drop-shadow(0 6px 12px rgb(0 0 0 / .8)); }
 .nl-jps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; width: 100%; max-width: 560px; }
 .nl-jk { --k: #b9b2ab; position: relative; min-width: 0; margin-top: 13px; padding: 19px 2px 6px; text-align: center; border-radius: 12px; background: linear-gradient(180deg, rgb(30 26 27 / .86), rgb(10 9 12 / .92)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k) 45%, transparent), inset 0 1px 0 rgb(255 255 255 / .14), 0 6px 14px -6px #000; }
 .nl-jk img { position: absolute; left: 50%; top: -14px; width: 33px; height: 33px; margin-left: -16.5px; filter: drop-shadow(0 3px 4px rgb(0 0 0 / .7)); }
@@ -43,7 +43,7 @@
 .nl-r { position: relative; min-width: 0; overflow: hidden; background: url(/img/sl/planches.webp) 50% 50% / 100% 100%; box-shadow: inset 7px 0 9px -6px #000, inset -7px 0 9px -6px #000; }
 .nl-r:nth-child(even) { background-position: 0 0; }
 .nl-p { display: grid; grid-template-rows: repeat(var(--rows, 3), 1fr); }
-.nl-c { position: relative; min-width: 0; aspect-ratio: 1 / 1.07; display: grid; place-items: center; transition: opacity .3s, filter .3s; }
+.nl-c { position: relative; min-width: 0; aspect-ratio: 1 / 1.07; display: grid; grid-template: 100% / 100%; place-items: center; transition: opacity .3s, filter .3s; }
 .nl-s { grid-area: 1 / 1; width: 96%; height: 92%; object-fit: contain; -webkit-user-drag: none; user-select: none; filter: drop-shadow(0 6px 5px rgb(0 0 0 / .62)); }
 .nl-s.k-WO, .nl-s.k-VA, .nl-s.k-OW { width: 102%; height: 98%; } .nl-s.k-WD { width: 104%; height: 100%; } .nl-s:is(.k-A, .k-K, .k-Q, .k-J, .k-TE, .k-NE) { width: 80%; height: 76%; } .nl-s.k-HT { width: 100%; height: 97%; }
 .nl-c.wild::before, .nl-c.lant::before, .nl-c.gsaw::before, .nl-c.sawc::before { content: ''; position: absolute; inset: 0; background: radial-gradient(52% 50% at 50% 50%, rgb(var(--h) / .42), transparent); } .nl-c.wild { --h: 170 200 255; } .nl-c.lant { --h: 255 140 40; } .nl-c.gsaw { --h: 255 185 70; } .nl-c.sawc { --h: 130 160 210; }
@@ -142,10 +142,14 @@
 
 /* ---------- Ordinateur ---------- */
 @media (min-width: 1000px) {
-  .nl-scene { padding: 16px 18px 16px; gap: 10px; } .nl-titre img { width: min(56%, 340px); } .nl-lune { width: 190px; height: 190px; margin-left: -95px; } .nl-cab, .nl-jps, .nl-msg, .nl-qd { max-width: min(640px, max(430px, calc((100dvh - 390px) * 1.5))); } .nl-cadre { padding: 24px; } .nl-cadre::after { border-width: 88px; border-image-width: 88px; }
+  .nl-scene { padding: 16px 18px 16px; gap: 10px; } .nl-titre img { width: min(56%, 340px); } .nl-lune { width: 190px; height: 190px; margin-left: -95px; } .nl-cab, .nl-jps, .nl-msg, .nl-qd { max-width: min(640px, max(430px, calc((100dvh - 500px) * 1.5))); } .nl-cadre { padding: 24px; } .nl-cadre::after { border-width: 88px; border-image-width: 88px; }
+  .nl-qd { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 8px 14px; align-items: center; padding: 10px 14px; } .nl-qd-e { margin: 0; } .nl-qd-h { grid-row: span 2; } .nl-qd-k { min-width: 0; } .nl-qd > small { display: none; } .nl-qd-b button { min-height: 44px; font-size: 14.5px; }
   .nl-jk { margin-top: 18px; padding: 25px 4px 8px; } .nl-jk img { top: -19px; width: 44px; height: 44px; margin-left: -22px; } .nl-jk b { font-size: 19px; } .nl-jk span { font-size: 13px; } .nl-g.haut .nl-c { height: clamp(52px, calc((100dvh - 440px) / 6), 92px); } .nl-prix b { font-size: 26px; } .nl-g.haut .nl-prix b { font-size: 21px; } .nl-loup { left: 0; width: min(56%, 420px); }
 }
 @media (max-width: 380px) { .nl-jk b { font-size: 13.5px; } .nl-cadre { padding: 15px; } .nl-cadre::after { border-width: 54px; border-image-width: 54px; } .nl-prix b { font-size: 15px; } .nl-qd-b button { font-size: 14px; } }
+
+/* petit écran : pendant un Super bonus (6 rangées), le titre laisse la place aux maisons */
+@media (max-height: 740px) and (max-width: 999px) { .nl-scene.super .nl-titre { display: none; } .nl-scene.super { gap: 5px; padding-top: 6px; } .nl-scene.super .nl-hud { margin-bottom: 4px; padding: 5px 12px; } }
 
 /* ---------- Mode léger et animations réduites : images fixes ---------- */
 html.leger :is(.nl-brume, .nl-foret > b, .nl-c.lant .nl-s, .nl-g.vent .nl-m, .nl-c.hit::after, .nl-c.glow::after) { animation: none !important; } html.leger .nl-foret > b { display: none; } html.leger :is(.nl-s, .nl-lune, .nl-loup img, .nl-t3, .nl-lame, #swhWrap, .nl-titre img) { filter: none; }
