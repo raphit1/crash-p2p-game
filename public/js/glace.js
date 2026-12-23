@@ -15,7 +15,7 @@ const Glace = (() => {
   const son = (n, o) => { if (typeof Sons !== 'undefined') try { Sons.joue(n, o); } catch (e) {} };
 
   /* ---------- Images ---------- */
-  /*ATLAS*/const ATLAS = {L1:{x:0,y:0,w:293,h:116,uw:0.357,uh:0.1413,yh:0.3955},L1f:{x:295,y:0,w:293,h:116,uw:0.357,uh:0.1413,yh:0.3955},S1:{x:590,y:0,w:121,h:116,uw:0.1474,uh:0.1413,yh:0.3967},S1f:{x:713,y:0,w:121,h:116,uw:0.1474,uh:0.1413,yh:0.3967},L0:{x:836,y:0,w:293,h:114,uw:0.357,uh:0.1389,yh:0.3967},L0f:{x:0,y:118,w:293,h:114,uw:0.357,uh:0.1389,yh:0.3967},S0:{x:295,y:118,w:121,h:114,uw:0.1474,uh:0.1389,yh:0.3967},S0f:{x:418,y:118,w:121,h:114,uw:0.1474,uh:0.1389,yh:0.3967},L0t:{x:541,y:118,w:293,h:114,uw:0.357,uh:0.1389,yh:0.3967},M0t:{x:836,y:118,w:293,h:114,uw:0.357,uh:0.1389,yh:0.3967},S0t:{x:0,y:234,w:293,h:114,uw:0.357,uh:0.1389,yh:0.3967},M0:{x:295,y:234,w:188,h:112,uw:0.229,uh:0.1365,yh:0.3979},M0f:{x:485,y:234,w:188,h:112,uw:0.229,uh:0.1365,yh:0.3979},M1:{x:675,y:234,w:188,h:112,uw:0.229,uh:0.1365,yh:0.3967},M1f:{x:865,y:234,w:188,h:112,uw:0.229,uh:0.1365,yh:0.3967},rive:{f:276.0,hz:45.78},depart:{f:193.2,hz:64.4}};/*FIN*/
+  /*ATLAS*/const ATLAS = {L1:{x:0,y:0,w:293,h:116,uw:0.357,uh:0.1413,yh:0.3955},L1f:{x:295,y:0,w:293,h:116,uw:0.357,uh:0.1413,yh:0.3955},S1:{x:590,y:0,w:121,h:116,uw:0.1474,uh:0.1413,yh:0.3967},S1f:{x:713,y:0,w:121,h:116,uw:0.1474,uh:0.1413,yh:0.3967},L0:{x:836,y:0,w:293,h:114,uw:0.357,uh:0.1389,yh:0.3967},L0f:{x:0,y:118,w:293,h:114,uw:0.357,uh:0.1389,yh:0.3967},S0:{x:295,y:118,w:121,h:114,uw:0.1474,uh:0.1389,yh:0.3967},S0f:{x:418,y:118,w:121,h:114,uw:0.1474,uh:0.1389,yh:0.3967},M0:{x:541,y:118,w:188,h:112,uw:0.229,uh:0.1365,yh:0.3979},M0f:{x:731,y:118,w:188,h:112,uw:0.229,uh:0.1365,yh:0.3979},M1:{x:921,y:118,w:188,h:112,uw:0.229,uh:0.1365,yh:0.3967},M1f:{x:0,y:234,w:188,h:112,uw:0.229,uh:0.1365,yh:0.3967},M0t:{x:190,y:234,w:188,h:107,uw:0.229,uh:0.1304,yh:0.4065},L0t:{x:380,y:234,w:293,h:101,uw:0.357,uh:0.1231,yh:0.4138},S0t:{x:675,y:234,w:293,h:101,uw:0.357,uh:0.1231,yh:0.4138},rive:{f:276.0,hz:45.78},depart:{f:193.2,hz:64.4}};/*FIN*/
   const REF = { H: 2.3, Z: 4.9, D: .61 }, YETI = { cols: 6, l: 300, h: 375, px: .5, py: .836, unites: 3 };
   const im = {}; let charge = null;
   const image = (cle, f) => new Promise(ok => { const i = new Image(); i.onload = () => { im[cle] = i; ok(); }; i.onerror = () => ok(); i.src = IMG + f; });
@@ -80,7 +80,7 @@ const Glace = (() => {
   /* ---------- Dessin ---------- */
   const PAR = () => cam.x * 7;
   function fond() {
-    const c = cx, y0 = yHor(), hc = H * .47; if (ciel.width === 0 || !calme() && (T * 30 | 0) !== fond.n) { fond.n = T * 30 | 0; peintCiel(); }
+    const c = cx, y0 = yHor(), hc = H * .47; if (ciel.width === 0 || !calme() && (T * 16 | 0) !== fond.n) { fond.n = T * 16 | 0; peintCiel(); }
     c.fillStyle = '#04060f'; c.fillRect(0, 0, W, H); c.imageSmoothingEnabled = true; c.drawImage(ciel, 0, y0 - hc, W, hc);
     c.fillStyle = '#e8f4ff'; for (const [x, y, r, p] of etoiles) { c.globalAlpha = (.25 + .45 * Math.abs(Math.sin(T * .6 + p))) * (1 - y) * .9; c.fillRect(x, y0 - hc + y * hc * .8, r, r); } c.globalAlpha = 1;
     // l'eau : le ciel et les montagnes à l'envers, ligne par ligne sur une petite toile, avec une ondulation
@@ -208,7 +208,7 @@ const Glace = (() => {
     $id('iceStatusText').textContent = act ? (k ? `Rangée ${k} sur ${PAS}` : `Une dalle sur ${N} va céder à chaque rangée`) : 'Rejoins l\'autre rive sans couler';
     const g = $id('glGain'); setH(g, m ? `<b>${x_(m)}</b><span>${ent(st.bet * m)} ${Kit.icone('jeton')}</span>` : ''); g.classList.toggle('la', !!m); libelle(); echelle(act ? k : (st && !st.lost && st.cols === N && !st.active ? st.currentStep : 0), !act); place();
   }
-  function libelle() { const b = $id('iceStartBtn'); setH(b, `<span>Lancer la traversée</span><small>jusqu'à ${x_(mult(N || 3, PAS))} avec ${N || 3} dalles</small>`); $id('glRisque').textContent = `${Math.round(100 / (N || 3))} % de risque à chaque pas`; }
+  function libelle() { const b = $id('iceStartBtn'); setH(b, `<span>Lancer la traversée</span><small>jusqu'à ${x_(mult(N || 3, PAS))} avec ${N || 3} dalles</small>`); $id('glRisque').textContent = `${Math.round(100 / (N || 3))} % de risque par rangée`; }
   return { PAS, mult, x_, yeti, cam, anime, dors, saute, chute, plonge, leve, devoile, resultat, commandes, plateau, precharge, mesure, relance, xDalle, morceaux, son, ent, place, geometrie, mise: null,
     rangs: () => rangs, n: () => N, choix: i => { choix = i; relance(); }, temps: () => T,
     vide() { eclats = []; gouttes = []; ondes = []; anims.forEach(a => a.ok(false)); anims.clear(); saute.p = false; },
