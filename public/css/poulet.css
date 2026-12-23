@@ -48,3 +48,5 @@ html.leger .rt-resultat { backdrop-filter: none; -webkit-backdrop-filter: none; 
   .rt-scene { height: clamp(460px, calc(100dvh - 214px), 660px); } .rt-tete { left: 22px; right: 22px; top: 18px; } .rt-tete h3 { font-size: 24px; } .rt-tete p { font-size: 15px; } .rt-gain b { font-size: 44px; } .rt-gain span { font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) { .rt-resultat, .rt-gain, .rt-fil i { transition-duration: .01s; } }
+/* tuto : on cadre sur la tête du coq */
+html[data-monde="cr"] .tu-tuile img { object-position: 50% 14%; }
