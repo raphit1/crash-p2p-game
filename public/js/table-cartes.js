@@ -11,7 +11,8 @@
 
    CRÉER
      const t = TableCartes.cree(el, {               // el : un bloc vide ; il doit avoir une hauteur (CSS)
-       dos: 'nuit',                                  // dos des cartes : bordeaux · nuit · ebene
+       dos: 'nuit',                                  // dos des cartes : bordeaux · nuit · ebene (remplacé par le dos équipé du joueur, voir skins.js)
+       jetons: nom => '--sj:…',                      // facultatif : série de jetons de cet emplacement (Skins.jetons(pseudo))
        vues: {                                       // v = haut (téléphone), h = large (ordinateur) ; une seule suffit
          v: { ratio: 1.25,                           // hauteur / largeur de l'image
               elevation: 62, focale: 60, cadre: 3,   // LES MÊMES valeurs que scene(...) / camera(...) dans Blender, vise=(0,0,0)
@@ -84,7 +85,7 @@ const TableCartes = (() => {
       const noms = Object.keys(o.vues), v = noms.length === 1 ? noms[0] : (w / h < (o.bascule || 1.08) ? 'v' : 'h');
       if (v !== vue) {
         vue = v; V = Object.assign({ ratio: 1, elevation: 60, focale: 60, cadre: 3, carte: .5, jeton: .26, sabot: [1, 1, 210], defausse: [-1, 1], banque: [0, 1.2] }, o.vues[v]);
-        racine.dataset.vue = v; fond.className = 'tc-fond' + (V.fond ? '' : ' k-feutre'); fond.style.backgroundImage = V.fond ? `url(${V.fond})` : '';
+        racine.dataset.vue = v; fond.className = 'tc-fond' + (V.fond ? '' : ' k-feutre'); habille();
         devant.innerHTML = (V.devant || []).map(d => `<img src="${d.img}" alt="" draggable="false" style="left:${d.x}%;top:${d.y}%;width:${d.l}%">`).join('');
       }
       L = Math.max(w, h / V.ratio); HH = L * V.ratio; u = L / V.cadre; P = L * V.focale / 36; co = Math.cos((90 - V.elevation) * RAD); si = Math.sin((90 - V.elevation) * RAD);
@@ -94,6 +95,9 @@ const TableCartes = (() => {
       mains.forEach((m, n) => m.forEach((k, i) => pose(k, place(n, i, m.length, k)))); piles.forEach(placePile); pastilles.forEach(placePastille);
       ancres.forEach(a => placeAncre(a)); sols.forEach(placeSol); halos.forEach((e, n) => placeRond(e, n)); chronos.forEach((e, n) => placeRond(e.el, n)); visee(0);
     }
+
+    function habille() { const f = V && V.fond; if (!f) { fond.style.backgroundImage = ''; return; } if (!fond.style.backgroundImage || !fond._f || fond._f !== f) fond.style.backgroundImage = `url(${f})`; fond._f = f; if (typeof Skins !== 'undefined') Skins.tapis(f).then(u => { if (V && V.fond === f && !mort) fond.style.backgroundImage = `url(${u})`; }); } // tapis de la boutique
+    const finTapis = typeof Bus !== 'undefined' ? Bus.sur('skins', habille) : null;
 
     /* ---------- cartes ---------- */
     const main = nom => { let m = mains.get(nom); if (!m) mains.set(nom, m = []); return m; };
@@ -195,9 +199,9 @@ const TableCartes = (() => {
 
     /* ---------- jetons : images rendues sous le même angle que la table, empilées ---------- */
     const detail = (n, max) => { const l = []; n = Math.max(1, Math.floor(n)); for (const v of VAL) while (n >= v && l.length < max) { l.push(v); n -= v; } return l; };
-    const jetonsHTML = n => detail(n, 9).map((v, i) => `<img src="${IMG}j-${v}.webp" alt="" draggable="false" style="--i:${i};--h:${((i * 7919 + v) % 5 - 2) * .012}">`).join('');
+    const jetonsHTML = n => detail(n, 9).map((v, i) => `<b style="--v:${8 - VAL.indexOf(v)};--i:${i};--h:${((i * 7919 + v) % 5 - 2) * .012}"></b>`).join('');
     function pile(nom, montant, suite) {
-      const el = div('tc-pile', couche, `<i></i><span>${jetonsHTML(montant)}</span>${o.montants === false ? '' : '<em></em>'}`), p = { el, montant, suite: suite || 0 }; const em = el.querySelector('em'); if (em) em.textContent = court(montant); return p;
+      const el = div('tc-pile', couche, `<i></i><span>${jetonsHTML(montant)}</span>${o.montants === false ? '' : '<em></em>'}`), p = { el, montant, suite: suite || 0 }; if (o.jetons) el.style.cssText = o.jetons(nom) || ''; const em = el.querySelector('em'); if (em) em.textContent = court(montant); return p;
     }
     function placePile(p, nom) { const m = lieuMise(nom.replace(/\+$/, '')), q = projette(m.x + (p.suite ? (m.cote || 1) * V.jeton * 1.12 : 0), m.y + (p.suite ? (m.recul || 0) * V.jeton : 0)); p.q = q; p.el.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px) scale(${q.s.toFixed(3)})`; p.el.style.zIndex = Math.round(q.y); }
     const point = (d, m) => { const [bx, by] = V.banque; if (Array.isArray(d)) return projette(d[0], d[1]); if (d === 'banque') return projette(bx, by); const a = m.depart || [m.x, m.y - 1]; return projette(a[0], a[1]); };
@@ -207,9 +211,9 @@ const TableCartes = (() => {
     }
     async function mise(nom, montant, opt = {}) {
       const avant = piles.get(nom), m = lieuMise(nom), plus = montant - (avant ? avant.montant : 0); if (plus <= 0 && avant) return fixeMise(nom, montant);
-      if (avant) avant.el.remove(); const p = pile(nom, montant); piles.set(nom, p); placePile(p, nom); const l = [...p.el.querySelectorAll('img')], px = pan(m.x);
+      if (avant) avant.el.remove(); const p = pile(nom, montant); piles.set(nom, p); placePile(p, nom); const l = [...p.el.querySelectorAll('span > b')], px = pan(m.x);
       if (calme()) { son('jeton_pose', { pan: px }); return; }
-      const de = point(opt.de || 'joueur', m), k0 = avant ? Math.min(l.length - 1, avant.el.querySelectorAll('img').length) : 0, dx = (de.x - p.q.x) / p.q.s, dy = (de.y - p.q.y) / p.q.s, w = V.jeton * u;
+      const de = point(opt.de || 'joueur', m), k0 = avant ? Math.min(l.length - 1, avant.el.querySelectorAll('span > b').length) : 0, dx = (de.x - p.q.x) / p.q.s, dy = (de.y - p.q.y) / p.q.s, w = V.jeton * u;
       l.slice(k0).forEach((im, i) => { // chaque jeton arrive l'un après l'autre et tombe sur la pile
         const K = []; for (let n = 0; n <= 14; n++) { const q = n / 14, e = 1 - Math.pow(1 - q, 2.2); K.push({ translate: `${(dx * (1 - e)).toFixed(1)}px ${(dy * (1 - e) - Math.sin(e * Math.PI) * w * .9).toFixed(1)}px`, opacity: Math.min(1, q * 7) }); }
         im.animate(K, { duration: 430, delay: i * 55, fill: 'backwards' }); son('jeton_pose', { delai: .36 + i * .055, pan: px, v: i ? .5 : .85 });
@@ -266,7 +270,7 @@ const TableCartes = (() => {
     const file = f => (queue = queue.then(() => mort ? null : f()).catch(e => console.error('table', e)));
     const obs = new ResizeObserver(mesure); obs.observe(racine); mesure(); Kit.precharge('cartes');
     return { el: racine, html, get vue() { return vue; }, get V() { return V; }, projette, mesure, distribue, revele, regarde, glisse, range, renomme, replace, ramasse, fixe, cartes: n => (mains.get(n) || []).map(k => k.ouverte || k.r !== null ? { r: k.r, c: k.c } : null), zones: () => [...mains.keys()],
-      mise, paie, encaisse, prend, fixeMise, montant: n => piles.has(n) ? piles.get(n).montant : 0, tas: () => [...piles.keys()], pastille, halo, chrono, ancre, detache, sol, camera, file, attends, presse(v) { presse = !!v; }, vide, detruit() { mort = true; obs.disconnect(); vide(); racine.textContent = ''; racine.classList.remove('tc'); } };
+      mise, paie, encaisse, prend, fixeMise, montant: n => piles.has(n) ? piles.get(n).montant : 0, tas: () => [...piles.keys()], pastille, halo, chrono, ancre, detache, sol, camera, file, attends, presse(v) { presse = !!v; }, vide, detruit() { mort = true; if (finTapis) finTapis(); obs.disconnect(); vide(); racine.textContent = ''; racine.classList.remove('tc'); } };
   }
   // rangée de jetons sous le pouce, dans la barre du bas (petits écrans) : el = <div class="tc-rapide">, m = contrôle Kit.mise
   function rapide(el, m) {

@@ -6,7 +6,11 @@
    Rendu3D.cree(canvas, decor) → moteur, ou null si le téléphone ne sait pas faire (on montre alors des photos)
      .image(url)                      → texture « 4 en 1 » : l'image grise contient normales x | y, creux | teinte
      .maille({ p, n, t, u, i }, vif)  → objet (positions, normales, tangentes, uv + creux + matière, triangles)
+     .texture(url|image|canvas|[r,v,b]) → texture couleur ordinaire (Promise)
      .rend(vue)                       → dessine : { cam, objets:[{ m, type, M, tex }], ombres, flou, grains… }
+       type 5 = matière libre (boutique) : tex[0] couleur, tex[1] matière (rouge relief, vert rugosité, bleu métal),
+                mat:[vernis, lueur, force du relief, lustre du velours], mat2:[irisation, répétition du motif, 0, 0]
+       type 0 = pièce : metal: Piece3D.METAUX.xxx (sinon l'or)
    Lumières : panneaux de studio analytiques, reflétés nets ou flous selon la rugosité → métal crédible sans image lourde.
    Repère : x à droite, y vers le fond, z vers le haut. Le sol est à z = 0.
 
@@ -50,20 +54,31 @@ const Rendu3D = (() => {
   uniform mat4 uVP,uM; uniform float uMir; out vec3 vP,vN,vT,vL; out vec4 vU;
   void main(){ vec4 w=uM*vec4(aP,1.); mat3 m=mat3(uM); vN=m*aN; vT=m*aT; vL=aP; vU=aU; vP=w.xyz; w.z*=uMir; gl_Position=uVP*w; }`;
   const FS = COMMUN + `
-  in vec3 vP,vN,vT,vL; in vec4 vU; out vec4 o; uniform int uType; uniform mat4 uM; uniform sampler2D uA,uB; uniform float uLod,uMir,uLueur,uFond; uniform vec2 uCoupe;
+  in vec3 vP,vN,vT,vL; in vec4 vU; out vec4 o; uniform int uType; uniform mat4 uM; uniform sampler2D uA,uB; uniform float uLod,uMir,uLueur,uFond; uniform vec2 uCoupe; uniform vec3 uF0,uF1; uniform vec4 uMx,uMa,uMb;
   vec2 octa(vec3 d){ d/=abs(d.x)+abs(d.y)+abs(d.z); vec2 u=d.z>=0.?d.xy:(1.-abs(d.yx))*vec2(d.x>=0.?1.:-1.,d.y>=0.?1.:-1.); return vec2(u.x*.5+.5,.5-u.y*.5); }
   float lisse(vec3 n,float r){ vec3 a=dFdx(n),b=dFdy(n); float r2=r*r; return sqrt(sqrt(clamp(r2*r2+min(.6*(dot(a,a)+dot(b,b)),.20),0.,1.))); } // relief plus fin que le pixel : le reflet s'étale au lieu de scintiller
   void main(){
     if(vP.z<-.002)discard; // rien ne se voit sous le sol : les objets peuvent en sortir comme d'une eau noire
     vec3 V=normalize(uOeil-vP),N=normalize(vN),c; float ao=1.;
     if(uType==0){ // or : faces gravées, tranche cannelée
-      vec3 F0=vec3(1.,.705,.285); float r=.2,h=.5; vec3 T=normalize(vT);
+      vec3 F0=uF0; float r=.2,h=.5,pierre=0.; vec3 T=normalize(vT);
       if(vU.w<1.5){ vec3 B=cross(N,T); vec2 uv=vU.xy; vec3 vt=vec3(dot(V,T),dot(V,B),dot(V,N)); vec4 q=vU.w<.5?texture(uA,uv):texture(uB,uv); uv+=vt.xy/max(vt.z,.35)*(q.a-.35)*.024; q=vU.w<.5?texture(uA,uv):texture(uB,uv);
         vec2 n=q.xy*2.-1.; ao=q.z; h=q.a; N=normalize(T*n.x*.80+B*n.y*.80+N*sqrt(max(.05,1.-dot(n,n)))); r=mix(.29,.16,smoothstep(.05,.45,h))+.03*bruit(vec3(vU.xy*9.,1.)); }
       else { float a=vU.x*942.478,w=fwidth(a); float f=1.-smoothstep(.8,2.6,w); N=normalize(N+T*sin(a)*.62*f*(1.-smoothstep(.70,.86,abs(vU.y)))); ao=mix(.72,.55+.45*cos(a),f*.8); r=.26+(1.-f)*.12; }
-      r=lisse(N,r); vec3 R=reflect(-V,N); float nv=max(dot(N,V),0.); vec3 F=F0+(1.-F0)*pow(1.-nv,5.);
+      if(uMx.w>0.&&vU.w<1.5){ float hi=smoothstep(uMx.w*.45,uMx.w,h); F0=mix(uF1,F0,hi); pierre=(1.-uMx.y)*(1.-hi); r=mix(r,.13,pierre); }
+      if(uMx.z>1.5){ float t=length(vL.xy)*.78+(bruit(vL*2.3+4.)-.5)*.55; vec3 b=mix(vec3(.045,.11,.46),vec3(.24,.07,.42),smoothstep(.50,.80,t)); b=mix(b,vec3(.78,.44,.15),smoothstep(.86,1.04,t)); F0=mix(b,vec3(.56,.60,.70),smoothstep(.52,.92,h)*.55); } // acier passé à la flamme
+      else if(uMx.z>.5){ float w=0.; for(int i=0;i<3;i++){ float an=float(i)*1.0472+.35; vec2 p=mat2(cos(an),sin(an),-sin(an),cos(an))*vL.xy*7.5; float l=floor(p.y),b=step(.50,bruit(vec3(l*7.3+float(i)*31.,p.x*.33,float(i)*5.)))*(1.-smoothstep(.30,.42,abs(fract(p.y)-.5))); w=max(w,b*(.55+.45*bruit(vec3(l*3.1,float(i)*9.,2.)))); } F0*=mix(.42,1.12,w); r+=.13*(1.-w); } // fer météorique : cristaux croisés
+      r=lisse(N,r+uMx.x); vec3 R=reflect(-V,N); float nv=max(dot(N,V),0.); vec3 Fz=mix(F0,vec3(.018),pierre),F=Fz+(1.-Fz)*pow(1.-nv,5.);
       float occ=clamp(pow(ao,1.7)+.02,0.,1.); vec3 e=env(R,r)*.80+env(R,r+.34)*.20; // un éclat net + un voile satiné
-      c=e*F*occ+F0*F0*dif(N)*.10*ao+F0*F0*F0*vec3(.20,.13,.07)*(1.-ao)*.55*uNoir;
+      c=e*F*occ+F0*F0*dif(N)*.10*ao+F0*F0*F0*vec3(.20,.13,.07)*(1.-ao)*.55*uNoir+uF1*dif(N)*pierre*ao+F*(1.-pierre)*vec3(1.,.93,.84)*uMa.y*pow(max(dot(R,V),0.),2.)*occ;
+    } else if(uType==5){ // matière libre : couleur, relief, rugosité, métal
+      vec2 uv=vU.xy*uMb.y; vec3 T=normalize(vT-N*dot(N,vT)),B=cross(N,T),Nl=N; vec4 q=texture(uB,uv); vec2 e=1./vec2(textureSize(uB,0)); float hx=texture(uB,uv+vec2(e.x,0.)).r-texture(uB,uv-vec2(e.x,0.)).r,hy=texture(uB,uv+vec2(0.,e.y)).r-texture(uB,uv-vec2(0.,e.y)).r;
+      N=normalize(N+(-T*hx+B*hy)*uMa.z); vec3 cc=texture(uA,uv).rgb,al=pow(cc,vec3(2.2)); float mt=smoothstep(.06,.94,q.b),nv=max(dot(N,V),0.),ncv=max(dot(Nl,V),0.); ao=vU.z*clamp(1.-abs(hx)*uMa.z*.10-abs(hy)*uMa.z*.10,.4,1.);
+      if(uMb.x>0.){ vec3 ir=.5+.5*cos(6.2832*(nv*1.35+bruit(vL*1.6)*.55+vec3(.0,.33,.62))); al=mix(al,al*(.35+1.5*ir)+ir*.10*mt,uMb.x*max(mt,.35)); } // reflets d'huile
+      vec3 F0=mix(vec3(.035),al,mt),R=reflect(-V,N),Rn=reflect(-V,Nl),F=F0+(1.-F0)*pow(1.-nv,5.)*(1.-.6*q.g); float r=lisse(N,max(.06,q.g));
+      c=al*(1.-mt)*dif(N)*.92*ao+(env(R,r)*.82+env(R,r+.3)*.18)*F*ao; float cf=(.04+.96*pow(1.-ncv,5.))*uMa.x*(1.-mt*.6); c=c*(1.-cf)+env(Rn,.07)*cf*1.1;
+      c+=F*mt*vec3(1.,.93,.84)*uNoir*.46*pow(max(dot(R,V),0.),2.2)*ao; // grande toile claire autour de l'objectif : un métal de face n'est jamais noir
+      c+=al*uMa.y*smoothstep(.30,.80,max(cc.r,max(cc.g,cc.b)))*(1.-mt)*2.4; c+=al*pow(1.-nv,2.5)*uMa.w*dif(N)*1.6;
     } else if(uType==1){ // basalte bulleux
       vec3 d=normalize(vL),t=normalize(vec3(-d.y,d.x,0.)),b=cross(d,t); vec4 q=textureLod(uA,octa(d),uLod); vec2 n=q.xy*2.-1.; vec3 m=t*n.x+b*n.y+d*sqrt(max(.04,1.-dot(n,n))); float g=bruit(vL*46.),g2=bruit(vL*92.); m+=.16*(vec3(g,g2,bruit(vL*46.+9.))-.5); N=normalize(mat3(uM)*m); ao=q.z;
       vec3 al=mix(vec3(.030,.027,.027),vec3(.155,.138,.125),q.a*q.a*1.6)*(.75+.5*g); al=mix(al,vec3(.27,.25,.23),smoothstep(.80,.95,g2)*.45); vec3 R=reflect(-V,N); float nv=max(dot(N,V),0.),F=.035+.5*pow(1.-nv,5.); float s=ao*ao;
@@ -144,6 +159,11 @@ const Rendu3D = (() => {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); const n = im.naturalWidth >> 1, r = tex(n, n, gl.LINEAR_MIPMAP_LINEAR), c = cadre(r); gl.viewport(0, 0, n, n); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
       gl.useProgram(P.copie.p); gl.uniform1i(P.copie.u.uQ, 1); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(P.copie.u.uA, 0); gl.bindVertexArray(vide); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(c); gl.deleteTexture(t); return fin(r, gl.CLAMP_TO_EDGE);
     }
+    async function texture(s) {
+      let im = s; if (typeof s === 'string') im = await quoi(s); else if (Array.isArray(s)) { im = document.createElement('canvas'); im.width = im.height = 4; const x = im.getContext('2d'); x.fillStyle = `rgb(${s.map(v => Math.round(v * 255)).join(' ')})`; x.fillRect(0, 0, 4, 4); }
+      if (perdu) return noir; const t = gl.createTexture(); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (ani) gl.texParameteri(gl.TEXTURE_2D, ani.TEXTURE_MAX_ANISOTROPY_EXT, 8); return t;
+    }
     function maille(g, vif) {
       const v = gl.createVertexArray(), b = {}; gl.bindVertexArray(v); [['p', 0, 3], ['n', 1, 3], ['t', 2, 3], ['u', 3, 4]].forEach(([k, l, n]) => { const d = g[k] || new Float32Array(g.p.length / 3 * n); b[k] = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b[k]); gl.bufferData(gl.ARRAY_BUFFER, d, vif && k !== 'u' ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 0, 0); });
       const i = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, g.i, gl.STATIC_DRAW); gl.bindVertexArray(null);
@@ -158,7 +178,7 @@ const Rendu3D = (() => {
     function objets(v, VP, mir, l) {
       const u = commun(P.obj, v, VP); met(u, 'uMir', mir); met(u, 'uFond', decor.attenue == null ? .5 : decor.attenue); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.uniform1i(u.uA, 0); gl.uniform1i(u.uB, 1);
       if (v.noirObj != null) met(u, 'uNoir', v.noirObj);
-      for (const o of l) { if (!o || o.cache) continue; met(u, 'uM', o.M); gl.uniform1i(u.uType, o.type); met(u, 'uLod', (o.lod || 0) + (mir < 0 ? 1 : 0)); met(u, 'uLueur', o.lueur || 0); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, (o.tex && o.tex[0]) || noir); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, (o.tex && o.tex[1]) || noir); gl.bindVertexArray(o.m.v); gl.drawElements(gl.TRIANGLES, o.m.n, gl.UNSIGNED_SHORT, 0); }
+      for (const o of l) { if (!o || o.cache) continue; met(u, 'uM', o.M); gl.uniform1i(u.uType, o.type); met(u, 'uLod', (o.lod || 0) + (mir < 0 ? 1 : 0)); met(u, 'uLueur', o.lueur || 0); if (!o.type) { const k = o.metal || Piece3D.metal(); met(u, 'uF0', k.f0); met(u, 'uF1', k.f1 || k.f0); met(u, 'uMx', k.x || [0, 1, 0, 0]); met(u, 'uMa', o.mat || [0, 0, 0, 0]); } else if (o.type === 5) { met(u, 'uMa', o.mat || [0, 0, 1, 0]); met(u, 'uMb', o.mat2 || [0, 1, 0, 0]); } gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, (o.tex && o.tex[0]) || noir); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, (o.tex && o.tex[1]) || noir); gl.bindVertexArray(o.m.v); gl.drawElements(gl.TRIANGLES, o.m.n, gl.UNSIGNED_SHORT, 0); }
     }
     const plein = (t, k, cible) => { gl.bindFramebuffer(gl.FRAMEBUFFER, cible); gl.useProgram(P.copie.p); gl.uniform1i(P.copie.u.uQ, 0); gl.uniform1f(P.copie.u.uK, k); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(P.copie.u.uA, 0); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.bindVertexArray(vide); gl.drawArrays(gl.TRIANGLES, 0, 3); };
     const inverse = m => { const [a, b, c, d, e, f, g, h, i, j, k, l, n, o, p, q] = m, A = a * f - b * e, B = a * g - c * e, C_ = a * h - d * e, D = b * g - c * f, E = b * h - d * f, F = c * h - d * g, G = i * o - j * n, I = i * p - k * n, J = i * q - l * n, K = j * p - k * o, M = j * q - l * o, N = k * q - l * p, z = 1 / (A * N - B * M + C_ * K + D * J - E * I + F * G); return new Float32Array([(f * N - g * M + h * K) * z, (c * M - b * N - d * K) * z, (o * F - p * E + q * D) * z, (k * E - j * F - l * D) * z, (g * J - e * N - h * I) * z, (a * N - c * J + d * I) * z, (p * C_ - n * F - q * B) * z, (i * F - k * C_ + l * B) * z, (e * M - f * J + h * G) * z, (b * J - a * M - d * G) * z, (n * E - o * C_ + q * A) * z, (j * C_ - i * E - l * A) * z, (f * I - e * K - g * G) * z, (a * K - b * I + c * G) * z, (o * B - n * D - p * A) * z, (i * D - j * B + k * A) * z]); };
@@ -183,7 +203,7 @@ const Rendu3D = (() => {
       }
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); plein(n > 1 ? C.at : C.ot, 1, null); grains(v.grains, VP);
     }
-    const R = { gl, image, maille, rend, dalle: null, lampes: l => { L = lampes(l); }, finesse: k => { ech = k; }, get finesse_() { return ech; }, get perdu() { return perdu; }, camera: c => camera(c, (W || 1) / (H || 1)),
+    const R = { gl, image, texture, maille, rend, dalle: null, lampes: l => { L = lampes(l); }, finesse: k => { ech = k; }, get finesse_() { return ech; }, get perdu() { return perdu; }, camera: c => camera(c, (W || 1) / (H || 1)),
       ferme() { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } };
     return R;
   }
@@ -202,7 +222,13 @@ const Piece3D = (() => {
     pr.forEach(([r, h, nr, nz]) => { const a = []; for (let i = 0; i <= M; i++) { const q = i / M * 2 * PI, x = Math.cos(q), y = Math.sin(q); a.push(pt([x * r, y * r, h * EP / 2], [x * nr, y * nr, nz], [-y, x, 0], [i / M, h, 1, 2])); } if (av) for (let i = 0; i < M; i++) ix.push(av[i], a[i], a[i + 1], av[i], a[i + 1], av[i + 1]); av = a; });
     return R.maille({ p: new Float32Array(p), n: new Float32Array(n), t: new Float32Array(t), u: new Float32Array(u), i: new Uint16Array(ix) });
   }
-  const textures = R => Promise.all([R.image('/img/cf/g-pile.webp'), R.image('/img/cf/g-face.webp')]);
+  // métaux de la boutique : f0 couleur du métal, f1 couleur des creux, x = [rugosité en plus, creux en métal 1 / en pierre 0, motif (1 météorite, 2 acier bleui), hauteur où finissent les creux], g = gravure (1 : la reine et les lauriers)
+  const METAUX = {
+    or: { f0: [1, .705, .285] }, argent: { f0: [.90, .905, .92], f1: [.52, .525, .55], x: [.02, 1, 0, .16], g: 1 }, bronze: { f0: [.66, .36, .17], f1: [.075, .055, .04], x: [.10, 1, 0, .34], g: 1 },
+    bleui: { f0: [.05, .11, .46], x: [-.03, 1, 2, 0] }, onyx: { f0: [1, .70, .30], f1: [.006, .006, .008], x: [0, 0, 0, .30] }, meteore: { f0: [.74, .75, .78], f1: [.42, .42, .45], x: [.03, 1, 1, .20], g: 1 }
+  };
+  const metal = id => METAUX[id || (typeof Skins !== 'undefined' && Skins ? Skins.mien('piece') : 'or')] || METAUX.or;
+  const textures = (R, id) => { const g = metal(id).g ? '/img/skins/pieces/g-' : '/img/cf/g-'; return Promise.all([R.image(g + 'pile.webp'), R.image(g + 'face.webp')]); };
   /** position et rotation à l'instant t (s). de, vers : 0 pile, 1 face ; tours : nombre de demi-tours ; haut : hauteur du lancer */
   function trajet({ de = 0, vers = 0, tours = 11, haut = 2.7, phi = .22, lacet = 0, lacet0 = 0, vol = D.vol }) {
     const k = tours + ((tours & 1) === (de ^ vers) ? 0 : 1), delta = .52, y1 = lacet - ((k & 1) ? 2 * phi : 0), base = de ? tourne(1, 0, 0, PI) : id(), ax = Math.cos(phi), ay = Math.sin(phi), zi = Math.sin(delta) + EP / 2 * Math.cos(delta), fini = suite(tourne(ax, ay, 0, k * PI), base);
@@ -226,6 +252,7 @@ const Piece3D = (() => {
     const R = Rendu3D.possible() ? Rendu3D.cree(cv, DECOR) : null; if (!R) return null;
     let m = null, tex = null, on = false, raf = 0, der = 0, face = 0, lac = -.06, lance = null, t0 = 0, tl = 0, attendu = null, cam = 0, lent = 16, nb = 0, pret = false;
     const charge = Promise.all([textures(R), R.image('/img/kit/marbre.webp', true)]).then(([t, d]) => { tex = t; R.dalle = d; m = maille(R); pret = true; if (o.pret) o.pret(); });
+    if (typeof Bus !== 'undefined') Bus.sur('skins', () => { if (!o.fixe && !R.perdu) textures(R).then(t => { tex = t; }).catch(() => {}); });
     const PRES = { oeil: [0, -2.75, 6.2], vise: [0, .0, 0], champ: 22.5 }, LOIN = { oeil: [0, -6.4, 4.5], vise: [0, .2, 1.05], champ: 33 }, mix = (a, b, k) => a + (b - a) * k, mv = (a, b, k) => a.map((x, i) => mix(x, b[i], k));
     function dessine(t) {
       const rap = cv.clientWidth / Math.max(1, cv.clientHeight), sec = t / 1000; let P = null, z = EP / 2, v = 0;
@@ -255,5 +282,5 @@ const Piece3D = (() => {
       go() { if (on) return; on = true; der = performance.now(); raf = requestAnimationFrame(boucle); }, stop() { on = false; cancelAnimationFrame(raf); if (lance) { face = attendu == null ? face : attendu; lance = null; } }
     };
   }
-  return { monte, maille, textures, trajet, ombre, EP, DUREE: D };
+  return { monte, maille, textures, trajet, ombre, metal, METAUX, EP, DUREE: D };
 })();

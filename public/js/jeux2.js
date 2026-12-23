@@ -1,6 +1,6 @@
 'use strict';
 /* ============================================================
-   DÉS · HI-LO · PILE OU FACE (résultats calculés par le serveur, équitables prouvables)
+   HI-LO · PILE OU FACE (résultats calculés par le serveur, équitables prouvables)
    ============================================================ */
 const xf = v => 'x' + (v >= 1000 ? Math.round(v).toLocaleString('fr-FR') : (+v).toFixed(2));
 function quickBinder(boxId, inputId, after) {
@@ -14,40 +14,7 @@ function quickBinder(boxId, inputId, after) {
 }
 const pfShow = (id, hash) => { $(id).textContent = 'Prochain hash (graine engagée) : ' + hash; };
 const pfProofTxt = (g, pr) => `Graine révélée : ${pr.seed} (SHA-256 = ${pr.hash}) — résultat = HMAC-SHA256(graine, "${g}:${pr.n}") ÷ 2^52.`;
-socket.on('pf-hash', d => { S.pfHash = d.hash; if (S.dcInited && $('dcProof') && !$('dcProof').textContent) pfShow('dcProof', d.hash); if (S.cfInited && !$('cfProof').textContent) pfShow('cfProof', d.hash); });
-
-/* ---------- Dés ---------- */
-function dcState() { const c = Math.max(0.01, Math.min(98, parseFloat($('dcChance').value) || 49.5)); return { chance: Math.round(c * 100) / 100, over: S.dcOver, amount: parseInt($('dcBet').value) || 0 }; }
-function dcPaint() {
-  const { chance, over, amount } = dcState(), mult = Math.round(0.985 / chance * 100 * 10000) / 10000;
-  $('dcUnder').classList.toggle('on', !over); $('dcOver').classList.toggle('on', over);
-  const z = $('dcZone'); z.style.left = over ? (100 - chance) + '%' : '0'; z.style.width = chance + '%';
-  $('dcMult').textContent = xf(mult); $('dcGain').textContent = Math.floor(amount * mult).toLocaleString('fr-FR') + ' 🪙';
-  $('dcCond').textContent = over ? '> ' + ((9999 - Math.round(chance * 100)) / 100).toFixed(2) : '< ' + chance.toFixed(2);
-}
-function dcInit() {
-  if (!S.dcInited) {
-    S.dcInited = true; S.dcOver = false;
-    $('dcUnder').onclick = () => { S.dcOver = false; dcPaint(); }; $('dcOver').onclick = () => { S.dcOver = true; dcPaint(); };
-    $('dcChance').addEventListener('input', () => { $('dcSlider').value = $('dcChance').value; dcPaint(); });
-    $('dcSlider').addEventListener('input', () => { $('dcChance').value = $('dcSlider').value; dcPaint(); });
-    $('dcBet').addEventListener('input', dcPaint); quickBinder('dcQuick', 'dcBet', dcPaint);
-  }
-  dcPaint(); socket.emit('pf-hash', { roomCode: S.code });
-}
-function dcRoll() {
-  const st = dcState(); if (!st.amount || st.amount <= 0) return (typeof czToast === 'function' ? czToast : alert)('Entre une mise valide !');
-  sound('dice'); socket.emit('dc-roll', { roomCode: S.code, amount: st.amount, chance: st.chance, over: st.over });
-}
-socket.on('dc-result', d => {
-  $('dcMark').style.left = d.roll + '%';
-  const n = $('dcNum'); n.textContent = d.roll.toFixed(2); n.className = 'dc-num ' + (d.win ? 'win' : 'lose');
-  sound(d.win ? 'win' : 'dclose');
-  $('dcStatus').textContent = d.win ? `🎉 Gagné ! +${d.net.toLocaleString('fr-FR')} 🪙 (${xf(d.mult)})` : `Perdu : ${d.roll.toFixed(2)} ${d.over ? 'n’est pas > ' : 'n’est pas < '}${d.target.toFixed(2)}`;
-  S.dcHist = S.dcHist || []; S.dcHist.unshift({ cls: d.win ? 'cr-win' : 'cr-lose', txt: d.roll.toFixed(2) }); S.dcHist.length = Math.min(S.dcHist.length, 30);
-  setH($('dcHist'), S.dcHist.map(h => `<div class="history-pill ${h.cls}">${h.txt}</div>`).join(''));
-  $('dcProof').textContent = pfProofTxt('dice', d.proof) + ' Prochain hash : ' + d.nextHash;
-});
+socket.on('pf-hash', d => { S.pfHash = d.hash; if (S.dcInited && $('dcProof') && !$('dcProof').textContent) $('dcProof').textContent = 'Empreinte de la prochaine graine : ' + d.hash; if (S.cfInited && !$('cfProof').textContent) pfShow('cfProof', d.hash); });
 
 /* ---------- Pile ou Face : la pièce et sa physique sont dans piece3d.js ---------- */
 const CF = { mise: null, piece: null, vol: false, solde: null, res: null, t: 0 };
@@ -259,7 +226,7 @@ function pkEntete(neuf) {
 socket.on('pk-hash', d => { $('pkEmpreinte').textContent = d.hash; });
 socket.on('pk-started', d => {
   $('pkEmpreinte').textContent = d.suivant;
-  const l = { id: ++pkId, t0: Date.now() + 30, pas: d.pas, duree: d.duree, cases: d.slots, mults: d.mults, gains: d.wins, mise: d.unit, c: 8, moi: true, rangs: d.rows, risque: d.risk }; if (pkP) pkP.lache(l);
+  const l = { id: ++pkId, t0: Date.now() + 30, pas: d.pas, duree: d.duree, cases: d.slots, mults: d.mults, gains: d.wins, mise: d.unit, c: 8, s: Skins.mien('bille'), moi: true, rangs: d.rows, risque: d.risk }; if (pkP) pkP.lache(l);
 });
 socket.on('pk-result', d => { // dernière bille d'un lancer arrivée : la graine est révélée
   $('pkProof').innerHTML = `Graine de ton dernier lancer : <code>${esc(d.seed)}</code><br>Son empreinte SHA-256 est celle qui était affichée avant le lancer. Bille j, rangée i : on prend le chiffre hexa n° i de HMAC-SHA256(graine, « plinko:j ») ; impair = droite, pair = gauche. Case = nombre de « droite ». Cases : ${d.slots.join(', ')}.`;

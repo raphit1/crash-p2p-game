@@ -25,9 +25,9 @@ let myXp = null; // { level, into, need, xp }
 function setMeBadge(info) { myXp = info; const b = $('meLv'); if (b && info) b.textContent = info.level; }
 socket.on('q-done', list => { sound('tick'); list.slice(0, 3).forEach(q => xpToast(`<b>Quête terminée</b><span>${esc(q.text)}</span><em>${q.xp} XP à récupérer dans ton profil</em>`, 'quest')); if (list.length > 3) xpToast(`<b>${list.length - 3} autres quêtes terminées</b>`, 'quest'); if (meOpen && meTab === 'q') socket.emit('q-get'); });
 socket.on('xp-gain', d => {
-  setMeBadge(d.info);
-  if (d.info.level > d.from) { sound('win'); xpToast(`<b>Niveau ${d.info.level}</b><span>+${d.gain} XP (${esc(d.why)})</span>`, 'lvl', 5200); }
-  else xpToast(`<b>+${d.gain} XP</b><span>${esc(d.why)}</span>`, 'xp', 2600);
+  setMeBadge(d.info); const gem = d.gem > 0 ? `<em class="tst-gem">${Kit.icone('gemme', 15)} +${d.gem} gemme${d.gem > 1 ? 's' : ''}</em>` : '';
+  if (d.info.level > d.from) { sound('win'); xpToast(`<b>Niveau ${d.info.level}</b><span>+${d.gain} XP (${esc(d.why)})</span>${gem}`, 'lvl', 5200); }
+  else xpToast(`<b>+${d.gain} XP</b><span>${esc(d.why)}</span>${gem}`, 'xp', 2600);
   if (meOpen) socket.emit('me-get');
 });
 
@@ -53,7 +53,7 @@ function meRender() {
   let h = `<div class="me-wrap"><div class="me-bar"><span>Mon profil</span><button class="me-x" data-a="close" aria-label="Fermer">${Kit.icone('fermer', 22)}</button></div>`;
   if (!meD) h += '<div class="feed-empty">Chargement…</div>';
   else {
-    h += meHero() + `<div class="me-tabs">${tabs.map(([k, n]) => `<button data-a="tab" data-t="${k}" class="${meTab === k ? 'on' : ''}">${n}${k === 'q' && qS ? claimable() ? ' <b class="dot">' + claimable() + '</b>' : '' : ''}</button>`).join('')}</div><div class="me-body">`;
+    h += meHero() + Skins.carteProfil() + `<div class="me-tabs">${tabs.map(([k, n]) => `<button data-a="tab" data-t="${k}" class="${meTab === k ? 'on' : ''}">${n}${k === 'q' && qS ? claimable() ? ' <b class="dot">' + claimable() + '</b>' : '' : ''}</button>`).join('')}</div><div class="me-body">`;
     if (meTab === 'ov') h += `<div class="ch-note">Membre depuis le ${new Date(meD.since).toLocaleDateString('fr-FR')}</div>` + profBody(meD.prof);
     else if (meTab === 'q') h += '<div id="qBox"></div>';
     else if (meTab === 'ap') h += apRender();
@@ -145,6 +145,7 @@ meEl.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b) { const c = e.target.closest('.pf-col'); if (c) { genSel = genSel === +c.dataset.s ? -1 : +c.dataset.s; meRender(); } return; }
   const a = b.dataset.a;
   if (a === 'close') closeMe();
+  else if (a === 'boutique') ouvreBoutique();
   else if (a === 'tab') { meTab = b.dataset.t; meRender(); if (meTab === 'q') socket.emit('q-get'); }
   else if (a === 'qmode') { qLife = b.dataset.m === '1'; qRender(); }
   else if (a === 'claim') socket.emit('q-claim', { id: b.dataset.id });

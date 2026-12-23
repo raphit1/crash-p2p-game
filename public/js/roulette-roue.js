@@ -105,10 +105,12 @@ const RlRoue = (() => {
      ===================================================================== */
   const COMMUN = `#version 300 es
   precision highp float;precision highp sampler2D;
-  uniform sampler2D tFA,tFB,tLA,tLB,tGA,tGB,tEnv; uniform float uK,uExpo,uSom; uniform vec4 uBi; uniform float uBo; uniform vec3 uTeinte; uniform vec2 uR;
+  uniform sampler2D tFA,tFB,tLA,tLB,tGA,tGB,tEnv; uniform float uK,uExpo,uSom; uniform vec4 uBi; uniform float uBo,uHab; uniform vec3 uTeinte,uBois,uMet; uniform vec2 uR;
   out vec4 sortie;
   const vec3 LAMPE=vec3(-.191,-.359,.9135);
   vec3 dec(vec3 e,float s){vec3 y=pow(e,vec3(2.2));return s*y/(1.-min(y,vec3(.985)));}
+  // matières de la boutique : le bois et le laiton de la photo changent de teinte, la lumière reste
+  vec3 habille(vec3 c){if(uHab<.5)return c;float l=dot(c,vec3(.30,.59,.11)),m=smoothstep(.40,.60,c.g/max(c.r,1e-4));return mix(c.r*1.7*uBois+l*l*.35*(uBois+.05),l*uMet*1.25,m);}
   float dans(vec2 u){vec2 d=min(u,1.-u);return smoothstep(0.,.05,min(d.x,d.y));}
   // courbe de film AgX (la même que Blender), puis coins assombris et grain anti-bandes
   vec3 agx(vec3 v){const mat3 m=mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104);const mat3 n=mat3(1.19687900512017,-.0528968517574562,-.0529716355144438,-.0980208811401368,1.15190312990417,-.0980434501171241,-.0990297440797205,-.0989611768448433,1.15107367264116);
@@ -126,7 +128,7 @@ const RlRoue = (() => {
   // cuve et tapis : le rendu Blender, plaqué sur la forme
   const F_FOND = COMMUN + VAR + `void main(){vec2 a=vA.xy/vA.w,b=vB.xy/vB.w;vec3 c=dec(texture(tFA,vec2(a.x/1.25,a.y/.8)*.5+.5).rgb,.5);
     vec2 ub=vec2(b.x,b.y/.71635)*.5+.5;float w=uK*dans(ub)*step(0.,vB.w);if(w>0.)c=mix(c,dec(texture(tFB,ub).rgb,.5),w);
-    if(vU.z<.5){float l=dot(c,vec3(.25,.6,.15));c=mix(c,l*uTeinte,step(.0001,uTeinte.x+uTeinte.y));c*=1.-.8*smoothstep(1.05,1.7,abs(a.x));}
+    if(vU.z<.5){float l=dot(c,vec3(.25,.6,.15));c=mix(c,l*uTeinte,step(.0001,uTeinte.x+uTeinte.y));c*=1.-.8*smoothstep(1.05,1.7,abs(a.x));}else c=habille(c);
     sortie=fini(c*ombre(vP,normalize(vN)),1.);}`;
   // cylindre : couleur qui tourne × lumière fixe + reflets fixes
   const F_CYL = COMMUN + VAR + `uniform sampler2D tBande,tBois;uniform float uAng,uFlou,uGain,uCase;
@@ -136,22 +138,29 @@ const RlRoue = (() => {
     if(vU.z<1.5){float u=vU.x-uAng;if(uFlou<.0003)al=texture(tBande,vec2(u,vU.y)).rgb;else{for(int i=-4;i<=4;i++)al+=texture(tBande,vec2(u+uFlou*float(i)*.25,vU.y)).rgb;al/=9.;} // flou de vitesse
       float f=abs(fract(u*37.)-.5)*2.,bas=smoothstep(.36,.42,vU.y);ao=mix(1.,mix(.34,1.,smoothstep(1.,.62,f)),bas);
       float ici=1.-smoothstep(.485,.515,abs(mod(u*37.-uCase-.5+18.5,37.)-18.5));al*=1.+uGain*(ici*1.3-.55*(1.-ici));G*=1.-uGain*.4*(1.-ici);al+=uGain*ici*al*al*3.;}
-    else if(vU.z<2.5){float s=sin(uAng*6.2831853),c=cos(uAng*6.2831853);vec2 p=vec2(c*vP.x-s*vP.y,s*vP.x+c*vP.y);al=texture(tBois,abs(p)/1.58).rgb*(1.-.45*uGain);}
+    else if(vU.z<2.5){float s=sin(uAng*6.2831853),c=cos(uAng*6.2831853);vec2 p=vec2(c*vP.x-s*vP.y,s*vP.x+c*vP.y);al=texture(tBois,abs(p)/1.58).rgb*(1.-.45*uGain);if(uHab>.5)al=al.r*uBois*1.1;}
+    if(uHab>.5){float g=dot(G,vec3(.3,.59,.11));G=mix(G,g*uMet*1.2,.92);}
     sortie=fini((al*L*ao+G)*ombre(vP,normalize(vN)),1.);}`;
   const F_METAL = COMMUN + VAR + `uniform vec3 uOeil;void main(){vec3 n=normalize(vN),v=normalize(uOeil-vP);if(dot(n,v)<0.)n=-n;vec3 r=reflect(-v,n);
     vec2 e=vec2(.5+atan(r.x,r.y)/6.2831853,.5+asin(clamp(r.z,-1.,1.))/3.14159265);vec3 c=dec(textureLod(tEnv,e,vU.z<.5?3.4:1.6).rgb,1.5);float f=pow(1.-max(dot(n,v),0.),5.);
-    float ao=vU.z<.5?mix(.22,1.,smoothstep(.34,.46,vP.z)):1.;sortie=fini(c*mix(vec3(.90,.60,.24),vec3(1.),f)*ao*1.15*ombre(vP,n),1.);}`;
+    float ao=vU.z<.5?mix(.22,1.,smoothstep(.34,.46,vP.z)):1.;if(uHab>.5)c=vec3(dot(c,vec3(.45,.42,.13)));sortie=fini(c*mix(uHab>.5?uMet*.92:vec3(.90,.60,.24),vec3(1.),f)*ao*1.15*ombre(vP,n),1.);}`;
   const F_TOUR = COMMUN + VAR + `uniform sampler2D tTour;uniform vec3 uOeil;void main(){vec2 a=vA.xy/vA.w;vec2 u=(vec2(a.x,a.y/.8)*.5+.5-vec2(.40,.46))/vec2(.20,.26);vec3 c=dec(texture(tTour,u).rgb,.5);
-    vec3 n=normalize(vN),v=normalize(uOeil-vP),r=reflect(-v,n);vec2 e=vec2(.5+atan(r.x,r.y)/6.2831853,.5+asin(clamp(r.z,-1.,1.))/3.14159265);c=mix(c,dec(textureLod(tEnv,e,1.4).rgb,1.5)*vec3(.9,.6,.24),uK);sortie=fini(c,1.);}`;
+    vec3 n=normalize(vN),v=normalize(uOeil-vP),r=reflect(-v,n);vec2 e=vec2(.5+atan(r.x,r.y)/6.2831853,.5+asin(clamp(r.z,-1.,1.))/3.14159265);if(uHab>.5)c=dot(c,vec3(.32,.56,.12))*uMet*1.35;c=mix(c,dec(textureLod(tEnv,e,1.4).rgb,1.5)*(uHab>.5?uMet*.92:vec3(.9,.6,.24)),uK);sortie=fini(c,1.);}`;
   const VS_BILLE = `#version 300 es
   layout(location=0) in vec3 aP;uniform mat4 uV;uniform vec4 uC[28];uniform float uOp[28];out vec3 vP,vN;out float vO;
   void main(){vec4 c=uC[gl_InstanceID];vP=c.xyz+aP*c.w;vN=aP;vO=uOp[gl_InstanceID];gl_Position=uV*vec4(vP,1.);}`;
-  const F_BILLE = COMMUN + `in vec3 vP,vN;in float vO;uniform vec3 uOeil,uSol;uniform float uCreux;
+  const F_BILLE = COMMUN + `in vec3 vP,vN;in float vO;uniform vec3 uOeil,uSol,uBC;uniform vec4 uBM;uniform float uCreux;
   void main(){vec3 n=normalize(vN),v=normalize(uOeil-vP),r=reflect(-v,n);vec2 e=vec2(.5+atan(r.x,r.y)/6.2831853,.5+asin(clamp(r.z,-1.,1.))/3.14159265);
     float dif=max(dot(n,LAMPE)*.82+.18,0.);vec3 am=mix(uSol,vec3(.16,.12,.085),n.z*.5+.5)*mix(1.,.55+.45*n.z,uCreux);
-    vec3 c=vec3(.86,.82,.74)*(dif*vec3(1.55,1.18,.78)+am*1.6);float f=.04+.96*pow(1.-max(dot(n,v),0.),5.);
+    float nv=max(dot(n,v),0.);vec3 bc=uBC;if(uBM.z>0.){vec3 ir=.5+.5*cos(6.2832*(nv*1.2+n.x*.35+n.z*.25+vec3(0.,.33,.62)));bc=mix(bc,ir,uBM.z);}vec3 c=bc*(dif*vec3(1.55,1.18,.78)+am*1.6)*(1.-uBM.x)+bc*uBM.y;float f=mix(.04,.82,uBM.x)+(1.-mix(.04,.82,uBM.x))*pow(1.-nv,5.);
     vec3 rf=dec(textureLod(tEnv,e,1.).rgb,1.5);float sp=pow(max(dot(r,LAMPE),0.),420.)*26.;sortie=fini(c+rf*f*.9+vec3(1.,.85,.62)*sp,vO);}`;
 
+  // habits de la boutique : bois, métal (teintes linéaires), bille et sa nature [métal, lueur, irisation, 0]
+  const HABITS = {
+    argentee: { bois: [.060, .058, .064], met: [.80, .82, .86], bille: [.62, .64, .68], nature: [1, 0, 0, 0], leger: 'grayscale(1) brightness(.92)' },
+    orrose: { bois: [.25, .055, .085], met: [1., .60, .47], bille: [.93, .86, .84], nature: [.12, 0, .22, 0], leger: 'hue-rotate(-18deg) saturate(1.1)' },
+    cadran: { bois: [.018, .040, .165], met: [.74, .82, .96], bille: [.70, .82, 1.], nature: [0, .55, .45, 0], leger: 'grayscale(.7) hue-rotate(190deg) saturate(1.6)' }
+  };
   const IMAGES = { fondA: ['tFA'], lumA: ['tLA'], refA: ['tGA'], bande: ['tBande', 1], placage: ['tBois', 1], env: ['tEnv'], tourelle: ['tTour'] }, PLUS = { fondB: ['tFB'], lumB: ['tLB'], refB: ['tGB'] };
   const chargees = {}; // images partagées entre les deux roulettes
   const image = n => chargees[n] || (chargees[n] = new Promise((ok, ko) => { const i = new Image(); i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => ok(i)); i.onerror = () => { delete chargees[n]; ko(new Error('image ' + n)); }; i.src = IMG + n + '.webp' + V; }));
@@ -189,7 +198,7 @@ const RlRoue = (() => {
       const gl = this.gl; gl.viewport(0, 0, this.cv.width, this.cv.height); gl.clearColor(.01, .02, .015, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); if (!this.pret) return;
       const k = this.pretB ? e.k : 0, mB = e.beta ? this.orbite(e.beta) : MB;
       const go = (nom, f) => { const { p, u } = this.P[nom]; gl.useProgram(p); for (const t in this.unite) if (u[t]) gl.uniform1i(u[t], this.unite[t]); if (u.uV) gl.uniformMatrix4fv(u.uV, false, e.V); if (u.uA) gl.uniformMatrix4fv(u.uA, false, MA); if (u.uB) gl.uniformMatrix4fv(u.uB, false, mB);
-        gl.uniform1f(u.uK, k); gl.uniform1f(u.uExpo, e.expo); gl.uniform1f(u.uSom, nom === 'bille' ? e.sombre * .3 : e.sombre); gl.uniform2f(u.uR, this.cv.width, this.cv.height); if (u.uBi) gl.uniform4f(u.uBi, ...e.bille, R); if (u.uBo) gl.uniform1f(u.uBo, e.op); if (u.uRot) gl.uniform1f(u.uRot, 0); if (u.uOeil) gl.uniform3f(u.uOeil, ...e.oeil); if (f) f(u);
+        gl.uniform1f(u.uK, k); gl.uniform1f(u.uExpo, e.expo); gl.uniform1f(u.uSom, nom === 'bille' ? e.sombre * .3 : e.sombre); gl.uniform2f(u.uR, this.cv.width, this.cv.height); if (u.uBi) gl.uniform4f(u.uBi, ...e.bille, R); if (u.uBo) gl.uniform1f(u.uBo, e.op); if (u.uRot) gl.uniform1f(u.uRot, 0); if (u.uOeil) gl.uniform3f(u.uOeil, ...e.oeil); const hb = e.habit; if (u.uHab) gl.uniform1f(u.uHab, hb ? 1 : 0); if (hb && u.uBois) gl.uniform3f(u.uBois, ...hb.bois); if (hb && u.uMet) gl.uniform3f(u.uMet, ...hb.met); if (u.uBC) { gl.uniform3f(u.uBC, ...(hb ? hb.bille : [.86, .82, .74])); gl.uniform4f(u.uBM, ...(hb ? hb.nature : [0, 0, 0, 0])); } if (f) f(u);
         const m = this.M[nom]; gl.bindVertexArray(m.va); return m; };
       const trace = m => gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0);
       trace(go('fond', u => gl.uniform3f(u.uTeinte, ...e.teinte)));
@@ -212,7 +221,7 @@ const RlRoue = (() => {
     constructor(boite, nuit) { this.nuit = nuit; this.el = document.createElement('div'); this.el.className = 'rr-leger'; this.el.innerHTML = `<img class="f" alt=""><div class="p"><img alt=""></div><i class="b"></i><img class="t" alt="">`; boite.prepend(this.el); this.im = this.el.querySelector('.p img'); this.p = this.el.querySelector('.p'); this.b = this.el.querySelector('.b'); }
     async charge() { const [f, d, t] = await Promise.all(['leger-fond' + (this.nuit ? '-nuit' : ''), 'leger-disque', 'leger-tourelle'].map(image)); this.el.children[0].src = f.src; this.im.src = d.src; this.el.querySelector('.t').src = t.src; this.pret = true; }
     dessine(e, w, h) {
-      if (!this.pret) return; const [cx, cy, hw, hh] = e.cadre, px = (X, Y) => [((X - cx) / hw + 1) * w / 2, (1 - (Y - cy) / hh) * h / 2], [x0, y0] = px(-1.25, .8), [x1, y1] = px(1.25, -.8); // place de l'image dans la boîte
+      if (!this.pret) return; if (this.hb !== e.habit) { this.hb = e.habit; for (const i of [this.el.children[0], this.el.querySelector('.t')]) i.style.filter = e.habit ? e.habit.leger : ''; } const [cx, cy, hw, hh] = e.cadre, px = (X, Y) => [((X - cx) / hw + 1) * w / 2, (1 - (Y - cy) / hh) * h / 2], [x0, y0] = px(-1.25, .8), [x1, y1] = px(1.25, -.8); // place de l'image dans la boîte
       const st = this.el.children[0].style; st.transform = `translate(${x0}px,${y0}px)`; st.width = x1 - x0 + 'px'; st.height = y1 - y0 + 'px';
       const [t0, u0] = px(-.2, .352), [t1, u1] = px(.2, -.064), ts = this.el.querySelector('.t').style; ts.transform = `translate(${t0}px,${u0}px)`; ts.width = t1 - t0 + 'px'; ts.height = u1 - u0 + 'px';
       // plan du cylindre (z = 0,52) → écran : matrice 3D équivalente pour un carré de 1000 px centré sur l'axe
@@ -232,6 +241,7 @@ const RlRoue = (() => {
     const horloge = o.horloge || Date.now, calme = matchMedia('(prefers-reduced-motion: reduce)').matches, leger = () => document.documentElement.classList.contains('leger');
     const cv = document.createElement('canvas'); cv.className = 'rr-toile'; cv.setAttribute('aria-hidden', 'true'); boite.prepend(cv);
     let P = null, art = null, on = false, raf = 0, der = 0, lent = 16, ech = 1, w = 0, h = 0, sonI = 0, pretR, veut = null, dernier = null, mort = false; const pret = new Promise(r => { pretR = r; });
+    const habit = () => HABITS[o.habit ? (typeof o.habit === 'function' ? o.habit() : o.habit) : typeof Skins !== 'undefined' && Skins ? Skins.mien('roulette') : ''] || null;
     const enLeger = () => { cv.style.display = 'none'; art = new Leger(boite, !!o.teinte); return art.charge(); };
     chargeLots().then(() => { if (mort) return; if (leger()) return enLeger(); try { art = new Peintre(cv); } catch (e) { console.warn('roulette :', e.message); return enLeger(); } return art.charge().catch(e => { console.warn(e); art.detruit(); return enLeger(); }); }).then(() => { if (mort) return; boite.classList.add('rr-pret'); applique(); pretR(); if (on) demarre(); }).catch(e => console.error('roulette :', e));
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!mort && art instanceof Peintre) enLeger(); });
@@ -267,7 +277,7 @@ const RlRoue = (() => {
       // la caméra accompagne la case qui va gagner : la bille reste dans l'image pendant que le cylindre finit de ralentir
       const reste = Math.max(0, P.qFin + W0 * Math.max(0, fin) + P.c - ang), be = k * (P.be - 1.5 * Math.tanh(reste / 1.5)); if (Math.abs(be) > 1e-4) { const S = Math.sin(be), C = Math.cos(be); [cam.p, cam.v].forEach(p => { const [x, y] = p; p[0] = C * x + S * y; p[1] = -S * x + C * y; }); }
       const cadre = cA.map((x, i) => i < 2 ? lerp(x, cB[i], k) : Math.exp(lerp(Math.log(x), Math.log(cB[i]), k))); cadre[3] = cadre[2] * h / w;
-      const n = P.num, bas = b[1] < 2.3; return { V: matrice(cam, cadre), cadre, oeil: cam.p, k, beta: P.be, ang, flou: Math.abs(vit) / TAU / 120, gain: g * .8, cas: P.i, bille: pos, op: op * (u < P.tc ? .55 : 1), trace, sol: !bas ? [.10, .045, .02] : n === 0 && fin > 0 ? [.02, .12, .05] : GAMES.rlColor(ORDRE[mod(Math.floor((b[0] - ang) / SEG), N)]) === 'red' ? [.16, .02, .015] : [.03, .025, .022], creux: bas ? 1 : 0, expo: (o.expo || 1) * (1 + .12 * k), sombre: lerp(.75, .55, k), teinte: o.teinte || [0, 0, 0], u, fin, vb: u >= 0 && u < P.tc + P.T.touche * .7 ? Math.abs(P.T.w) * Math.exp(P.k * Math.max(0, P.tc - u)) : 0 };
+      const n = P.num, bas = b[1] < 2.3; return { V: matrice(cam, cadre), cadre, oeil: cam.p, k, beta: P.be, ang, flou: Math.abs(vit) / TAU / 120, gain: g * .8, cas: P.i, habit: habit(), bille: pos, op: op * (u < P.tc ? .55 : 1), trace, sol: !bas ? [.10, .045, .02] : n === 0 && fin > 0 ? [.02, .12, .05] : GAMES.rlColor(ORDRE[mod(Math.floor((b[0] - ang) / SEG), N)]) === 'red' ? [.16, .02, .015] : [.03, .025, .022], creux: bas ? 1 : 0, expo: (o.expo || 1) * (1 + .12 * k), sombre: lerp(.75, .55, k), teinte: o.teinte || [0, 0, 0], u, fin, vb: u >= 0 && u < P.tc + P.T.touche * .7 ? Math.abs(P.T.w) * Math.exp(P.k * Math.max(0, P.tc - u)) : 0 };
     }
     function sons(e) {
       if (!o.son || document.hidden) return; const ev = P.T.evts;

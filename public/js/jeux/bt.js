@@ -182,7 +182,7 @@
       <div class="rank-card card"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>`,
     init(e) {
       el = e; const devant = (n, x, y, l) => [{ img: `${IMG}sabot-${n}.webp`, x, y, l }];
-      T = TableCartes.cree(q('.bt-table'), { dos: 'bordeaux', montants: false, zones, mises: lieux, bascule: 1.05, vues: {
+      T = TableCartes.cree(q('.bt-table'), { dos: 'bordeaux', jetons: n => { const s = vu && vu.sieges[+n.slice(1).split('.')[0]]; return s ? Skins.jetons(s.nom) : ''; }, montants: false, zones, mises: lieux, bascule: 1.05, vues: {
         v: { cadrageY: .46, ratio: 1.32, elevation: 62, focale: 60, cadre: 3.4, fond: IMG + 'table-v.webp', devant: devant('v', /*SV*/70.67, 0, 29.33/*SV*/), carte: .40, jeton: .25, sabot: [1.29, 2.22, 208], defausse: [-1.34, 2.10, -14], banque: [0, 2.35] },
         h: { ratio: .66, elevation: 55, focale: 60, cadre: 5.6, fond: IMG + 'table-h.webp', devant: devant('h', /*SH*/73.396, 0, 21.346/*SH*/), carte: .50, jeton: .29, sabot: [2.02, 2.07, 220], defausse: [-2.08, 1.92, -18], banque: [0, 2.05] } } });
       mise = Kit.mise(q('.bt-mise'), { id: 'btMise', defaut: 50, etiquette: 'Ta mise', onChange: () => { if (vu) { derniere = {}; commandes(vu); } } });

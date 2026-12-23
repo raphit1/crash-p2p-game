@@ -1,0 +1,52 @@
+/* =====================================================================
+   POULET.CSS — Chicken Road (#cr-screen, préfixe rt-)
+   La route, le coq et les voitures sont peints dans #rtToile par js/poulet.js. Ici : le cadre, les textes posés dessus, les réglages.
+   ===================================================================== */
+html[data-monde="cr"] { --ac: 255 168 84; --ac1: 255 234 212; --m1: 38 36 42; --m2: 11 11 15; --on-ac: #2a1301; }
+html[data-monde="cr"] #ciel > svg { display: none; }
+html[data-monde="cr"] #ciel { background: radial-gradient(60% 34% at 18% -4%, rgb(255 150 60 / .18), transparent 70%), radial-gradient(56% 34% at 92% 4%, rgb(70 110 210 / .17), transparent 70%), linear-gradient(180deg, #17171d, #0a0a0e 60%); }
+
+#cr-screen.rt-jeu { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0 0 calc(100px + var(--cz-safe-b)); text-align: left; }
+.rt-scene { height: clamp(318px, 47dvh, 500px); background: #07080b; box-shadow: 0 30px 60px -28px rgb(0 0 0 / .9), 0 0 0 1px rgb(255 255 255 / .09); isolation: isolate; contain: layout paint; user-select: none; -webkit-user-select: none; }
+.rt-scene::after { content: ""; position: absolute; inset: 0; z-index: 7; border-radius: inherit; pointer-events: none; box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 0 1px rgb(255 255 255 / .05); }
+#rtToile { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+.rt-tete { position: absolute; z-index: 4; left: 16px; right: 16px; top: 13px; display: flex; justify-content: space-between; gap: 12px; pointer-events: none; text-shadow: 0 1px 10px rgb(0 0 0 / .9); }
+.rt-tete h3 { margin: 0; font: 700 19px/1.15 var(--cz-display); letter-spacing: -.015em; color: #fff; } .rt-tete p { margin: 3px 0 0; font: 500 13px/1.3 var(--cz-font); color: rgb(var(--ac1) / .86); }
+.rt-gain { flex: none; text-align: right; opacity: 0; transform: translateY(-6px); transition: opacity .3s, transform .45s var(--glisse); } .rt-gain.la { opacity: 1; transform: none; }
+.rt-gain b { display: block; font: 400 30px/1 'Anton', var(--cz-num); letter-spacing: .01em; color: #fff; font-variant-numeric: tabular-nums; } .rt-gain span { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; font: 600 13px/1.2 var(--cz-font); color: rgb(var(--ac1) / .92); }
+.rt-fil { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; height: 3px; background: rgb(255 255 255 / .12); pointer-events: none; } .rt-fil i { display: block; height: 100%; background: rgb(var(--ac)); transform: scaleX(0); transform-origin: 0 50%; transition: transform .45s var(--glisse); }
+
+.rt-resultat { position: absolute; z-index: 6; left: 50%; top: 32%; display: flex; flex-direction: column; align-items: center; gap: 5px; width: max-content; max-width: 88%; padding: 14px 24px 15px; border-radius: 22px; text-align: center; color: #fff; pointer-events: none; background: rgb(14 13 17 / .82); backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); box-shadow: 0 24px 50px -16px rgb(0 0 0 / .85), inset 0 1px 0 rgb(255 255 255 / .16); opacity: 0; transform: translate(-50%, -34%) scale(.94); transition: opacity .25s, transform .5s var(--glisse); }
+.rt-resultat.la { opacity: 1; transform: translate(-50%, -50%); }
+.rt-resultat small { display: inline-flex; align-items: center; gap: 5px; font: 500 14px/1.25 var(--cz-font); color: rgb(var(--ac1) / .86); } .rt-resultat b { display: inline-flex; align-items: center; gap: 8px; font: 700 20px/1.15 var(--cz-display); letter-spacing: -.01em; }
+.rt-resultat.bon b { font: 400 40px/1 'Anton', var(--cz-num); color: #ffe3bd; font-variant-numeric: tabular-nums; }
+html.leger .rt-resultat { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgb(14 13 17 / .96); }
+
+.rt-histo { display: flex; gap: 6px; margin: 0; padding: 0 2px; overflow-x: auto; scrollbar-width: none; } .rt-histo:empty { display: none; } .rt-histo::-webkit-scrollbar { display: none; }
+.rt-p { flex: none; padding: 7px 12px; border-radius: 12px; font: 700 13px/1 var(--cz-num); font-variant-numeric: tabular-nums; color: rgb(var(--ac1) / .66); background: rgb(255 255 255 / .06); } .rt-p.bon { color: rgb(var(--ac)); background: rgb(var(--ac) / .13); }
+
+.rt-regl { display: flex; flex-direction: column; gap: 14px; padding: 14px; text-align: left; }
+#cr-screen .rt-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; padding: 4px; border-radius: 19px; }
+#cr-screen .rt-modes button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; min-height: 52px; margin: 0; padding: 6px 4px; border: 0; border-radius: 15px; background: none; box-shadow: none; color: rgb(var(--ac1) / .80); cursor: pointer; }
+#cr-screen .rt-modes b { font: 700 15px/1.1 var(--cz-font); } #cr-screen .rt-modes small { font: 500 12px/1.1 var(--cz-font); opacity: .82; white-space: nowrap; }
+#cr-screen .rt-modes button.on { color: var(--on-ac); } #cr-screen .rt-modes:not(.glisse) button.on { background: rgb(var(--ac)); } #cr-screen .rt-modes button:disabled { opacity: 1; cursor: default; } #cr-screen .rt-modes:has(:disabled) { opacity: .5; }
+.rt-info { margin: -4px 2px 0; font: 500 13px/1.3 var(--cz-font); color: rgb(var(--ac1) / .72); text-align: center; }
+
+.rt-cta { display: grid; grid-template-columns: 1fr 1.35fr; gap: 8px; border-radius: 28px; }
+.rt-cta .cz-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 100%; min-width: 0; min-height: 62px; margin: 0; padding: 8px 6px; border-radius: 21px; touch-action: manipulation; } .rt-cta .cz-btn.hidden { display: none; } .rt-cta #crStartBtn { grid-column: 1 / -1; }
+.rt-cta .cz-btn span { display: inline-flex; align-items: center; gap: 6px; font: 700 18px/1.15 var(--cz-num); letter-spacing: -.01em; white-space: nowrap; } .rt-cta .cz-btn small { font: 600 13px/1.15 var(--cz-font); opacity: .78; white-space: nowrap; }
+.rt-cta #crCashBtn:disabled { opacity: 1; color: rgb(var(--ac1) / .72); background: rgb(255 255 255 / .08); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08); }
+
+.rt-fair { margin: 0; padding: 0 14px; border-radius: 18px; background: rgb(255 255 255 / .04); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .07); text-align: left; }
+.rt-fair summary { display: flex; align-items: center; min-height: 48px; font: 600 14px/1.2 var(--cz-font); color: rgb(var(--ac1) / .86); cursor: pointer; list-style: none; } .rt-fair summary::-webkit-details-marker { display: none; }
+.rt-fair summary::after { content: ""; margin-left: auto; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform .25s var(--glisse); } .rt-fair[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.rt-preuve { padding: 2px 0 12px; font: 500 13px/1.5 var(--cz-font); color: rgb(var(--ac1) / .76); overflow-wrap: anywhere; } .rt-preuve p { margin: 0 0 8px; } .rt-preuve code { display: block; margin-top: 4px; font: 500 12px/1.45 ui-monospace, Menlo, monospace; color: #fff; }
+
+@media (max-width: 999px) and (max-height: 700px) { .rt-scene { height: clamp(290px, 50dvh, 360px); } .rt-tete h3 { font-size: 17px; } .rt-tete p { font-size: 12px; } .rt-resultat { top: 34%; gap: 3px; padding: 10px 20px 11px; } .rt-resultat.bon b { font-size: 30px; } .rt-resultat small { font-size: 13px; } }
+@media (min-width: 1000px) {
+  .rt-scene { height: clamp(460px, calc(100dvh - 214px), 660px); } .rt-tete { left: 22px; right: 22px; top: 18px; } .rt-tete h3 { font-size: 24px; } .rt-tete p { font-size: 15px; } .rt-gain b { font-size: 44px; } .rt-gain span { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) { .rt-resultat, .rt-gain, .rt-fil i { transition-duration: .01s; } }
+/* tuto : on cadre sur la tête du coq */
+html[data-monde="cr"] .tu-tuile img { object-position: 50% 14%; }
