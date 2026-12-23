@@ -436,7 +436,7 @@
             <div class="card rank-card ja-rank"><h4>🏆 Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
             <div class="ph-fond hidden" id="phFond" onclick="if(event.target===this)phAchatFermer()"><div class="ph-achat" id="phAchatBox" role="dialog" aria-label="Acheter la Fusion"></div></div>
         </div>
-        <div id="hl-screen" class="hidden cz-game ja-game">
+        <div id="hl-screen" class="hidden cz-game">
             <div class="cz-topbar">
                 <button class="cz-btn cz-btn--ghost cz-btn--icon cz-back" onclick="returnToHub()" aria-label="Retour aux jeux">‹</button>
                 <span class="cz-tb-timer">⏳ <span class="sessionTimerDisplay">--:--</span></span>
@@ -444,34 +444,18 @@
                 <button class="musicBtn cz-btn cz-btn--ghost cz-btn--icon" onclick="toggleMusic()" title="Musique on/off">🎵</button>
             </div>
 
-            <section class="cz-stage ja-frame cz-felt ja-hl">
-                <div class="ja-head"><span class="ja-name">Hi-Lo</span><div class="hl-trail" id="hlTrail"></div></div>
-                <div class="ja-hl-table">
-                    <div class="ja-deck" aria-hidden="true"><div class="pcard back"></div><div class="pcard back"></div><div class="pcard back"></div></div>
-                    <div class="hl-table" id="hlTable"><div class="pcard back"></div></div>
-                </div>
-                <button id="hlSkip" type="button" class="cz-btn cz-btn--ghost ja-skip" style="display:none">⏭️ Passer (gratuit)</button>
+            <section class="cz-stage hl-scene" id="hlScene">
+                <div class="hl-salle" aria-hidden="true"></div><div class="hl-lueur" aria-hidden="true"></div><div class="hl-nuit" aria-hidden="true"></div>
+                <div class="hl-reflets" aria-hidden="true"></div><div class="hl-eau" aria-hidden="true"></div>
+                <div class="hl-echelle" aria-hidden="true"></div><div class="hl-rangee"></div>
+                <div class="hl-tete"><div class="hl-mult"><b id="hlMult">×1,00</b><small id="hlGain">Ta mise</small></div><button type="button" id="hlSkip" class="hl-passe" data-son=""></button></div>
+                <div class="hl-mot" id="hlStatus" role="status"></div><div class="hl-fin" role="status"></div>
             </section>
-            <p id="hlStatus" class="ja-status">Devine si la prochaine carte sera plus haute ou plus basse. Égalité = perdu. Encaisse quand tu veux !</p>
-            <div class="ja-stats"><div class="cz-stat"><small>Multiplicateur</small><b id="hlMult">—</b></div><div class="cz-stat"><small>Gain actuel</small><b id="hlGain">0 🪙</b></div><div class="cz-stat"><small>Série</small><b id="hlSteps">0</b></div></div>
-            <div class="cz-controls">
-            <div class="cz-panel ja-panel">
-                <div class="ja-bet" id="hlQuick">
-                    <div class="ja-amt-row">
-                        <label class="ja-amt"><small>Mise</small><span class="ja-amt-in"><input type="number" id="hlBet" value="50" min="1" inputmode="numeric"><i>🪙</i></span></label>
-                        <button type="button" class="cz-btn cz-btn--ghost" data-f=".5">÷2</button><button type="button" class="cz-btn cz-btn--ghost" data-f="2">×2</button><button type="button" class="cz-btn cz-btn--ghost" data-f="max">Max</button>
-                    </div>
-                    <div class="ja-chips"><button type="button" class="cz-chip cz-chip--10" data-a="10">10</button><button type="button" class="cz-chip cz-chip--50" data-a="50">50</button><button type="button" class="cz-chip cz-chip--100" data-a="100">100</button><button type="button" class="cz-chip cz-chip--500" data-a="500">500</button></div>
-                </div>
-            </div>
-            </div>
-            <div class="cz-cta ja-hl-cta">
-                <button id="hlStartBtn" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block" onclick="hlStart()">Distribuer 🃏</button>
-                <div class="hl-btns ja-hl-btns" id="hlBtns" style="display:none"><button id="hlHi" type="button" class="cz-btn cz-btn--gold ja-hl-btn">⬆ Plus haut<small id="hlHiS"></small></button><button id="hlLo" type="button" class="cz-btn cz-btn--gold ja-hl-btn">⬇ Plus bas<small id="hlLoS"></small></button></div>
-                <button id="hlCashBtn" class="cz-btn cz-btn--green cz-btn--xl cz-btn--block hidden" onclick="hlCash()">ENCAISSER</button>
-            </div>
-            <details class="ja-fair"><summary>🔒 Équité prouvable (hash SHA-256)</summary><div id="hlProof" class="ja-proof"></div></details>
-            <div class="card rank-card ja-rank"><h4>🏆 Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
+            <div class="cz-controls"><div class="cz-panel" id="hlMise"></div></div>
+            <div class="cz-cta tc-barre hl-barre"><div class="tc-rapide" id="hlRapide"></div><div class="hl-cmd" id="hlCmd"></div></div>
+            <details class="tc-pli"><summary>Les règles en trois lignes</summary><ul><li><b>Devine :</b> la prochaine carte sera-t-elle plus haute ou plus basse ? L'As est la plus petite, le Roi la plus grande.</li><li><b>Même valeur :</b> c'est perdu. Le pourcentage affiché en tient compte.</li><li><b>Encaisse quand tu veux :</b> chaque bonne réponse multiplie ta mise, une erreur te fait tout perdre. Retour moyen : 98,5 %, quel que soit le moment où tu t'arrêtes.</li></ul></details>
+            <details class="tc-pli"><summary>Équité du tirage</summary><div class="tc-preuve" id="hlProof"><p>L'empreinte du tirage s'affiche ici dès que tu distribues.</p></div></details>
+            <div class="card rank-card ja-rank"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
         </div>
         <div id="cf-screen" class="hidden cz-game cf-jeu">
             <div class="cz-topbar">
