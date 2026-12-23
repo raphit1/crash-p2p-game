@@ -7,6 +7,7 @@
 .mj-code { display: inline-flex; align-items: center; gap: 6px; width: auto; height: 40px; margin: 0 0 0 auto; padding: 0 12px; border: 0; border-radius: 20px; background: none; box-shadow: none; line-height: 40px; color: #fff; } .mj-code:hover { transform: none; background: rgb(255 255 255 / .08); }
 .mj-code small { font: 450 13px/1 var(--cz-font); color: var(--doux); } .mj-code b { font: 700 16px/1 var(--cz-num); letter-spacing: .04em; } #game-hub .cz-tb-bal { margin-left: 0; }
 
+@media (max-width: 430px) { .mj-code { padding: 0 6px; } .mj-code small { display: none; } } /* un solde à 6 chiffres doit tenir sur la ligne */
 @media (min-width: 701px) { .mj-code { display: none; } #game-hub .cz-tb-bal { margin-left: auto; } } /* le code est déjà dans la rangée du haut */
 .mj-inviter { width: calc(100% - 16px); margin: 12px 8px 10px !important; }
 
