@@ -437,7 +437,7 @@ function finalizeLeave(code, player) {
     const idx = room.players.indexOf(player);
     if (idx === -1 || room.status === 'ended') return; // partie finie : tout est réglé, la room garde ses résultats (et la roue de l'Espace privé) jusqu'à sa date de fin
     settlePending(room, player);
-    if (room.status === 'waiting' || room.status === 'choosing_game') room.players.splice(idx, 1);
+    if (!sessionLive(room)) room.players.splice(idx, 1); // chrono lancé : il reste dans les comptes jusqu'à la fin et peut revenir (avant, il disparaissait si personne n'avait ouvert le Crash)
     if (!room.players.some(p => p.connected)) return destroyRoom(code);
     if (player.isAdmin) {
         player.isAdmin = false;
@@ -543,6 +543,7 @@ io.on('connection', (socket) => {
     console.log(`Connexion : ${socket.id}`);
     const ip = socket.handshake.address || '';
 
+    socket.use((paquet, suite) => { if (paquet[1] === null) paquet[1] = {}; suite(); }); // un message vide (null) ne provoque plus d'erreur dans les journaux
     JEUX.socket(socket); // événements des jeux du dossier jeux/
 
     // ---- Comptes ----
