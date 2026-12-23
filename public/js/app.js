@@ -209,7 +209,7 @@ function renderRank(room) {
   const jeu = p => { const v = p.x && p.x.hub && p.x.hub.v; return p.connected === false ? 'Absent' : v && typeof Hub !== 'undefined' ? Hub.nom(v) : ''; };
   const html = rows.map((p, i) => {
     const pr = eq(p) - (p.initialBalance || 1000), j = jeu(p); // data-n : les réactions s'en servent pour savoir à qui on envoie
-    return `<div class="rank-row${p.id === socket.id ? ' me' : ''}${p.connected === false ? ' off' : ''}" data-n="${esc(p.name)}"><b class="rk-p p${i + 1}">${i + 1}</b><span class="rk-a">${avHTML(p.name, p.cos, 30)}</span><span class="rk-n"><b>${nm(p.name)}</b>${j ? `<small>${esc(j)}</small>` : ''}</span><span class="rk-v"><b>${fmtN(eq(p))}</b><small class="${pr >= 0 ? 'text-green' : 'text-red'}" title="${pr >= 0 ? '+' : ''}${fmtN(pr)} jetons">${fmtPct(pct(p))}</small></span></div>`;
+    return `<div class="rank-row${p.id === socket.id ? ' me' : ''}${p.connected === false ? ' off' : ''}" data-n="${esc(p.name)}"><b class="rk-p p${i + 1}">${i + 1}</b><span class="rk-a">${avHTML(p.name, p.cos, 30)}</span><span class="rk-n"><b>${nm(p.name)}</b>${j ? `<small>${esc(j)}</small>` : ''}</span><span class="rk-v"><b>${fmtN(eq(p))}</b><small class="${pr > 0 ? 'text-green' : pr < 0 ? 'text-red' : ''}" title="${pr >= 0 ? '+' : ''}${fmtN(pr)} jetons">${fmtPct(pct(p))}</small></span></div>`;
   }).join('');
   document.querySelectorAll('.rankList').forEach(e => setH(e, html));
   document.querySelectorAll('.rankMe').forEach(e => e.textContent = mine >= 0 && rows.length > 1 ? `Tu es ${mine ? mine + 1 + 'e' : '1er'} sur ${rows.length}` : '');

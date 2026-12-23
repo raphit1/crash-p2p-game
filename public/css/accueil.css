@@ -18,7 +18,7 @@ html[data-monde="salon"]:not(.spicy) .cz-btn--gold { background: linear-gradient
 
 /* ---------- mise en place ---------- */
 html:is([data-ecran="connexion"], [data-ecran="accueil"]) .container { max-width: none; }
-.ac-logo { position: absolute; top: calc(15.5dvh + var(--cz-safe-t) * .5); left: 50%; width: min(66vw, 270px); margin: 0 !important; transform: translateX(-50%); background: none; pointer-events: none; animation: acLogo 1.4s var(--glisse) both; }
+.ac-logo { position: absolute; top: calc(15.5dvh + var(--cz-safe-t) * .5); left: 50%; width: min(68vw, 280px); margin: 0 !important; transform: translateX(-50%); background: none; pointer-events: none; animation: acLogo 1.4s var(--glisse) both; }
 .ac-logo img { display: block; width: 100%; height: auto; filter: drop-shadow(0 14px 22px rgb(0 0 0 / .65)); }
 @keyframes acLogo { from { opacity: 0; transform: translateX(-50%) translateY(14px) scale(.97); } }
 html:not([data-ecran="connexion"]):not([data-ecran="accueil"]) .ac-logo { display: none; }
@@ -27,7 +27,7 @@ html.ac-attente #loginCard { visibility: hidden; }
 @keyframes acMonte { from { opacity: 0; transform: translateY(22px); } }
 
 /* ---------- connexion ---------- */
-.ac-connexion { display: flex; flex-direction: column; gap: 10px; padding-top: 52dvh; animation: acMonte .8s var(--glisse) .12s both; }
+.ac-connexion { display: flex; flex-direction: column; gap: 10px; padding-top: 52dvh; animation: acMonte .8s var(--glisse) .12s backwards; }
 .ac-connexion h2 { margin: 0 4px 4px; font: 800 30px/1.1 var(--cz-display); letter-spacing: -.035em; color: #fff; text-shadow: 0 2px 14px rgb(0 0 0 / .7); }
 .ac-champ { position: relative; display: block; }
 .ac-champ > span { position: absolute; left: 20px; top: 9px; z-index: 1; font: 450 12.5px/1.2 var(--cz-font); color: var(--doux); pointer-events: none; }
@@ -40,7 +40,7 @@ html.ac-attente #loginCard { visibility: hidden; }
 .am-bandeau { width: 100%; margin: 0 0 10px; background: rgb(22 16 13 / .82); box-shadow: var(--filet); } html:has(.am-bandeau) .ac-connexion { padding-top: 0; } html:has(.am-bandeau) .am-bandeau { margin-top: 46dvh; }
 
 /* ---------- accueil ---------- */
-#roomCards { animation: acMonte .8s var(--glisse) both; }
+#roomCards { animation: acMonte .8s var(--glisse) backwards; } /* « backwards » : aucun transform après coup, sinon les éléments fixes resteraient coincés dedans */
 .ac-moi { position: absolute; top: calc(10px + var(--cz-safe-t)); left: calc(12px + var(--cz-safe-l)); display: flex; align-items: center; gap: 10px; width: auto; max-width: calc(100vw - 180px); min-height: 52px; margin: 0; padding: 4px 18px 4px 6px; border: 0; border-radius: 28px; background: var(--laque); box-shadow: var(--filet), 0 14px 30px -18px rgb(0 0 0 / .9); text-align: left; color: #fff; }
 .ac-moi:hover { transform: none; } .ac-moi .avl { display: none; } #acMoiAv { flex: none; width: 42px; height: 42px; } .ac-moi-t { min-width: 0; } .ac-moi b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 650 15.5px/1.25 var(--cz-font); } .ac-moi small { display: block; font: 450 12.5px/1.3 var(--cz-font); color: var(--doux); }
 html[data-ecran="accueil"] #sideTabs #meBtn { display: none; }
@@ -100,8 +100,8 @@ html[data-ecran="salon"] body { padding-top: calc(var(--sh-top) + var(--sh-row) 
 .sa-scene { position: relative; width: min(100vw, 480px, 62dvh); aspect-ratio: 960 / 893; margin: -4px auto 0; left: 50%; transform: translateX(-50%); }
 .sa-img { position: absolute; inset: 0; width: 100%; height: 100%; animation: acMonte .9s var(--glisse) both; }
 #playersList { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; }
-.sa-siege, .sa-libre { position: absolute; width: 0; height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-.sa-av { position: relative; flex: none; margin-top: -4px; } .sa-av .avl { display: none; } .sa-siege > b { max-width: 96px; margin-top: 5px; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 650 13.5px/1.35 var(--cz-font); color: #fff; text-shadow: 0 1px 3px #000, 0 0 12px #000; } .sa-siege > small { font: 550 12.5px/1.2 var(--cz-num); color: rgb(var(--ac)); text-shadow: 0 1px 3px #000, 0 0 10px #000; }
+.sa-siege, .sa-libre { position: absolute; width: 104px; height: 0; margin-left: -52px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.sa-av { position: relative; flex: none; margin-top: -4px; } .sa-av .avl { display: none; } .sa-siege > * { flex: none; } .sa-siege > b { max-width: 100%; margin-top: 5px; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 650 13.5px/1.35 var(--cz-font); color: #fff; text-shadow: 0 1px 3px #000, 0 0 12px #000; } .sa-siege > small { white-space: nowrap; font: 550 12.5px/1.2 var(--cz-num); color: rgb(var(--ac)); text-shadow: 0 1px 3px #000, 0 0 10px #000; }
 .sa-hote { position: absolute; right: -7px; top: -7px; display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; color: #24170a; background: radial-gradient(circle at 34% 26%, #ffeaba, #dba850 58%, #9a6a24); box-shadow: 0 3px 8px rgb(0 0 0 / .6); } .sa-siege.off .sa-av { filter: grayscale(1) brightness(.6); } .sa-siege.neuf { animation: saAssis .9s var(--ressort) .15s both; } @keyframes saAssis { from { opacity: 0; transform: translateY(-34px) scale(.6); } }
 .sa-libre button { display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; color: rgb(255 232 196 / .46); transition: color .2s, transform .45s var(--ressort); } .sa-libre button:hover { color: #fff; transform: scale(1.12); }
 .sa-plus { position: absolute; left: 0; right: 0; bottom: -20px; font: 450 13px/1.3 var(--cz-font); color: var(--doux); }
@@ -114,7 +114,7 @@ html[data-ecran="salon"] body { padding-top: calc(var(--sh-top) + var(--sh-row) 
 @media (min-width: 1000px) {
   html[data-ecran="salon"] body { padding-top: 24px; }
   #lobby { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 40px; align-items: center; min-height: calc(100dvh - 60px); } .sa-scene { width: min(100%, 640px, 74dvh); } .sa-cote { width: 100%; margin: 0; } #adminControls { position: static; }
-  .sa-av .av { --s: 66px !important; } .sa-siege > b { max-width: 130px; font-size: 15px; } .sa-siege > small { font-size: 14px; } .sa-total b { font-size: 24px; } .sa-total { padding: 8px 20px 9px; border-radius: 22px; }
+  .sa-av .av { --s: 66px !important; } .sa-siege { width: 136px; margin-left: -68px; } .sa-siege > b { font-size: 15px; } .sa-siege > small { font-size: 14px; } .sa-total b { font-size: 24px; } .sa-total { padding: 8px 20px 9px; border-radius: 22px; }
 }
 @media (prefers-reduced-motion: reduce) { .ac-logo, .ac-connexion, #roomCards, .sa-img, .sa-siege.neuf, .sa-pot img.neuf, .sh-dots i { animation: none !important; } .ac-carte, .ac-voile { transition-duration: .01s !important; } }
 html.leger :is(.ac-carte) { -webkit-backdrop-filter: none; backdrop-filter: none; } html.leger .ci-lampe { animation: none; }

@@ -32,7 +32,7 @@ html[data-ecran="menu"] { --sh-w: 1240px; }
    Téléphone : une rangée [onglets] [arrêter] [paris en direct]
    Ordinateur : l'enseigne à gauche, arrêter · paris · code à droite ; les onglets forment un bandeau vertical au bord
    --------------------------------------------------------------------- */
-body:has(#sideTabs:not(.hidden)), body:has(#stopBar:not(.hidden)) { padding-top: calc(var(--sh-top) + var(--sh-row) + 8px); }
+html:not([data-ecran="connexion"]):not([data-ecran="accueil"]) body:is(:has(#sideTabs:not(.hidden)), :has(#stopBar:not(.hidden))) { padding-top: calc(var(--sh-top) + var(--sh-row) + 8px); }
 html[data-ecran="connexion"] body, html[data-ecran="accueil"] body { padding-top: calc(12px + var(--cz-safe-t)); }
 
 #sideTabs { gap: 0; padding: 3px; border-radius: 24px; background: var(--laque); box-shadow: var(--filet), 0 14px 30px -18px rgb(0 0 0 / .9); }
@@ -96,7 +96,7 @@ html[data-ecran="connexion"] body, html[data-ecran="accueil"] body { padding-top
 @media (min-width: 701px) {
   #sideTabs { position: fixed; left: calc(14px + var(--cz-safe-l)); top: 50%; transform: translateY(-50%); flex-direction: column; border-radius: 27px; padding: 5px; z-index: 940; transition: left .5s var(--glisse); }
   #sideTabs.open { left: min(406px, calc(100vw - 70px)); } #sideTabs .sb { width: 44px; height: 46px; border-radius: 22px; }
-  body:has(#stopBar:not(.hidden)) { padding-top: calc(var(--sh-top) + var(--sh-row) + 14px); }
+  html:not([data-ecran="connexion"]):not([data-ecran="accueil"]) body:has(#stopBar:not(.hidden)) { padding-top: calc(var(--sh-top) + var(--sh-row) + 14px); }
   html:is(.en-jeu, [data-ecran="menu"]) .container { max-width: min(var(--sh-w), calc(100vw - 172px)); }
   html:is(.en-jeu, [data-ecran="menu"]) { --sh-l: calc(50% - min(var(--sh-w), 100vw - 172px) / 2); --sh-r: calc(50% - min(var(--sh-w), 100vw - 172px) / 2); }
   /* rangée du haut, de droite à gauche : code · paris en direct · arrêter */
@@ -111,7 +111,7 @@ html[data-ecran="connexion"] body, html[data-ecran="accueil"] body { padding-top
 /* Installer l'appli : seulement à l'accueil */
 #installApp { position: fixed; right: calc(14px + var(--cz-safe-r)); bottom: calc(14px + var(--cz-safe-b)); z-index: 900; background: var(--laque-pleine); box-shadow: var(--filet), 0 18px 34px -14px rgb(0 0 0 / .9); }
 html:not([data-ecran="accueil"]) #installApp { display: none !important; } @media (max-width: 999px) { #installApp { display: none !important; } }
-#admGear { position: static; display: grid; place-items: center; width: 32px; height: 32px; margin: 28px auto 0; }
+#admGear { position: static; width: 32px; height: 32px; margin: 28px auto 0; padding: 0; } #admGear:not([style]) { display: none; } #admGear svg { display: block; margin: auto; }
 
 /* ---------------------------------------------------------------------
    3. BARRE DU HAUT des jeux et du menu : temps · solde · musique

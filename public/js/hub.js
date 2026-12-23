@@ -15,7 +15,7 @@ const Hub = (() => {
   let E = { f: [], r: [] }, room = null, touche = null;
 
   /* ---------- images : photo, sinon ancienne icône ---------- */
-  const visuel = (j, q = 'tuile', vite) => a(j.id, q) ? `<img src="${img(j.id, q)}" alt="" ${vite ? '' : 'loading="lazy"'} decoding="async" draggable="false">` : a(j.id, 'tuile') ? `<img src="${img(j.id, 'tuile')}" alt="" loading="lazy" decoding="async" draggable="false">` : (window.VIGNETTES || {})[j.id] || '<i class="mj-vide"></i>';
+  const visuel = (j, q = 'tuile', vite) => a(j.id, q) ? `<img src="${img(j.id, q)}" alt="" ${vite ? '' : 'loading="lazy"'} decoding="async" draggable="false">` : a(j.id, 'tuile') ? `<img src="${img(j.id, 'tuile')}" alt="" loading="lazy" decoding="async" draggable="false">` : ((window.VIGNETTES || {})[j.id] || '').replace('<svg ', '<svg preserveAspectRatio="xMidYMid slice" ') || '<i class="mj-vide"></i>';
   const etoile = j => `<button type="button" class="mj-fav${E.f.includes(j.id) ? ' on' : ''}" data-fav="${j.id}" aria-pressed="${E.f.includes(j.id)}" aria-label="${E.f.includes(j.id) ? 'Retirer des favoris' : 'Ajouter aux favoris'} : ${esc(j.titre)}">${Kit.icone('etoile')}</button>`;
   const tuile = (j, forme, phrase) => `<div class="app-tile mj-t ${forme}" data-nom="${esc(j.nom)}" data-id="${j.id}" role="button" tabindex="0" aria-label="${esc(j.titre)}. ${esc(j.phrase)}"><div class="app-icon">${visuel(j)}</div><span class="mj-txt"><b class="app-name">${esc(j.titre)}</b>${phrase ? `<small>${esc(j.phrase)}</small>` : ''}</span><span class="mj-qui" data-qui="${j.id}"></span>${etoile(j)}</div>`;
 
