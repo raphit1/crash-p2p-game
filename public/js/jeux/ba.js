@@ -246,7 +246,7 @@
     init(e) {
       el = e; allure = ALLURE[memo('baAllure')] ? memo('baAllure') : 'main'; const IMG = '/img/ba/', lieu = (k, v) => { const P = PLAN[v], z = P[k]; return z && { x: z[0], y: z[1] + P.jeton[k], rayon: .2, depart: [z[0] * .6, -2.4], cote: k === 'b' || k === 'pb' ? -1 : 1 }; }, devant = (n, x, y, l) => [{ img: `${IMG}sabot-${n}.webp`, x, y, l }];
       T = TableCartes.cree(q('.ba-table'), { dos: 'ebene', zones: (n, v) => PLAN[v].zones[n] || null, mises: lieu, bascule: 1.05, vues: {
-        v: { cadrageY: .62, ratio: 1.44, elevation: 57, focale: 60, cadre: 3, fond: IMG + 'table-v.webp', devant: devant('v', /*SV*/70, 0, 30/*SV*/), carte: PLAN.v.carte, jeton: .27, sabot: [1.02, 1.98, 205], defausse: [-1.16, 2.02, -10], banque: [0, 2.3] },
+        v: { cadrageY: .62, ratio: 1.44, elevation: 57, focale: 60, cadre: 3, fond: IMG + 'table-v.webp', devant: devant('v', /*SV*/69.797, 0.199, 30.203/*SV*/), carte: PLAN.v.carte, jeton: .27, sabot: [1.02, 1.98, 205], defausse: [-1.16, 2.02, -10], banque: [0, 2.3] },
         h: { cadrageY: .5, ratio: .74, elevation: 54, focale: 60, cadre: 5.2, fond: IMG + 'table-h.webp', devant: devant('h', /*SH*/78, 0, 20/*SH*/), carte: PLAN.h.carte, jeton: .31, sabot: [1.92, 1.80, 212], defausse: [-2.08, 1.80, -14], banque: [0, 2.2] } } });
       MISES.forEach(k => { const b = zonesEl[k] = document.createElement('button'); b.type = 'button'; b.className = 'ba-zone ' + k; b.dataset.son = ''; b.onclick = () => pose(k); }); const d = zonesEl.dit = document.createElement('div'); d.className = 'ba-dit'; d.setAttribute('role', 'status'); placeZones();
       let v = T.vue; new ResizeObserver(() => { if (T.vue && T.vue !== v) { v = T.vue; placeZones(); } }).observe(q('.ba-table'));
