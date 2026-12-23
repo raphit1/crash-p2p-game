@@ -486,58 +486,32 @@
         </div>
 
         <!-- 8. ÉCRAN ARROWS X -->
-        <div id="ar-screen" class="hidden cz-game">
+        <div id="ar-screen" class="hidden cz-game ar-jeu">
             <div class="cz-topbar">
                 <button class="cz-btn cz-btn--ghost cz-btn--icon cz-back" onclick="returnToHub()" aria-label="Retour aux jeux">‹</button>
                 <span class="cz-tb-timer">⏳ <span class="sessionTimerDisplay">--:--</span></span>
                 <span class="cz-tb-bal"><span class="playerBalance">1000</span> 🪙</span>
                 <button class="musicBtn cz-btn cz-btn--ghost cz-btn--icon" onclick="toggleMusic()" title="Musique on/off">🎵</button>
             </div>
-            <div class="cz-stage czc-ar-frame">
-                <div class="czc-stage-title">🎯 Arrows X</div>
-                <div class="ar-stage" id="arStage"><svg id="arSvg" viewBox="0 0 640 320" preserveAspectRatio="xMidYMid meet"></svg><div id="arToast" class="ice-toast"></div><div id="arPop" class="ar-pop"></div></div>
-            </div>
-            <div class="ar-hud czc-stats">
-                <div class="cz-stat"><small>Mode</small><b id="arModeName">Facile</b></div>
-                <div class="cz-stat"><small>Touche</small><b id="arHitPct">61,9 %</b></div>
-                <div class="cz-stat"><small>Gain max</small><b id="arMax">x20</b></div>
-            </div>
-            <p id="arStatus" class="czc-status">Choisis un mode, mise, puis lance ta fléchette. Plus le mode est difficile, plus les anneaux rapportent… et plus la cible est petite !</p>
-            <div class="history-bar czc-hist" id="arHist"></div>
+            <section class="cz-stage ar-scene" id="arScene">
+                <div class="ar-hist" id="arHist" aria-label="Derniers tirs"></div>
+                <div class="ar-dit" id="arStatus" role="status"></div>
+            </section>
             <div class="cz-controls">
-                <div class="cz-panel czc-bet">
-                    <div class="czc-bet-head"><label class="cz-label" for="arBetAmount">Mise par fléchette</label></div>
-                    <div class="czc-quick" id="arQuick">
-                        <div class="czc-amt">
-                            <input type="number" id="arBetAmount" value="50" min="1" inputmode="numeric">
-                            <button class="cz-btn cz-btn--ghost" data-f=".5">÷2</button><button class="cz-btn cz-btn--ghost" data-f="2">×2</button><button class="cz-btn cz-btn--ghost" data-f="max">Max</button>
-                        </div>
-                        <div class="czc-chips">
-                            <button class="cz-chip cz-chip--10" data-a="10">10</button><button class="cz-chip cz-chip--50" data-a="50">50</button><button class="cz-chip cz-chip--100" data-a="100">100</button><button class="cz-chip cz-chip--500" data-a="500">500</button>
-                        </div>
+                <div class="cz-seg ar-modes" id="arModes"></div>
+                <div class="cz-panel" id="arMise"></div>
+                <div class="cz-panel ar-salve">
+                    <label class="cz-label" for="arDarts">Flèches d'affilée</label>
+                    <div class="ar-nb">
+                        <div class="cz-seg" id="arDartQuick"><button type="button" data-n="1">1</button><button type="button" data-n="3">3</button><button type="button" data-n="5">5</button><button type="button" data-n="10">10</button><button type="button" data-n="20">20</button></div>
+                        <input type="number" id="arDarts" value="1" min="1" max="20" inputmode="numeric" aria-label="Nombre de flèches, de 1 à 20">
                     </div>
-                    <div class="czc-darts">
-                        <label class="cz-label" for="arDarts">Fléchettes d'affilée</label>
-                        <div class="czc-darts-row">
-                            <div class="cz-seg czc-seg-n" id="arDartQuick"><button data-n="1">1</button><button data-n="3">3</button><button data-n="5">5</button><button data-n="10">10</button><button data-n="20">20</button></div>
-                            <input type="number" id="arDarts" value="1" min="1" max="20" inputmode="numeric" aria-label="Nombre de fléchettes (1 à 20)">
-                        </div>
-                    </div>
-                    <div id="arTotal" class="czc-sum">Mise totale : —</div>
                 </div>
-                <div class="cz-seg czc-modes" id="arModes"></div>
-                <div class="cr-info czc-info" id="arInfo"></div>
+                <div class="cz-panel ar-paie"><h4>Ce que paie la cible</h4><div id="arBareme"></div><p>La taille de chaque anneau suit exactement sa chance d'être touché.</p></div>
             </div>
-            <div class="cz-cta">
-                <button id="arStartBtn" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block" onclick="arStart()">Armer la fléchette 🏹</button>
-                <button id="arThrowBtn" class="hidden cz-btn cz-btn--ruby cz-btn--xl cz-btn--block czc-hot" onclick="arThrow()">Lancer 🎯</button>
-            </div>
-            <details class="czc-fold">
-                <summary>🔒 Équité de la partie (hash SHA-256)</summary>
-                <div class="provably-fair-box"><b>Hash SHA-256 de la partie :</b> <span id="arHash" class="czc-hash">—</span><br><span id="arProof"></span></div>
-                <p class="czc-note">💡 Mode « mitraillette » : tant que la partie est armée, retape simplement sur LANCER — une nouvelle mise est débitée et la fléchette repart aussitôt, sans temps mort.</p>
-            </details>
-            <div class="card rank-card czc-rank"><h4>🏆 Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
+            <div class="cz-cta"><button id="arStartBtn" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block ar-lance" onclick="arStart()">Tirer la flèche</button><button id="arThrowBtn" class="hidden cz-btn cz-btn--gold cz-btn--xl cz-btn--block ar-lance" onclick="arThrow()"><span>Tirer</span><small>Ta mise est déjà posée</small></button></div>
+            <details class="rr-equite"><summary>Tirage vérifiable</summary><div>Empreinte publiée avant le tir : <code id="arHash">—</code><p id="arProof"></p></div></details>
+            <div class="card rank-card"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
         </div>
 
         <!-- 9. ÉCRAN ROULETTE (solo) — roue : js/roulette-roue.js · tapis : js/roulette-tapis.js -->

@@ -128,7 +128,7 @@ input:not([type=checkbox]):not([type=range]) { transition: border-color .2s, box
 
 /* ---------- Scènes ---------- */
 .cz-stage { border-radius: var(--cz-r-lg); }
-.ja-game .ja-frame, .cz-felt, .czc-ar-frame, .jb-stage, .cr-stage.cz-stage { border: 0 !important; box-shadow: 0 30px 60px -28px rgb(0 0 0 / .8), 0 0 0 1px rgb(255 255 255 / .1) !important; }
+.ja-game .ja-frame, .cz-felt, .jb-stage, .cr-stage.cz-stage { border: 0 !important; box-shadow: 0 30px 60px -28px rgb(0 0 0 / .8), 0 0 0 1px rgb(255 255 255 / .1) !important; }
 .ja-game .ja-frame::after { box-shadow: inset 0 1px 0 rgb(255 255 255 / .16); }
 .ja-game .ja-head { background: none; border: 0; padding: 12px 12px 6px 18px; }
 .cz-felt, .ja-game .ja-frame.cz-felt {
@@ -189,8 +189,6 @@ html.spicy .sa-code b, html.spicy .cz-num { font-style: normal; }
 
 
 /* Dés, pièce, plinko, fléchettes */
-.czc-stage-title { font-size: 16px !important; letter-spacing: -.01em !important; text-transform: none !important; color: #fff !important; background: none !important; }
-#ar-screen .czc-ar-frame, #ar-screen .ar-stage { background: radial-gradient(60% 90% at 66% 40%, #a7e0b4, transparent 75%), linear-gradient(180deg, #2d7d7b, #123c42) !important; }
 .czc-cta-row .cz-btn, .sl-cta .cz-btn, .czc-rl-side * { text-transform: none !important; letter-spacing: 0 !important; }
 
 /* Machine à sous : symboles dessinés, rouleaux clairs et profonds */

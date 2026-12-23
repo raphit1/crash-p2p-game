@@ -123,28 +123,6 @@ ul{padding-left:20px;text-align:left}
 .cr-fth{position:absolute;z-index:6;width:9px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #e5e7eb;pointer-events:none}
 .cr-win{background:#0f2a1a;color:#4ade80;border:1px solid #166534}.cr-lose{background:#2a0f14;color:#ff6b7a;border:1px solid #7f1d1d}
 
-/* ---- Arrows X ---- */
-.ar-stage{position:relative;height:300px;border-radius:16px;overflow:hidden;border:1px solid rgba(212,162,76,.45);margin-bottom:10px;box-shadow:0 14px 36px rgba(0,0,0,.55);
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='120'%3E%3Cpath fill='%23141024' d='M0 120V70h30V40h28v30h20V55h34v65zM110 120V60h26V30h34v30h18v60zM214 120V75h24V45h30v30h32v45z'/%3E%3C/svg%3E") repeat-x 0 84%/300px 120px,linear-gradient(180deg,#2b2145 0%,#1a1230 55%,#120c22 80%,#0a0716)}
-.ar-stage svg{display:block;width:100%;height:100%}
-.ar-hud{display:flex;justify-content:space-around;gap:6px;background:#0d0814;border:1px solid rgba(212,162,76,.2);border-radius:10px;padding:8px;margin:10px 0;font-size:12px;color:#9a90ad}
-.ar-hud b{display:block;font-size:18px;color:#ffd45c;font-variant-numeric:tabular-nums}
-.ring{transition:opacity .2s}
-.ring.hot{filter:brightness(1.5) saturate(1.4)}
-.ar-mult{font-weight:900;font-size:11px;fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.55);stroke-width:2.5px;pointer-events:none;text-anchor:middle}
-.ar-fth{position:absolute;z-index:6;width:8px;height:8px;border-radius:50%;background:#e5f2ff;box-shadow:0 0 8px #9adcff;pointer-events:none}
-/* gros multiplicateur "dans l'air" au moment du résultat (plus rien n'est écrit sur la cible) */
-.ar-pop{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.4);z-index:9;pointer-events:none;opacity:0;text-align:center;line-height:1.05;transition:none}
-.ar-pop.show{animation:arPopIn 1.9s cubic-bezier(.2,1.4,.4,1) both}
-@keyframes arPopIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-6deg)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.15) rotate(2deg)}30%{transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-64%) scale(.96)}}
-.ar-pop .big{display:block;font-size:46px;font-weight:900;color:#ffd45c;text-shadow:0 0 18px rgba(255,190,60,.75),0 3px 0 #7a4b00,0 6px 14px rgba(0,0,0,.7)}
-.ar-pop.miss .big{color:#ff7b8e;text-shadow:0 0 18px rgba(255,60,90,.6),0 3px 0 #5b0d1c,0 6px 14px rgba(0,0,0,.7)}
-.ar-pop .sub{display:block;font-size:14px;font-weight:800;color:#efe6ff;text-shadow:0 2px 6px #000;margin-top:2px}
-.ar-dust{position:absolute;z-index:6;width:10px;height:10px;border-radius:50%;background:#c9b89a;box-shadow:0 0 6px #a08a68;pointer-events:none}
-/* halo pulsé sous la fléchette plantée dans la cible */
-.ar-halo{animation:arHaloPulse .9s ease-in-out infinite alternate}
-@keyframes arHaloPulse{from{opacity:.28}to{opacity:.7}}
-
 /* ---- Roulette ---- */
 .rl-felt{background:radial-gradient(120% 130% at 50% 0%,#157a4c,#0b4a2e 55%,#08361f);border:1px solid rgba(212,162,76,.5);border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:inset 0 0 46px rgba(0,0,0,.45),0 14px 36px rgba(0,0,0,.5)}
 .rl-hint{display:none;font-size:11px;color:#bfe9cd;opacity:.8;margin-bottom:4px}
