@@ -89,7 +89,7 @@ void main() { vec3 c = vec3(0.); int n = uAA; for (int i = 0; i < n; i++) for (i
 
   /** Monte la scène dans une boîte. o.arrive(lancer) à la fin d'un jet. */
   function monte(boite, o = {}) {
-    const cv = document.createElement('canvas'), fixe = document.createElement('canvas'); cv.className = 'dc-toile'; fixe.className = 'dc-toile'; let gl = null, loc = {}, piste = null, repos = null, vivant = false, W = 0, H = 0, vue = null, raf = 0, joue = null, t0 = 0, cible = [4, 7, 3, 2], eclat = 0, eclatVers = 0, jour = 1, perdu = false, dernier = -1, etat = [], qual = 1, lent = 0, avant = 0;
+    const cv = document.createElement('canvas'), fixe = document.createElement('canvas'); cv.className = 'dc-toile'; fixe.className = 'dc-toile'; let gl = null, loc = {}, piste = null, repos = null, vivant = false, W = 0, H = 0, vue = null, raf = 0, joue = null, t0 = 0, cible = [4, 7, 3, 2], eclat = 0, eclatVers = 0, jour = 1, perdu = false, dernier = -1, etat = [], essai = false, qual = 1, lent = 0, avant = 0;
     boite.prepend(fixe, cv); const leger = () => Kit.calme() || !gl || perdu;
     const place = () => POS.forEach(([x, y, s], k) => { etat[k] = { p: [x, y, s], m: DROIT, c: (cible[k] - BASE[0] + 10) % 10 }; });
     function prepare() {
@@ -107,7 +107,7 @@ void main() { vec3 c = vec3(0.); int n = uAA; for (int i = 0; i < n; i++) for (i
     // cadrage : la piste couvre la boîte, la rangée de dés reste aux deux tiers de la hauteur
     function mesure() {
       const r = boite.getBoundingClientRect(); if (!r.width) return false; W = r.width; H = r.height; const e = Math.max(W / IW, H / IH), w = W / (IW * e), h = H / (IH * e), yDes = .5 - .5 * ((-.6 * SE + .2 * CE) / DIST) / TY;
-      vue = { x: (1 - w) / 2, y: Math.max(0, Math.min(1 - h, yDes - h * .60)), w, h }; return true;
+      vue = { x: (1 - w) / 2, y: Math.max(0, Math.min(1 - h, yDes - h * Math.max(.47, Math.min(.60, .47 + (H / W - .58) * .6)))), w, h }; return true;
     }
     function taille(c, k) { const w = Math.round(W * k), h = Math.round(H * k); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } }
     function trace(fin) {
@@ -119,10 +119,10 @@ void main() { vec3 c = vec3(0.); int n = uAA; for (int i = 0; i < n; i++) for (i
     // version en images : la piste, puis les quatre dés découpés dans des rendus identiques
     function traceImage() {
       if (!piste) return; const k = Math.min(2, devicePixelRatio || 1); taille(fixe, k); const g = fixe.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(piste, vue.x * IW, vue.y * IH, vue.w * IW, vue.h * IH, 0, 0, fixe.width, fixe.height);
-      if (repos && !joue) { const e = fixe.width / (vue.w * IW), c = 230; POS.forEach((p, i) => { const x = CASES[i]; g.drawImage(repos, cible[i] * c, i * c, c, c, (x[0] - vue.x * IW) * e, (x[1] - vue.y * IH) * e, c * e, c * e); }); }
+      if (repos && !joue) { const e = fixe.width / (vue.w * IW), c = 250; POS.forEach((p, i) => { const x = CASES[i]; g.drawImage(repos, cible[i] * c, i * c, c, c, (x[0] - vue.x * IW) * e, (x[1] - vue.y * IH) * e, c * e, c * e); }); }
     }
-    const CASES = POS.map(([x, y, s]) => { const z = DIST - 0, px = x, py = (y - .55) * SE + (s - .3) * CE, pz = DIST + (y - .55) * CE - (s - .3) * SE; return [Math.round((.5 + .5 * px / (pz * TX)) * IW - 115), Math.round((.5 - .5 * py / (pz * TY)) * IH - 105)]; });
-    function bascule() { const l = leger(); cv.style.display = l ? 'none' : ''; fixe.style.display = l ? '' : 'none'; if (l && !repos) charge(IMG + 'repos.webp').then(i => { repos = i; if (vivant) trace(true); }).catch(() => {}); }
+    const CASES = POS.map(([x, y, s]) => { const z = DIST - 0, px = x, py = (y - .55) * SE + (s - .3) * CE, pz = DIST + (y - .55) * CE - (s - .3) * SE; return [Math.round((.5 + .5 * px / (pz * TX)) * IW - 125), Math.round((.5 - .5 * py / (pz * TY)) * IH - 115)]; });
+    function bascule() { if (!gl && piste && !essai && !document.documentElement.classList.contains('leger')) { essai = true; prepare(); } const l = leger(); cv.style.display = l ? 'none' : ''; fixe.style.display = l ? '' : 'none'; if (l && !repos) charge(IMG + 'repos.webp').then(i => { repos = i; if (vivant) trace(true); }).catch(() => {}); }
     /* ----- animation ----- */
     const lerp = (a, b, k) => a + (b - a) * k;
     function image(t) {
@@ -163,7 +163,7 @@ void main() { vec3 c = vec3(0.); int n = uAA; for (int i = 0; i < n; i++) for (i
       eclaire(v) { eclatVers = v; if (vivant && !leger()) go(); }, enJeu: () => !!joue, bascule() { bascule(); if (vivant) trace(true); }, cv, fixe, _etat: () => ({ gl: !!gl, qual, vue, CASES })
     };
     new ResizeObserver(() => { if (vivant && mesure() && !joue) trace(true); }).observe(boite);
-    place(); api.pret = Promise.all([charge(IMG + 'piste.webp'), chargeJets(), document.fonts && document.fonts.load ? document.fonts.load('800 100px Bricolage', '0123456789').catch(() => {}) : 0]).then(([p]) => { piste = p; if (!document.documentElement.classList.contains('leger')) prepare(); bascule(); if (vivant) { mesure(); trace(true); } boite.classList.add('pret'); });
+    place(); api.pret = Promise.all([charge(IMG + 'piste.webp'), chargeJets(), document.fonts && document.fonts.load ? document.fonts.load('800 100px Bricolage', '0123456789').catch(() => {}) : 0]).then(([p]) => { piste = p; bascule(); if (vivant) { mesure(); trace(true); } boite.classList.add('pret'); });
     return api;
   }
   return { monte };
@@ -179,7 +179,7 @@ function dcPaint(sauf) {
   r.setProperty('--p', pos); r.setProperty('--a', e.over ? pos : 0); r.setProperty('--b', e.over ? 100 : pos);
   [['dcUnder', false], ['dcOver', true]].forEach(([i, o]) => { $(i).classList.toggle('on', e.over === o); $(i).setAttribute('aria-pressed', e.over === o); });
   $('dcUnder').querySelector('b').textContent = dcFr(e.chance); $('dcOver').querySelector('b').textContent = dcFr((9999 - Math.round(e.chance * 100)) / 100);
-  const s = $('dcSlider'); if (sauf !== s) { s.min = e.over ? 2 : 1; s.max = e.over ? 99 : 98; s.value = pos; } s.setAttribute('aria-valuetext', `${dcFr(e.chance)} % de chances`);
+  const s = $('dcSlider'); if (sauf !== s) s.value = pos; s.setAttribute('aria-valuetext', `${dcFr(e.chance)} % de chances`);
   if (sauf !== $('dcChance')) $('dcChance').value = e.chance; $('dcMult').textContent = dcX(e.mult);
   setH($('dcRollBtn'), `<span>Lancer les dés</span><small>${e.amount ? `${fmtN(e.amount)} pour toucher ${fmtN(gain)}` : 'Choisis ta mise'} ${Kit.icone('jeton', 15)}</small>`);
   if (!DC.vol && !$('dcStatus').dataset.r) $('dcStatus').innerHTML = `<span>${e.over ? 'Gagné au-dessus de' : 'Gagné en dessous de'} <b>${dcFr(e.seuil)}</b></span>`;
@@ -189,7 +189,7 @@ function dcInit() {
     S.dcInited = true; S.dcOver = false; DC.mise = Kit.mise($('dcMise'), { id: 'dcBet', defaut: 50, onChange: () => dcPaint() });
     const cote = o => { if (S.dcOver === o) return; S.dcOver = o; dcOublie(); dcPaint(); }; $('dcUnder').onclick = () => cote(false); $('dcOver').onclick = () => cote(true);
     const s = $('dcSlider'), c = $('dcChance'); let cran = 0;
-    s.addEventListener('input', () => { DC.chance = S.dcOver ? 100 - +s.value : +s.value; dcOublie(); dcPaint(s); const n = Math.round(+s.value / 2); if (n !== cran) { cran = n; Sons.joue('tic', { v: .22, vitesse: 1.5 }); } });
+    s.addEventListener('input', () => { const v = Math.max(S.dcOver ? 2 : 1, Math.min(S.dcOver ? 99 : 98, +s.value)); if (v !== +s.value) s.value = v; DC.chance = S.dcOver ? 100 - v : v; dcOublie(); dcPaint(s); const n = Math.round(+s.value / 2); if (n !== cran) { cran = n; Sons.joue('tic', { v: .22, vitesse: 1.5 }); } });
     ['pointerdown', 'pointerup', 'pointercancel', 'blur'].forEach(ev => s.addEventListener(ev, () => $('dcRegle').classList.toggle('tenu', ev === 'pointerdown')));
     c.addEventListener('input', () => { const v = parseFloat(c.value.replace(',', '.')); if (v > 0) { DC.chance = v; dcOublie(); dcPaint(c); } }); c.addEventListener('blur', () => dcPaint()); c.addEventListener('focus', () => c.select()); c.addEventListener('keydown', e => { if (e.key === 'Enter') c.blur(); });
     const suite = window.soldeVers; if (suite) window.soldeVers = v => { if (DC.vol && S.view === 'dc') DC.solde = v; else suite(v); }; // le solde ne bouge à l'écran qu'une fois les dés arrêtés
@@ -215,7 +215,7 @@ socket.on('dc-result', d => {
 function dcFini(muet) {
   if (!DC.vol) return; const d = DC.res; DC.vol = false; DC.res = null; clearTimeout(DC.t); $('dcScene').classList.remove('roule');
   if (DC.solde !== null) { const v = DC.solde; DC.solde = null; if (window.soldeVers) soldeVers(v); }
-  if (!d) { DC.scene.pose(DC.chiffres || [4, 7, 3, 2]); return dcPaint(); } if (muet !== true && DC.scene.enJeu() && !DC.scene._fin) { /* les dés finissent de basculer pendant que le nombre s'affiche */ }
+  if (!d) { DC.scene.pose(DC.chiffres || [4, 7, 3, 2]); return dcPaint(); }
   DC.hist.unshift({ g: d.win, n: d.roll }); DC.hist.length = Math.min(DC.hist.length, 24); setH($('dcHist'), DC.hist.map((h, i) => `<i class="${h.g ? 'oui' : 'non'}${i ? '' : ' neuf'}" title="${h.g ? 'Gagné' : 'Perdu'}">${dcFr(h.n)}</i>`).join(''));
   const s = $('dcStatus'), r = $('dcRegle'); s.dataset.r = 1; s.className = 'dc-dit vu ' + (d.win ? 'oui' : 'non'); s.innerHTML = `<strong>${dcFr(d.roll)}</strong><span>${d.win ? `<b>+${fmtN(d.net)}</b> ${Kit.icone('jeton', 17)}` : `Il fallait ${d.over ? 'plus' : 'moins'} de ${dcFr(d.target)}`}</span>`;
   r.style.setProperty('--r', d.roll); r.classList.remove('vu', 'oui', 'non'); r.offsetWidth; r.classList.add('vu', d.win ? 'oui' : 'non'); DC.scene.eclaire(d.win ? 1 : 0);

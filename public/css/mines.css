@@ -43,3 +43,9 @@ html[data-monde="mn"] #ciel { background: radial-gradient(70% 34% at 50% -2%, rg
 @media (max-width: 999px) and (max-height: 700px) { .mn-tete { min-height: 46px; } .mn-tete strong { font-size: 40px; } .mn-echelle { padding: 4px 4px 6px; } .mn-echelle i { padding: 5px 2px 6px; } }
 @media (min-width: 1000px) { .mn-boite { width: min(100%, calc((100dvh - 290px) * 1.0746)); min-width: 420px; } .mn-tete, .mn-echelle { width: min(100%, calc((100dvh - 290px) * 1.0746)); min-width: 420px; margin: 0 auto; } .mn-tete strong { font-size: 64px; } .mn-echelle i { font-size: 15px; } }
 @media (prefers-reduced-motion: reduce) { #mn-screen * { animation: none !important; } } html.leger #mn-screen * { animation: none; } html.leger .mn-boite { filter: none; }
+/* ---------- Tutoriel : une petite grille avec les vraies images ---------- */
+.tu-dalles { display: grid; grid-template-columns: repeat(4, 58px); gap: 4px; justify-content: center; padding: 9px; border-radius: 14px; background: linear-gradient(180deg, #2b2119, #14100e); box-shadow: inset 0 0 0 1px rgb(255 190 110 / .22), 0 14px 26px -10px #000; }
+.tu-dalles i { position: relative; height: 53px; overflow: hidden; border-radius: 5px; background: url(/img/mn/fosses.webp) calc(var(--q) * 20%) 50% / 600% 100%; }
+.tu-dalles i::after { content: ""; position: absolute; left: -3%; width: 106%; bottom: -7.6%; aspect-ratio: 1.06 / 1.42; background: url(/img/mn/dalles.webp) 0 calc(var(--v) * 50%) / 1300% 300%; }
+.tu-dalles i.la::after { animation: mnTuto .42s calc(.5s + var(--i) * .75s) steps(12) both; } @keyframes mnTuto { to { background-position-x: 100%; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tu-dalles i.la::after { animation-duration: .01s; } }
