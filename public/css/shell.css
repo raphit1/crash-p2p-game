@@ -69,6 +69,7 @@ html[data-ecran="connexion"] body, html[data-ecran="accueil"] body { padding-top
 }
 #feedPanel:not(.collapsed) .feed-head { height: auto; padding: 14px 10px 2px 20px; }
 #feedPanel:not(.collapsed) .feed-title { font: 700 20px/1.2 var(--cz-display); letter-spacing: -.02em; }
+html:is([data-ecran="connexion"], [data-ecran="accueil"], [data-ecran="salon"]) #feedPanel { display: none; }
 .feed-chev { margin-left: auto; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; font-size: 0; color: var(--doux); } #feedPanel.collapsed .feed-chev { transform: none; }
 .feed-stats { padding: 0 20px 8px; font: 450 13px/1.3 var(--cz-font); color: var(--doux); }
 #feedPanel #feedList { max-height: min(66dvh, 560px); padding: 0 10px 12px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .18) transparent; }

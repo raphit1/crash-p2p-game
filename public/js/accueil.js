@@ -53,9 +53,9 @@
 
   /* ---------- 4. salon d'attente ---------- */
   // centre de chaque fauteuil dans l'image de la table (en %, donné par le rendu 3D) ; 0 = devant, c'est toi
-  const SIEGES = [[50, 81.5], [79, 70], [87.6, 46.8], [74, 27.6], [50, 20.6], [26, 27.6], [12.4, 46.8], [21, 70]], ORDRE = [4, 2, 6, 3, 5, 1, 7];
-  const TAS = [[50, 45.5, 1], [41, 47.5, .92], [59, 47, .95], [46, 52.5, .96], [55, 53, .92], [50, 39.5, .86], [37.5, 42, .82], [62.5, 41.5, .82]]; // places des piles au centre
-  const coupure = j => [5000, 1000, 500, 100, 50].find(v => j >= v) || 50;
+  const SIEGES = [[50.0, 80.8], [78.8, 69.5], [86.8, 46.1], [73.7, 25.2], [50.0, 16.2], [26.3, 25.2], [13.2, 46.1], [21.2, 69.5]], ORDRE = [4, 2, 6, 3, 5, 1, 7];
+  const TAS = [[50, 45, 1], [40.5, 46.5, .97], [59.5, 46, .98], [45.5, 51.5, 1.02], [55.5, 52, 1.02], [50, 38.5, .92], [40, 40, .92], [60, 39.5, .93]]; // places des piles au centre
+  const coupure = e => (e >= 50 ? 5000 : e >= 20 ? 100 : e >= 10 ? 1000 : e >= 5 ? 500 : 50); // mêmes jetons que le choix de la mise à l'accueil
   let assis = {}, vus = new Set(), total = 0;
   function place(room) { // chacun garde son fauteuil tant qu'il est là
     const moi = room.players.find(p => p.id === socket.id), noms = new Set(room.players.map(p => p.name)); for (const n in assis) if (!noms.has(n)) delete assis[n];
@@ -72,7 +72,7 @@
     const pot = $('saPot'), l = room.players.slice(0, 8), t = room.players.reduce((a, p) => a + (p.stake || 0), 0);
     const cle = l.map(p => p.name + p.stake).join('|'); if (pot.dataset.cle !== cle) {
       pot.dataset.cle = cle; const ordre = l.map((p, i) => [p, TAS[i]]).sort((a, b) => a[1][1] - b[1][1]);
-      pot.innerHTML = ordre.map(([p, [x, y, k]]) => `<img src="/img/salon/pile-${coupure((p.stake || 0) * 100)}.webp" alt="" class="${vus.has(p.name) ? '' : 'neuf'}" style="left:${x}%;top:${y}%;--k:${k}">`).join('');
+      pot.innerHTML = ordre.map(([p, [x, y, k]]) => `<img src="/img/salon/pile-${coupure(p.stake || 0)}.webp" alt="" class="${vus.has(p.name) ? '' : 'neuf'}" style="left:${x}%;top:${y}%;--k:${k}">`).join('');
       if (l.some(p => !vus.has(p.name))) setTimeout(() => Sons.joue('jetons_pile', { v: .7 }), 420);
     }
     if (t !== total) { Kit.compte($('potTotal'), total, t, 700, { suffixe: ' €' }); total = t; if (t % 1) setTimeout(() => { if (total === t) $('potTotal').textContent = eur(t); }, 760); }
