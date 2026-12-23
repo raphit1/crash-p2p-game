@@ -42,9 +42,10 @@ void main(){vec4 c;
   if(K>6.5){float r=length(u*vec2(1.,.92)+vec2(0.,.10)),t=T*1.1;vec2 q=u/max(r,1e-3);float l=fb(vec3(u.x*1.7,u.y*1.25-t*1.9,S+t*.3)),m=fb(vec3(u.x*3.6,u.y*2.6-t*3.1,S+7.));float v=smoothstep(.0,.62,l*1.05+m*.35-abs(r-.72)*.80-max(u.y-.9,0.)*.5-.24);vec3 f=mix(vec3(.85,.09,.0),vec3(1.,.50,.06),smoothstep(.2,.6,v));f=mix(f,vec3(1.,.92,.55),smoothstep(.55,1.,v));c=vec4(f*v*1.6,v*.9);}
   c.rgb=1.-exp(-c.rgb*1.45);float r=length(u);float f=F*exp(-r*r*.9);c.rgb+=vec3(1.,.93,.80)*f;c.a=max(c.a,min(1.,f));c.rgb=min(c.rgb,vec3(1.));float bd=smoothstep(2.1,1.9,max(abs(u.x),abs(u.y)));gl_FragColor=vec4(c.rgb*mix(c.a,1.,.35),c.a)*O*bd;}`;
 const PhAstres = (() => {
-  let gl, cv, U, grille, raf = 0, on = false, der = 0, ech = 1, lent = 33, nb = 0; const A = Array(16).fill(null); const t0 = performance.now();
-  function init(g) {
-    grille = g; cv = document.createElement('canvas'); cv.className = 'ph-astres'; cv.setAttribute('aria-hidden', 'true'); g.prepend(cv);
+  let gl, cv, U, grille, raf = 0, on = false, der = 0, ech = 1, lent = 33, nb = 0, perdue = false, pertes = 0; const A = Array(16).fill(null); const t0 = performance.now();
+  function init(g) { grille = g; cv = document.createElement('canvas'); cv.className = 'ph-astres'; cv.setAttribute('aria-hidden', 'true'); g.prepend(cv); prepare(); }
+  function prepare() {
+    const c = cv, g = grille;
     gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false }); if (!gl || matchMedia('(prefers-reduced-motion: reduce)').matches) { gl = null; return; }
     try {
       const sh = (ty, s) => { const o = gl.createShader(ty); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; }, p = gl.createProgram();
@@ -52,9 +53,10 @@ const PhAstres = (() => {
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); const a = gl.getAttribLocation(p, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
       U = {}; ['K', 'T', 'S', 'F', 'O'].forEach(k => { U[k] = gl.getUniformLocation(p, k); }); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     } catch (x) { console.warn('astres', x); gl = null; }
-    cv.addEventListener('webglcontextlost', () => { gl = null; grille.classList.remove('vif'); });
+    c.addEventListener('webglcontextlost', () => { if (cv !== c) return; gl = null; g.classList.remove('vif'); perdue = ++pertes < 9; if (on) reprend(); }); // scène reprise par le téléphone : on la refait
     if (gl) g.classList.add('vif');
   }
+  const reprend = () => { if (perdue) { perdue = false; cv = toileNeuve(cv); prepare(); } };
   function image(t) {
     if (!on) return; raf = requestAnimationFrame(image); if (document.hidden || !gl || t - der < 31) return; const dt = t - der; der = t;
     if (A.some(Boolean) && ++nb > 10 && dt < 500) { lent = lent * .92 + dt * .08; if (nb % 45 === 0 && lent > 48) { ech *= .75; if (ech < .4) { gl.clear(gl.COLOR_BUFFER_BIT); gl = null; grille.classList.remove('vif'); return; } } } // téléphone trop lent : images fixes
@@ -70,5 +72,5 @@ const PhAstres = (() => {
   return { init, vif: () => !!gl,
     met(i, k, dans = 0) { const p = A[i]; A[i] = { k, s: p && !dans ? p.s : .55, S: k === 3 ? 1.12 : 1, f: 0, o: 1, O: 1, nait: performance.now() + dans, vu: false }; if (!dans) { grille.children[i + 1].classList.toggle('astre', k !== 7); A[i].vu = true; } }, ote(i) { A[i] = null; grille.children[i + 1].classList.remove('astre'); },
     eclat(i, v = 1.4) { if (A[i]) A[i].f = v; }, taille(i, s) { if (A[i]) A[i].S = s; }, voile(i, o) { if (A[i]) A[i].O = o; },
-    go() { grille.classList.toggle('vif', !!gl && !Leger.actif()); if (on || Leger.actif()) return; on = true; der = 0; nb = 0; lent = 33; raf = requestAnimationFrame(image); }, stop() { on = false; cancelAnimationFrame(raf); } };
+    go() { if (!Leger.actif()) reprend(); grille.classList.toggle('vif', !!gl && !Leger.actif()); if (on || Leger.actif()) return; on = true; der = 0; nb = 0; lent = 33; raf = requestAnimationFrame(image); }, stop() { on = false; cancelAnimationFrame(raf); } };
 })();

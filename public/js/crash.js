@@ -34,7 +34,7 @@ const Crash = (() => {
     if (ph === 'playing' && s.bet > 0 && !s.cashed) return socket.emit('cash-out', { roomCode: S.code, slot: i });
     if (ph === 'betting' ? s.bet > 0 : s.next > 0) { if (ph === 'crashed' && !(s.next > 0)) return; Sons.joue('jetons_ramasse', { v: .6 }); return socket.emit('cancel-next-bet', { roomCode: S.code, slot: i }); }
     const amount = mises[i].valeur(); if (!amount) return czToast('Entre un montant valide.');
-    if (amount > S.balance) return czToast('Tu n\'as pas assez de jetons.');
+    if (amount > S.balance) return czToast('Pas assez de jetons.');
     Sons.joue(amount >= 500 ? 'jetons_pile' : 'jeton_pose');
     socket.emit('place-bet', { roomCode: S.code, slot: i, amount, autoCashOut: cote(i) || '' });
   }
@@ -127,7 +127,7 @@ const Crash = (() => {
 
   function image(now) {
     raf = 0; if (!tourne) return; raf = requestAnimationFrame(image); if (document.hidden) { avant = now; return; }
-    const L = leger(); if (now - avant < (L ? 30 : 0)) return; const brut = now - avant, dt = borne(brut / 1000, 0, .05); avant = now;
+    const L = leger(); if (now - avant < (L ? 30 : 9)) return; /* 9 : un écran à 120 Hz n'est peint qu'une fois sur deux, sinon la carte graphique travaille le double pour rien */ const brut = now - avant, dt = borne(brut / 1000, 0, .05); avant = now;
     if (S.phase === 'playing') { // entre deux messages du serveur on prolonge la même courbe : le mouvement reste continu
       S.shown = Math.max(S.shown, Math.min(S.target * Math.exp(.07 * (now - S.t0) / 1000), S.target * 1.03)); affiche(fr(Math.floor(S.shown * 100) / 100), palier(S.shown));
       for (const m of [2, 5, 10, 25, 50, 100]) if (lastShown < m && S.shown >= m) { Sons.joue('palier', { v: .8, demi: m > 9 ? 3 : 0 }); if (m >= 10) V.secousse = .35; } lastShown = S.shown;
@@ -141,12 +141,15 @@ const Crash = (() => {
     if (V.parti) e.avion.alpha = 0;
     if (peintre) { if (peintre.perdu) { peintre = null; ouvreCiel(); return; } if (!visible) return; saute = Q.alterne && !saute; e.fige = saute; if (!peintre.fixe) mesure(brut); peintre.rends(e); }
   }
-  /* Fluidité d'abord : si les images tardent, on baisse la finesse du ciel (l'avion et les chiffres restent nets), puis on ne repeint le ciel
-     qu'une image sur deux. Si baisser ne change rien (téléphone bridé à 30 i/s par l'économie d'énergie), on remet la belle image. */
-  const Q = { somme: 0, nb: 0, avant: 0, vain: 0, fini: false, alterne: false };
+  /* Fluidité d'abord : si les images tardent, on baisse la finesse du ciel (l'avion et les chiffres restent nets), puis la netteté de
+     l'ensemble, puis on ne repeint le ciel qu'une image sur deux. Si baisser ne change rien et qu'on est calé sur 30 i/s (téléphone
+     bridé par l'économie d'énergie), on remet la belle image. */
+  const Q = { somme: 0, nb: 0, avant: 0, vain: 0, chauffe: 0, fini: false, alterne: false };
   function mesure(ms) {
-    if (ms > 250 || navigator.webdriver) return; Q.somme += ms; if (++Q.nb < 40) return; const m = Q.somme / Q.nb, f = peintre.finesse(); Q.somme = Q.nb = 0; if (Q.fini || m < 19.5) { Q.avant = 0; return; }
-    if (Q.avant && m > Q.avant * .93 && ++Q.vain > 1) { Q.fini = true; Q.alterne = false; return peintre.finesse(1.1); } Q.avant = m; Q.alterne = m > 30 && f <= .47; if (f > .47) peintre.finesse(Math.max(.46, f * (m > 29 ? .62 : .8)));
+    if (ms > 1500 || navigator.webdriver) return; if (Q.chauffe < 8) { Q.chauffe++; return; } // les premières images préparent encore la carte graphique
+    Q.somme += ms; if (++Q.nb < 40 && Q.somme < 1300) return; const m = Q.somme / Q.nb, f = peintre.finesse(); Q.somme = Q.nb = 0; if (Q.fini || m < 19.5) { Q.avant = 0; return; }
+    if (Q.avant && m > Q.avant * .93 && ++Q.vain > 1) { Q.fini = true; if (m < 36) { Q.alterne = false; peintre.nettete(2); peintre.finesse(1.1); } return; }
+    Q.avant = m; if (f > .47) peintre.finesse(Math.max(.46, f * (m > 45 ? .4 : m > 29 ? .62 : .8))); else if (peintre.nettete() > 1.3) peintre.nettete(1.25); else Q.alterne = m > 30;
   }
   // repères ×1,5 ×2 ×3… à droite : ils descendent quand l'avion monte
   const REP = [1.5, 2, 3, 5, 10, 20, 50, 100, 200, 500, 1000]; axe.innerHTML = '<span></span>'.repeat(4); const reps = [...axe.children].map(el => ({ el, v: 0 })); let nRep = 0;
@@ -195,7 +198,7 @@ const Crash = (() => {
     if (leger() || refus > 1) { fixe.photos(); posePhotos(); moteur().catch(() => {}); if (toile) { toile.remove(); toile = null; } return; }
     if (!peintre) { posePhotos(); const c = FIX.firstChild; if (!c.style.backgroundImage) c.style.backgroundImage = 'url(/img/crash/ciel-0.webp)'; }
     attente = moteur().then(async () => { const cv = document.createElement('canvas'); cv.id = 'ckCiel'; cv.setAttribute('aria-hidden', 'true'); const p = await CielCrash.cree(cv, { avion: avion() }); if (!p) { refus = 9; throw new Error('WebGL 2 absent'); } if (leger()) { p.detruit(); return; }
-      if (toile) toile.remove(); toile = cv; scene.insertBefore(cv, FIX.nextSibling); peintre = p; taille(); Object.assign(Q, { somme: 0, nb: 0, avant: 0, vain: 0, fini: false, alterne: false }); requestAnimationFrame(() => requestAnimationFrame(() => { cv.classList.add('on'); setTimeout(() => { if (peintre === p) FIX.classList.remove('on'); }, 500); })); })
+      if (toile) toile.remove(); toile = cv; scene.insertBefore(cv, FIX.nextSibling); peintre = p; taille(); Object.assign(Q, { somme: 0, nb: 0, avant: 0, vain: 0, chauffe: 0, fini: false, alterne: false }); requestAnimationFrame(() => requestAnimationFrame(() => { cv.classList.add('on'); setTimeout(() => { if (peintre === p) FIX.classList.remove('on'); }, 500); })); })
       .catch(e => { console.warn('Crash : ciel simplifié.', e.message); refus++; fixe.photos(); posePhotos(); }).finally(() => { attente = null; });
   }
   function taille() { const r = scene.getBoundingClientRect(); if (r.width < 10) return; W = scene.clientWidth; H = scene.clientHeight; if (peintre) peintre.taille(W, H); }
@@ -241,6 +244,7 @@ const Crash = (() => {
   return {
     boutons, relance, act: agit, joueurs(room, moi) { S.salle = room.players; joueurs(room, moi); }, historique, fenetre, pastille,
     demarre() { if (tourne) return; tourne = true; avant = performance.now(); sauts.splice(0).forEach(s => s.el.remove()); taille(); ouvreCiel(); if (!raf) raf = requestAnimationFrame(image); },
+    get qualite() { return peintre && !peintre.fixe ? { ciel: peintre.finesse(), ecran: peintre.nettete(), alterne: Q.alterne, fini: Q.fini } : 'photos'; },
     arrete() { tourne = false; if (raf) cancelAnimationFrame(raf); raf = 0; tais(); },
     skin(id) { if (id) { choixAvion = id; S.skins = Object.assign({}, S.skins, { avion: id }); if (peintre) { peintre.avion(avion()); tais(); } } return avion(); }, liste: SKINS_CRASH,
     moteur, async vitrine(cv, id) { // boutique : l'avion tourne doucement sous la lumière du couchant (fond transparent)

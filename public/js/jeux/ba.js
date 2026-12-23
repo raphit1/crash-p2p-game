@@ -29,7 +29,7 @@
         gl_FragColor=vec4(pow(col,vec3(1./2.1)),aa*alpha); }`;
     const VSF = `attribute vec2 p; uniform vec2 pos,taille; uniform float ech,tilt; varying vec2 s; void main(){ s=p*1.7; float y=s.y*cos(tilt),pr=-s.y*sin(tilt),k=5.2/(5.2-pr); vec2 e=pos+vec2(s.x,y)*k*ech; gl_Position=vec4(e/taille*2.-1.,.9,1.); }`;
     const FSF = `precision highp float; varying vec2 s; uniform sampler2D omb; uniform float alpha; void main(){ float t=0.; for(int i=0;i<20;i++){ float a=float(i)*2.4,r=sqrt(float(i)+.5)*.016; t+=texture2D(omb,(s+vec2(-.03,.045))/3.4+.5+vec2(cos(a),sin(a))*r).g; } gl_FragColor=vec4(0.,0.,0.,t/20.*.62*alpha); }`;
-    let gl = null, cv, P1, P2, buf, nb, quad, fbo, texO, mort = false, data = null, dosDe = ''; const tex = {};
+    let gl = null, cv, P1, P2, buf, nb, quad, fbo, texO, mort = false, data = null, dosDe = '', pertes = 0, tex = {};
     const PI = Math.PI, mele = (a, b, k) => a + (b - a) * k, doux = k => k * k * (3 - 2 * k), image = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
     const enImage = async svg => { const u = URL.createObjectURL(new Blob([svg.replace('<svg ', '<svg width="500" height="700" ')], { type: 'image/svg+xml' })); try { return await image(u); } finally { URL.revokeObjectURL(u); } };
     async function dessine(c, r, sans) { // face de la carte ; « sans » = les chiffres des coins sont cachés, comme sur les vraies cartes de baccara
@@ -43,7 +43,7 @@
     function prog(v, f) { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); gl.attachShader(p, o); } gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i).name; u[a] = gl.getUniformLocation(p, a); } return { p, u }; }
     function chargeDos() { const u = Skins.dosImage('ebene'); if (u === dosDe) return; dosDe = u; image(u).then(i => { const k = document.createElement('canvas'); k.width = 512; k.height = 716; k.getContext('2d').drawImage(i, 0, 0, 512, 716); if (gl && dosDe === u) texture('dos', k); }).catch(() => { dosDe = ''; }); }
     function prepare(canvas) {
-      if (gl) return true; if (mort) return false; cv = canvas;
+      if (gl) return true; if (mort) return false; cv = canvas.dataset.perdue ? toileNeuve(canvas) : canvas;
       try {
         gl = cv.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: false }); if (!gl) throw 0; P1 = prog(VS, FS); P2 = prog(VSF, FSF);
         const X = 44, Y = 60, v = [], ix = []; for (let j = 0; j <= Y; j++) for (let i = 0; i <= X; i++) v.push(i / X - .5, (j / Y - .5) * 1.4); for (let j = 0; j < Y; j++) for (let i = 0; i < X; i++) { const a = j * (X + 1) + i; ix.push(a, a + 1, a + X + 1, a + 1, a + X + 2, a + X + 1); }
@@ -51,7 +51,7 @@
         quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0);
         texO = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, texO); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(a => gl.texParameteri(gl.TEXTURE_2D, a, gl.LINEAR)); [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(a => gl.texParameteri(gl.TEXTURE_2D, a, gl.CLAMP_TO_EDGE));
         const rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, 256, 256); fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texO, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-        cv.addEventListener('webglcontextlost', () => { gl = null; mort = true; }); chargeDos(); return true;
+        cv.addEventListener('webglcontextlost', e => { if (e.target !== cv) return; gl = null; tex = {}; dosDe = ''; e.target.dataset.perdue = 1; mort = ++pertes > 8; }); chargeDos(); return true;
       } catch (e) { if (e) console.warn('Baccara : carte à soulever indisponible', e); gl = null; mort = true; return false; }
     }
     function peint(E) {
@@ -167,7 +167,7 @@
   const pastille = (c, etat) => { const l = vues(c); T.pastille(c, l.length > 1 ? String(somme(l)) : null, etat || ''); };
   async function montre(c, i) { const n0 = tour, [z, n] = place(c, i), k = await voit(cle(c, i)); if (n0 !== tour) return; await T.revele(z, n, k.r, k.c, passe ? { duree: 380 } : {}); }
   async function souleve(c, i) { // la carte vient vers toi, tu la soulèves, elle repart à sa place
-    const n0 = tour, [z, n] = place(c, i), cv = q('.ba-carte'); if (passe || Kit.calme() || !Souleve.prepare(cv)) return montre(c, i);
+    const n0 = tour, [z, n] = place(c, i); if (passe || Kit.calme() || !Souleve.prepare(q('.ba-carte'))) return montre(c, i); const cv = q('.ba-carte');
     const zone = PLAN[T.vue].zones[z], w = PLAN[T.vue].carte, x = zone.x + (i < 2 ? (i - .5) * 1.05 * w : 0), p = T.projette(x, zone.y), cam = q('.tc-cam'), W = cv.clientWidth, H = cv.clientHeight, u = cam.offsetWidth / T.V.cadre, tilt = (90 - T.V.elevation) * Math.PI / 180, L = Math.min(W * .56, H * .40, 250);
     const de = { x: p.x + cam.offsetLeft, y: p.y + cam.offsetTop, l: w * u * p.s, tilt }, el3 = [...T.el.querySelectorAll('.tc-c')].find(e => e.dataset.k === c + i), k = voit(cle(c, i)); let doigt = null;
     q('.ba-scene').classList.add('ba-souleve'); if (el3) el3.style.opacity = 0; Sons.joue('carte_glisse', { v: .6 });
@@ -243,7 +243,7 @@
         <li><b>Égalité :</b> les mises sur Joueur et Banque sont rendues.</li>
         <li><b>Paire :</b> les deux premières cartes de la main ont la même valeur, par exemple deux Rois.</li></ul>
         <table class="ba-taux"><tr><th>Case</th><th>Paie</th><th>Retour moyen</th></tr><tr><td>Banque</td><td>0,95 pour 1</td><td>98,94 %</td></tr><tr><td>Joueur</td><td>1 pour 1</td><td>98,76 %</td></tr><tr><td>Paires</td><td>12 pour 1</td><td>97,11 %</td></tr><tr><td>Égalité</td><td>9 pour 1</td><td>95,16 %</td></tr></table></details>
-      <details class="tc-pli"><summary>${Kit.icone('bouclier', 20)}Équité du sabot</summary><div class="tc-preuve"><p class="ba-sabot"></p><p>L'ordre des 416 cartes est fixé avant la première donne. Voici son empreinte SHA-256 :</p><code class="ba-hash"></code><div class="ba-vieux"></div><p>Change de sabot quand tu veux : la graine de l'ancien est révélée, son SHA-256 doit redonner l'empreinte. Mélange : pour k de 415 à 1, la carte k est échangée avec la carte ⌊HMAC-SHA256(graine, « baccara:k ») × (k + 1)⌋.</p><button type="button" class="tc-b ba-change">Changer de sabot</button></div></details>
+      <details class="tc-pli"><summary>${Kit.icone('bouclier', 20)}Tirage vérifiable</summary><div class="tc-preuve"><p class="ba-sabot"></p><p>L'ordre des 416 cartes est fixé avant la première donne. Voici son empreinte SHA-256 :</p><code class="ba-hash"></code><div class="ba-vieux"></div><p>Change de sabot quand tu veux : la graine de l'ancien est révélée, son SHA-256 doit redonner l'empreinte. Mélange : pour k de 415 à 1, la carte k est échangée avec la carte ⌊HMAC-SHA256(graine, « baccara:k ») × (k + 1)⌋.</p><button type="button" class="tc-b ba-change">Changer de sabot</button></div></details>
       <div class="rank-card card"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>`,
     init(e) {
       el = e; allure = ALLURE[memo('baAllure')] ? memo('baAllure') : 'main'; const IMG = '/img/ba/', lieu = (k, v) => { const P = PLAN[v], z = P[k]; return z && { x: z[0], y: z[1] + P.jeton[k], rayon: .2, depart: [z[0] * .6, -2.4], cote: k === 'b' || k === 'pb' ? -1 : 1 }; }, devant = (n, x, y, l) => [{ img: `${IMG}sabot-${n}.webp`, x, y, l }];

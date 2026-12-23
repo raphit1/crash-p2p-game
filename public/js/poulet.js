@@ -117,7 +117,7 @@ const Route = (() => {
   /* ---------- boucle ---------- */
   const anims = new Set(), anime = (ms, f) => new Promise(ok => { anims.add({ d: T, ms: ms / 1000, f, ok, g: S.crGen }); relance(); }), vivant = () => anims.size || plumes.length || voitures.length || eclair || cam.secousse > 0 || Math.abs(cam.x - vise()) > .5 || voies.some(v => v.e === 'barriere' && v.b < 1);
   function tour(ts) {
-    raf = 0; if (S.view !== 'cr') { ouvert = false; return; } const dt = Math.min(.05, (ts - t0) / 1000 || .016); t0 = ts; T += dt;
+    raf = 0; if (S.view !== 'cr') { ouvert = false; return; } if (ts - t0 < 9) return relance(); const dt = Math.min(.05, (ts - t0) / 1000 || .016); t0 = ts; T += dt;
     if (!document.hidden && (visible || anims.size)) {
       for (const a of [...anims]) { if (a.g !== S.crGen) { anims.delete(a); a.ok(false); continue; } const k = Math.min(1, (T - a.d) / a.ms); a.f(k); if (k >= 1) { anims.delete(a); a.ok(true); } }
       trafic(dt); cam.x += (vise() - cam.x) * (1 - Math.exp(-dt * 6.5)); cam.secousse = Math.max(0, cam.secousse - dt * 1.9); for (const v of voies) if (v.e === 'barriere' && v.b < 1) { const k = Math.min(1, (T - v.t) / .42); v.b = k < .62 ? Math.pow(k / .62, 2) : 1 - .09 * Math.sin((k - .62) / .38 * 3.14); if (k >= 1) v.b = 1; }

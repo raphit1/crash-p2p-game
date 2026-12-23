@@ -48,8 +48,8 @@
 /* ---------- rayons ---------- */
 .mj-rayon { margin: 34px 0 0; } .mj-rayon header { margin: 0 4px 14px; } .mj-rayon h3 { margin: 0; font: 750 25px/1.12 var(--cz-display); letter-spacing: -.032em !important; color: #fff; } .mj-rayon p { margin: 4px 0 0; font: 450 14px/1.4 var(--cz-font); color: var(--doux); }
 .mj-liste { display: flex; gap: 12px; margin: 0 -12px; padding: 0 12px 10px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 12px; scrollbar-width: none; overscroll-behavior-x: contain; } .mj-liste::-webkit-scrollbar { display: none; } .mj-liste > * { scroll-snap-align: start; }
-.mj-t.large { flex: 0 0 min(78vw, 310px); } .mj-t.large .app-icon { aspect-ratio: 5 / 4; } .mj-t.haute { flex: 0 0 min(41vw, 168px); } .mj-t.haute .app-icon { aspect-ratio: 3 / 4; } .mj-t.haute .mj-txt { padding: 40px 14px 13px; }
-.mj-t.petite { flex: 0 0 84px; } #game-hub .mj-t.petite .app-icon { aspect-ratio: 1; border-radius: 22px; } #game-hub .mj-t.petite .app-name { margin-top: 8px; font: 500 13px/1.25 var(--cz-font); text-align: center; color: rgb(255 255 255 / .86); }
+.mj-t.large { flex: 0 0 min(78vw, 310px); } .mj-t.large .app-icon { aspect-ratio: 5 / 4; } .mj-t.haute { flex: 0 0 min(41vw, 168px); } .mj-t.haute .app-icon { aspect-ratio: 3 / 4; } .mj-t.haute .mj-txt { padding: 40px 14px 13px; } #game-hub .mj-t.haute .app-name { white-space: normal; text-wrap: balance; }
+.mj-t.petite { flex: 0 0 84px; } #game-hub .mj-t.petite .app-icon { aspect-ratio: 1; border-radius: 22px; } #game-hub .mj-t.petite .app-name { white-space: normal; text-wrap: balance; margin-top: 8px; font: 500 13px/1.25 var(--cz-font); text-align: center; color: rgb(255 255 255 / .86); }
 .r-machine .mj-liste { display: grid; grid-template-columns: 1fr 1fr; overflow: visible; margin: 0; padding: 0; } .r-machine .mj-t.large .app-icon { aspect-ratio: 4 / 5; } .r-machine .mj-txt small { font-size: 13px; } .r-machine .app-name { font-size: 19px !important; white-space: normal !important; }
 .r-eclair .mj-liste { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 12px; overflow: visible; margin: 0; padding: 0; } #game-hub .mj-t.carre .app-icon { aspect-ratio: 1; border-radius: 24px; } #game-hub .mj-t.carre .app-name { margin-top: 9px; font: 550 14px/1.25 var(--cz-font); text-align: center; } .mj-t.carre .mj-fav { top: 0; right: 0; } .mj-t.carre .mj-fav svg { width: 18px; height: 18px; }
 .mj-perso .mj-rayon { margin-top: 26px; } .mj-perso h3 { font-size: 18px; letter-spacing: -.015em !important; } .mj-perso header { margin-bottom: 10px; }
@@ -66,9 +66,10 @@
   .mj-rayon, .mj-perso .mj-rayon { grid-column: 1 / -1; margin-top: 44px; } .mj-rayon h3 { font-size: 30px; } .mj-perso h3 { font-size: 20px; } .mj-perso .r-fav:not(:last-child) { grid-column: 1 / 7; } .mj-perso .r-fav + .r-rec { grid-column: 7 / -1; }
   .mj-liste { margin: 0; padding: 0; gap: 20px; overflow: visible; } .mj-perso .mj-liste { gap: 14px; overflow-x: auto; } .mj-t.petite { flex-basis: 92px; }
   .r-direct .mj-liste { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); } .r-direct .mj-t.large .app-icon { aspect-ratio: auto; height: 236px; }
-  .r-table .mj-liste { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; } .r-table .mj-t.haute .app-icon { aspect-ratio: auto; height: 230px; }
+  .r-table .mj-liste { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; } @media (min-width: 1180px) { .r-table .mj-liste { grid-template-columns: repeat(7, minmax(0, 1fr)); } } /* sept tables : une seule rangée, plus de Hi-Lo tout seul en dessous */ .r-table .mj-t.haute .app-icon { aspect-ratio: auto; height: 230px; }
   .r-machine { grid-column: 1 / 6; } .r-eclair { grid-column: 6 / -1; } .r-machine .mj-t.large .app-icon { aspect-ratio: auto; height: 358px; } .r-eclair .mj-liste { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 22px 16px; } .r-machine .app-name { font-size: 24px !important; }
 }
 @media (prefers-reduced-motion: reduce) { .mj-une.la .app-icon img, .mj-points .on i::after { animation: none; } .mj-points .on i::after { transform: none; } }
 html.leger .mj-une.la .app-icon img { animation: none; }
 #game-hub .app-icon > svg { filter: saturate(.72) brightness(.82); } /* anciennes icônes, en attendant la photo du jeu */
+@media (max-width: 370px) { #game-hub .mj-t.carre .app-name { font-size: 13px; letter-spacing: -.02em; } }

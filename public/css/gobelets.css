@@ -1,0 +1,40 @@
+/* =====================================================================
+   GOBELETS.CSS — Just Mixed (#jm-screen) : la table du bonneteur, au cabaret
+   La scène est dessinée par js/gobelets.js. Images : img/jm/ (fond, salle, relief, seul)
+   ===================================================================== */
+html[data-monde="jm"] { --ac: 244 176 128; --ac1: 252 226 212; --m1: 62 10 24; --m2: 14 4 10; --on-ac: #2a0f06; --f1: #4a1030; --f2: #17060f; }
+html[data-monde="jm"] #ciel { background: radial-gradient(70% 36% at 50% -4%, rgb(255 120 70 / .20), transparent 72%), radial-gradient(130% 80% at 50% 0%, #48060f, #15040b 62%, #0b0307); }
+
+/* ---------- La scène ---------- */
+.jm-scene { scroll-margin-top: 76px; height: clamp(300px, 47dvh, 440px); overflow: hidden; background: #0d0409; isolation: isolate; box-shadow: 0 30px 56px -24px rgb(0 0 0 / .95), 0 0 0 1px rgb(var(--ac1) / .12) !important; }
+.jm-toile { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .7s ease; } .jm-scene.pret .jm-toile { opacity: 1; }
+.jm-scene::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; border-radius: inherit; background: linear-gradient(180deg, rgb(8 1 4 / .55), transparent 20%, transparent 66%, rgb(8 1 5 / .78)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .10); }
+.jm-choix button { position: absolute; z-index: 3; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 40% 40% 18% 18%; background: none; box-shadow: none; transform: none !important; cursor: default; opacity: 1; touch-action: manipulation; }
+.jm-choix button:not(:disabled) { cursor: pointer; } .jm-choix button:focus-visible { outline: 3px solid #fff; outline-offset: -4px; }
+/* ce que dit la table */
+.jm-dit { position: absolute; z-index: 2; left: 12px; right: 12px; bottom: 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; pointer-events: none; text-shadow: 0 2px 10px rgb(0 0 0 / .9); transition: opacity .25s ease, transform .5s var(--glisse); }
+.jm-dit.accueil { top: 18px; bottom: auto; }
+.jm-dit.parti { opacity: 0; transform: translateY(8px); }
+.jm-dit b { display: inline-flex; align-items: center; gap: 7px; font: 750 20px/1.1 var(--cz-display); letter-spacing: -.02em; color: #fff; animation: jmMonte .5s var(--glisse); } .jm-dit small { font: 500 13.5px/1.3 var(--cz-font); color: rgb(var(--ac1) / .84); animation: jmMonte .5s .07s var(--glisse) both; }
+@keyframes jmMonte { from { transform: translateY(12px); opacity: 0; } }
+.jm-dit.gagne b { font: 800 40px/1 var(--cz-num); letter-spacing: -.04em; color: #ffe2b8; text-shadow: 0 0 28px rgb(255 160 80 / .65), 0 2px 10px #000; animation: jmGagne .6s var(--ressort); } @keyframes jmGagne { from { transform: translateY(16px) scale(.6); opacity: 0; } }
+.jm-dit.perdu b { font-size: 24px; color: rgb(255 255 255 / .82); }
+/* dernières parties : perle rouge = trouvée, creux sombre = gobelet vide */
+.jm-serie { position: absolute; z-index: 2; left: 14px; top: 14px; display: flex; gap: 7px; pointer-events: none; }
+.jm-serie i { width: 13px; height: 13px; border-radius: 50%; } .jm-serie i.oui { background: radial-gradient(circle at 34% 28%, #ffc9b8, #d3182a 34%, #64030f 88%); box-shadow: 0 2px 5px rgb(0 0 0 / .7); }
+.jm-serie i.non { background: rgb(0 0 0 / .5); box-shadow: inset 0 0 0 1.5px rgb(var(--ac1) / .38); } .jm-serie i.neuf { animation: jmPerle .5s var(--ressort); } @keyframes jmPerle { from { transform: translateX(-16px) scale(.3); opacity: 0; } }
+
+/* ---------- Réglages ---------- */
+#jm-screen #jmMise { padding: 12px; }
+#jm-screen .jm-infos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px; }
+.jm-infos > div { display: flex; flex-direction: column; gap: 3px; padding: 9px 14px 10px; border-radius: 16px; text-align: left; background: rgb(0 0 0 / .32); box-shadow: inset 0 2px 5px rgb(0 0 0 / .4), inset 0 0 0 1px rgb(255 255 255 / .05); }
+.jm-infos small { font: 500 12.5px/1.2 var(--cz-font); color: rgb(var(--ac1) / .74); } .jm-infos b { font: 750 20px/1.2 var(--cz-num); letter-spacing: -.02em; color: #fff; }
+.jm-infos p { grid-column: 1 / -1; margin: 2px 4px 0; text-align: left; font: 450 13px/1.45 var(--cz-font); color: rgb(var(--ac1) / .70); }
+#jm-screen .jm-lance { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; margin: 0; line-height: 1.1; } .jm-lance small { display: inline-flex; align-items: center; gap: 4px; font: 600 13px/1.2 var(--cz-font); opacity: .82; }
+#jm-screen .cz-btn:not(:disabled):hover { transform: none; } #jm-screen .cz-btn--gold:not(.attend):not(:disabled):hover { box-shadow: 0 10px 24px rgb(var(--ac) / .3), inset 0 1px 0 rgb(255 255 255 / .7); }
+#jm-screen .jm-lance.attend { color: rgb(var(--ac1)); background: rgb(var(--ac) / .14); box-shadow: inset 0 0 0 1.5px rgb(var(--ac) / .42); opacity: 1; filter: none; } #jm-screen .jm-lance.attend:disabled { opacity: .78; }
+
+@media (max-width: 999px) and (max-height: 700px) { .jm-scene { scroll-margin-top: 76px; height: 272px; } .jm-dit { bottom: 8px; } .jm-dit.gagne b { font-size: 32px; } }
+@media (min-width: 1000px) { .jm-scene { scroll-margin-top: 76px; height: auto; aspect-ratio: 1.3; max-height: calc(100dvh - 200px); min-height: 400px; } .jm-dit { bottom: 22px; } .jm-dit b { font-size: 26px; } .jm-dit small { font-size: 15px; } .jm-dit.gagne b { font-size: 54px; } .jm-dit.perdu b { font-size: 30px; } }
+@media (prefers-reduced-motion: reduce) { #jm-screen * { animation: none !important; transition-duration: .01s !important; } }
+html.leger .jm-dit, html.leger .jm-dit * { animation: none; }

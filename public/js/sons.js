@@ -147,9 +147,9 @@ const Sons = (() => {
 
   /* ----- chargement ----- */
   const url = f => /^(\/|https?:)/.test(f) ? f : BASE + f;
-  function octets(id) { // télécharge le fichier (sans le décoder)
+  function octets(id) { // télécharge le fichier (sans le décoder), après les images : sur un réseau lent, voir passe avant entendre
     const l = lots[id] = lots[id] || {};
-    return l.oct = l.oct || fetch(url(BANQUES[id].f)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(() => { l.oct = null; return null; });
+    return l.oct = l.oct || fetch(url(BANQUES[id].f), { priority: 'low' }).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(() => { l.oct = null; return null; });
   }
   const decode = b => new Promise((ok, ko) => { const p = ctx().decodeAudioData(b, ok, ko); if (p && p.catch) p.catch(ko); });
   // les encodeurs ajoutent un petit silence au début : on retrouve la vraie position grâce au « top » placé à 50 ms
@@ -229,7 +229,9 @@ const Sons = (() => {
   function eteint(ms) { if (!jouee) return; const j = jouee; jouee = null; coupe(j.x, ms); }
   async function joueMusique() {
     const nom = permis ? choix() : null; if (nom === voulue) return; voulue = nom; if (!nom) return eteint(1200);
-    if (jouee && jouee.nom === nom) return; const b = await morceau(nom).catch(() => null); if (voulue !== nom) return; if (!b) { voulue = null; return; }
+    if (jouee && jouee.nom === nom) return;
+    if (!garde.has(nom)) { await Promise.all([new Promise(r => setTimeout(r, 1200)), pret ? charge(ecran()) : 0]); if (voulue !== nom) return; } // 0,4 Mo : d'abord les images et les bruitages du jeu ; rien si on ne fait que passer
+    const b = await morceau(nom).catch(() => null); if (voulue !== nom) return; if (!b) { voulue = null; return; }
     eteint(2600); const c = ctx(), x = branche(b, { n: 'musique' }, {}, Snd.mus()); x.src.loop = true; x.g.gain.value = 0; x.g.gain.setTargetAtTime(1, c.currentTime + .05, .75); x.src.start(c.currentTime + .05); jouee = { nom, x };
   }
 

@@ -150,13 +150,13 @@ void main(){vec2 q=u*vec2(uR.x/uR.y,1.);vec3 n=textureLod(uBande,vec2(q.x*.13+uT
     const d = dz(t.i), ix = new Uint16Array(t.i); let a = 0; for (let i = 0; i < t.i; i++) ix[i] = a += d[i];
     return Object.assign(t, { sommets: s, index: ix });
   }
-  const charge = id => { const s = SKINS_CRASH.find(x => x.id === id) || SKINS_CRASH[0]; return modeles[s.id] || (modeles[s.id] = modele(s.modele).catch(e => { delete modeles[s.id]; throw e; })); };
+  const charge = (id, fin) => { const s = SKINS_CRASH.find(x => x.id === id) || SKINS_CRASH[0], f = !fin && s.vol || s.modele; return modeles[f] || (modeles[f] = modele(f).catch(e => { delete modeles[f]; throw e; })); };
 
   /* ----------------------------------------------------------------- le peintre */
   async function cree(cv, opt = {}) {
     if (typeof DecompressionStream === 'undefined') return null;
     const gl = cv.getContext('webgl2', { alpha: !!opt.vitrine, premultipliedAlpha: true, antialias: true, depth: true, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opt.garde }); if (!gl) return null;
-    const [im] = await Promise.all([images(), charge(opt.avion || 'jet')]); if (gl.isContextLost()) return null;
+    const [im] = await Promise.all([images(), charge(opt.avion || 'jet', opt.vitrine)]); if (gl.isContextLost()) return null;
     const sh = (ty, s) => { const x = gl.createShader(ty); gl.shaderSource(x, s); gl.compileShader(x); return x; };
     const prog = (v, f, att) => { const p = gl.createProgram(), a = sh(gl.VERTEX_SHADER, v), b = sh(gl.FRAGMENT_SHADER, f); gl.attachShader(p, a); gl.attachShader(p, b); att.forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p); return { p, a, b, u: {} }; };
     const PR = { fond: prog(VS_FOND, FS_FOND, ['a']), ecr: prog(VS_ECR, FS_ECR, ['a']), avi: prog(VS_AVI, FS_AVI, ['aP', 'aN', 'aA', 'aM']), lum: prog(VS_LUM, FS_LUM, ['a', 'iA', 'iB', 'iC']), tra: prog(VS_TRA, FS_TRA, ['a']), voi: prog(VS_VOI, FS_VOI, ['a']) };
@@ -171,7 +171,7 @@ void main(){vec2 q=u*vec2(uR.x/uR.y,1.);vec3 n=textureLod(uBande,vec2(q.x*.13+uT
     const VQ = vao(() => { gl.bindBuffer(gl.ARRAY_BUFFER, quad); attr(0, 2, gl.FLOAT, false, 0, 0); });
     const LU = new Float32Array(12 * 48); let nl = 0; const bl = tamp(LU.byteLength, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW), VL = vao(() => { gl.bindBuffer(gl.ARRAY_BUFFER, quad); attr(0, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, bl); for (let i = 0; i < 3; i++) attr(1 + i, 4, gl.FLOAT, false, 48, i * 16, 1); });
     const TR = new Float32Array(4 * 2 * 72 * 3), bt = tamp(TR.byteLength, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW), VT = vao(() => { gl.bindBuffer(gl.ARRAY_BUFFER, bt); attr(0, 4, gl.FLOAT, false, 0, 0); });
-    let fbo = null, ft = null, fw = 0, fh = 0, W = 1, H = 1, dpr = 1, ech = opt.ech || 1.25, mort = false, AV = null, avId = '', demande = 0;
+    let fbo = null, ft = null, fw = 0, fh = 0, W = 1, H = 1, dpr = 1, ech = opt.ech || 1.25, nette = opt.dprMax || 2, mort = false, AV = null, avId = '', demande = 0;
     const mc = new Float32Array(100), mr = new Float32Array(100);
     const it = { ips: 60, perdu: false };
     function pose(id, m) { // envoie le maillage à la carte graphique
@@ -179,10 +179,10 @@ void main(){vec2 q=u*vec2(uR.x/uR.y,1.);vec3 n=textureLod(uBande,vec2(q.x*.13+uT
       const v = vao(() => { b = tamp(m.sommets); attr(0, 3, gl.SHORT, true, 12, 0); attr(1, 3, gl.BYTE, true, 12, 6); attr(2, 1, gl.UNSIGNED_BYTE, true, 12, 9); attr(3, 1, gl.UNSIGNED_BYTE, false, 12, 10); i = tamp(m.index, gl.ELEMENT_ARRAY_BUFFER); }); AV = { m, v, b, i, s }; avId = s.id;
       m.mats.forEach((n, k) => { const c = MAT[n]; mc.set(c.slice(0, 4), k * 4); mr.set([c[4], c[5], c[6], 0], k * 4); }); gl.useProgram(PR.avi.p); gl.uniform4fv(PR.avi.u.uMc, mc); gl.uniform4fv(PR.avi.u.uMr, mr);
     }
-    pose(opt.avion || 'jet', await charge(opt.avion || 'jet'));
-    it.avion = id => { const n = ++demande; if (id === avId) return Promise.resolve(); return charge(id).then(m => { if (n === demande && !mort) pose(id, m); }).catch(() => {}); };
+    pose(opt.avion || 'jet', await charge(opt.avion || 'jet', opt.vitrine));
+    it.avion = id => { const n = ++demande; if (id === avId) return Promise.resolve(); return charge(id, opt.vitrine).then(m => { if (n === demande && !mort) pose(id, m); }).catch(() => {}); };
     it.taille = (w, h) => {
-      dpr = Math.min(opt.dprMax || 2, devicePixelRatio || 1); const cw = Math.max(2, Math.round(w * dpr)), ch = Math.max(2, Math.round(h * dpr)); W = w; H = h; if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; } if (opt.vitrine) return;
+      dpr = Math.min(nette, devicePixelRatio || 1); const cw = Math.max(2, Math.round(w * dpr)), ch = Math.max(2, Math.round(h * dpr)); W = w; H = h; if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; } if (opt.vitrine) return;
       const e = Math.min(ech, dpr), a = Math.max(2, Math.round(w * e)), b = Math.max(2, Math.round(h * e)); if (a === fw && b === fh) return; fw = a; fh = b; if (!fbo) { fbo = gl.createFramebuffer(); ft = gl.createTexture(); } gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, ft); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, fw, fh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
       [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v)); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, ft, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     };
@@ -198,7 +198,7 @@ void main(){vec2 q=u*vec2(uR.x/uR.y,1.);vec3 n=textureLod(uBande,vec2(q.x*.13+uT
       const q = PR.avi, m = AV.m; gl.useProgram(q.p); gl.uniformMatrix3fv(q.u.uM, false, M3); gl.uniform3f(q.u.uPos, A.x, A.y, A.z); gl.uniform2f(q.u.uAsp, H / W, 1); gl.uniform1f(q.u.uE, m.e); gl.uniform1f(q.u.uP, e.p); gl.uniform3fv(q.u.uSoc, e._soc); gl.uniform3fv(q.u.uBas, e._bas); gl.uniform3f(q.u.uCl, 1, .97, .93); gl.uniform1f(q.u.uClef, e._clef);
       const l = [.70, .34 + (e.p > .4 ? .06 : 0), -.42], n = Math.hypot(...l); gl.uniform3f(q.u.uL, l[0] / n, l[1] / n, l[2] / n); gl.uniform1f(q.u.uGaz, A.gaz); gl.uniform1f(q.u.uCli, e._cli); gl.uniform1f(q.u.uAlpha, A.alpha == null ? 1 : A.alpha); gl.uniform1f(q.u.uFlip, flip ? -1 : 1); gl.uniform4f(q.u.uBrume, ...e._brume); gl.bindVertexArray(AV.v);
       gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      const g = m.g, dr = (k, tr, h) => { if (!g[k][1]) return; gl.uniform1f(q.u.uTr, tr); gl.uniform1f(q.u.uHel, h || 0); gl.drawElements(gl.TRIANGLES, g[k][1], gl.UNSIGNED_SHORT, g[k][0] * 2); };
+      if (A.alpha != null && A.alpha < .01) { gl.disable(gl.DEPTH_TEST); return; } const g = m.g, dr = (k, tr, h) => { if (!g[k][1]) return; gl.uniform1f(q.u.uTr, tr); gl.uniform1f(q.u.uHel, h || 0); gl.drawElements(gl.TRIANGLES, g[k][1], gl.UNSIGNED_SHORT, g[k][0] * 2); };
       dr(0, 1); dr(1, 1); if (A.train > .02) dr(2, A.train); if (g[3][1]) { gl.uniform3fv(q.u.uPiv, m.pivot); dr(3, 1, A.helice || .3); } gl.disable(gl.DEPTH_TEST);
     }
     /* e : { t, dt, p, alt, camX, vit, dens, sombre, secX, secY, avion:{x,y,taille,ang,lacet,roulis,gaz,train,alpha,helice,plein}, courbe:{pts,n,a}, onde:{x,y,r,f} } — positions en px de la scène, y vers le bas */
@@ -248,6 +248,7 @@ void main(){vec2 q=u*vec2(uR.x/uR.y,1.);vec3 n=textureLod(uBande,vec2(q.x*.13+uT
       const vap = cl((e.alt - 120) / 900) * cl((90000 - e.alt) / 60000) * (1 - (e.dens || 0)); tr(2, r2, c.a * .75, c.c); tr(0, r0, vap * .62 * c.a, [g(nua[0] * 1.2 + .12), g(nua[1] * 1.2 + .12), g(nua[2] * 1.2 + .14)], [g(nua[0] * .3 + .05), g(nua[1] * .3 + .06), g(nua[2] * .4 + .10)]); tr(1, r1, c.a, c.c);
     }
     it.finesse = v => { if (v != null && v !== ech) { ech = v; it.taille(W, H); } return ech; };
+    it.nettete = v => { if (v != null && v !== nette) { nette = v; it.taille(W, H); } return nette; };
     it.detruit = () => { mort = true; const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); };
     cv.addEventListener('webglcontextlost', ev => { ev.preventDefault(); it.perdu = true; });
     it.hauteurSol = () => AV.m.sol; it.gaz = () => AV.s.gaz; it.id = () => avId; it.gl = gl; return it;

@@ -43,7 +43,7 @@ const PH = { pret: false, occupe: false, turbo: false, saute: false, vol: 2, kee
   window.phLeave = () => { autoStop(); PhSoleil.stop(); PhAstres.stop(); PhSon.silence(); };
   socket.on('ph-state', d => {
     PH.pay = d.pay; PH.jp = d.jp; PH.grand = d.grand; PH.buy = d.buy; jackpots(); regles();
-    if (!$('phProof').textContent) $('phProof').textContent = 'Hash du prochain tour (graine engagée) : ' + d.hash;
+    if (!$('phProof').textContent) $('phProof').textContent = 'Empreinte du prochain tour, publiée avant : ' + d.hash;
     if (PH.occupe || d.amount !== mise() || d.vol !== PH.vol) return;
     PH.unit = d.amount || PH.unit; PH.keep = d.keep; // les mystères collés de CETTE mise réapparaissent
     PH.cel.forEach((c, i) => { const t = +c.dataset.t, k = d.keep && (d.keep.eggs.find(e => e.i === i) || d.keep.hold.find(h => h.i === i)); if (k) poser(i, k.t || CASH, k.v).classList.add('colle'); else if (t >= CASH) poser(i, i % 8); });
@@ -217,7 +217,7 @@ const PH = { pret: false, occupe: false, turbo: false, saute: false, vol: 2, kee
   function clore(d) {
     PH.actif = false; $('phDouble').classList.add('hidden'); if (d.how === 'collect' && !PH.occupe) msg(`Encaissé <b>+${d.win.toLocaleString('fr-FR')}</b>`, 'gain');
     PH.hist.unshift(d.win); PH.hist.length = Math.min(PH.hist.length, 24); setH($('phHist'), PH.hist.map(w => `<div class="history-pill ${w ? 'cr-win' : 'cr-lose'}">${w ? '+' + court(w) : '0'}</div>`).join(''));
-    $('phProof').textContent = `Graine révélée : ${d.proof.seed} (SHA-256 = ${d.proof.hash}). Chaque valeur du tour = HMAC-SHA256(graine, "phenix:${d.proof.n}:i") ÷ 2^52, i = 0, 1, 2… Prochain hash : ${d.nextHash}`;
+    $('phProof').textContent = `Graine révélée : ${d.proof.seed} (SHA-256 = ${d.proof.hash}). Chaque valeur du tour = HMAC-SHA256(graine, "phenix:${d.proof.n}:i") ÷ 2^52, i = 0, 1, 2… Prochaine empreinte : ${d.nextHash}`;
   }
   socket.on('ph-end', d => { if (PH.joue) PH.finServeur = d; else clore(d); });
 

@@ -41,7 +41,6 @@ const slForet = (() => {
 function slInit() {
   if (!SL.inited) {
     SL.inited = true; slRandomGrid(); NlFx.init($('slFx'));
-    document.querySelectorAll('#sl-screen img[data-src]').forEach(i => { i.src = i.dataset.src; }); // images de l'écran : chargées seulement maintenant
     SlImg.base().then(() => setTimeout(SlImg.suite, 900)); slRegles(); slAutoLabel(); $('slTurbo').innerHTML = Kit.icone('eclair', 20) + '<small>Turbo</small>';
     quickBinder('slQuick', 'slBet', slJpPaint); $('slBet').addEventListener('input', slJpPaint);
     // affichage : le choix des tours auto se referme quand on touche ailleurs

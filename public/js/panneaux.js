@@ -76,7 +76,7 @@ socket.on('bet-feed', rows => { feedRows = Array.isArray(rows) ? rows : []; $('f
 const CH_COLORS = ['#5cc8ff', '#ffb347', '#7cffb2', '#ff6fae', '#c4a1ff', '#ffe14a', '#ff7a5c', '#4ade80', '#38bdf8', '#f472b6'];
 let chOpen = false, chData = null, chSel = null, chTimer = 0;
 const pctOf = (eq, ini) => ini ? (eq - ini) / ini * 100 : 0;
-function fmtPctG(v) { const a = Math.abs(v); const t = a >= 100000 ? new Intl.NumberFormat('fr-FR', { notation: 'compact', maximumFractionDigits: 1 }).format(v) : v.toLocaleString('fr-FR', { maximumFractionDigits: a >= 100 ? 0 : 1 }); return (v >= 0 ? '+' : '') + t + ' %'; }
+function fmtPctG(v) { const a = Math.abs(v); if (a < .05) return '0 %'; const t = a >= 100000 ? new Intl.NumberFormat('fr-FR', { notation: 'compact', maximumFractionDigits: 1 }).format(v) : v.toLocaleString('fr-FR', { maximumFractionDigits: a >= 100 ? 0 : 1 }); return (v >= 0 ? '+' : '') + t + ' %'; }
 function chColor(pl, i) { if (pl.vip) return '#ff2a3f'; if (String(pl.name).trim().toLowerCase() === 'dario') return '#ffc9dc'; return CH_COLORS[i % CH_COLORS.length]; }
 function chSeries(pl, now) { const pts = (pl.pts || []).map(q => [q[0], pctOf(q[1], pl.initial)]); if (!pts.length) pts.push([now - 1000, 0]); pts.push([now, pctOf(pl.eq, pl.initial)]); return pts; }
 function chSvg(series, single) {

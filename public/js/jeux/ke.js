@@ -194,7 +194,7 @@
     <div class="cz-cta ke-cta"><button type="button" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block ke-b1" data-son=""></button></div>
     <div class="cz-panel card ke-panneau"><h4>Gains et chances</h4><ul class="ke-table"></ul><p class="ke-chance"></p></div>
     <div class="cz-panel card ke-panneau"><h4>Derniers tirages</h4><ul class="ke-hist"></ul></div>
-    <details class="ja-fair"><summary>${Kit.icone('cadenas')} Équité</summary><div class="ke-equite"></div></details>
+    <details class="ja-fair"><summary>Tirage vérifiable</summary><div class="ke-equite"></div></details>
     <div class="rank-card card"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>`,
     init(e) {
       el = e; cv = q('.ke-machine canvas'); m = Kit.mise(q('#keMise'), { id: 'keBet', defaut: 10, etiquette: 'Ta mise', onChange() { bouton(); echelle(); } });

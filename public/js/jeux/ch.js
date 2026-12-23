@@ -306,10 +306,10 @@
 
   /* ---------- Une image ---------- */
   function image(ts) {
-    boucle = requestAnimationFrame(image); if (!piste || !E || !E.partants.length || document.hidden) return; const dt = Math.min(.05, (ts - dern) / 1000 || .016), lentCalcul = ts - dern > 42; dern = ts;
+    boucle = requestAnimationFrame(image); if (!piste || !E || !E.partants.length || document.hidden || ts - dern < (course ? 9 : 31)) return; /* aux boîtes la caméra glisse à peine : 30 images/s ; en course, 60 même sur un écran à 120 Hz */ const dt = Math.min(.05, (ts - dern) / 1000 || .016), lentCalcul = ts - dern > 42; dern = ts;
     if (piste.gl && !leger()) { ralentis = lentCalcul ? ralentis + 1 : Math.max(0, ralentis - .35); if (ralentis > 26 && qualite > .5) { qualite -= .2; ralentis = 0; taille(); } } // téléphone lent : on baisse la définition plutôt que la fluidité
     if (piste.perdu()) { recree(); return; }
-    const phase = E.phase, s = course ? (heure() - E.course.t0) / 1000 : 0, t = course ? course.temps(s) : 0, portrait = scene.clientWidth < 560, L = course ? course.L : 0; let vue, chevaux, vit = 0;
+    const phase = E.phase, s = course ? (heure() - E.course.t0) / 1000 : 0, t = course ? course.temps(s) : 0, portrait = sL < 560, L = course ? course.L : 0; let vue, chevaux, vit = 0;
     if (!course) { // aux boîtes : la caméra glisse lentement
       chevaux = E.partants.map((p, i) => ({ p, no: i, voie: i, x: .12, f0: NF, mix: 0 })); const k = ts / 1000; vue = { cx: (portrait ? -1.0 : -1.3) + Math.sin(k * .21) * .35, large: (portrait ? 6.6 : 9.4) + Math.sin(k * .16) * .25, base: portrait ? .72 : .8, boites: 0, porte: 0, L: 9999, fl: 0, eclat: 0 };
       q2chrono();
@@ -337,7 +337,7 @@
   }
   function q2chrono() { const r = Math.max(0, (E.fin - heure()) / 1000), b = q('.ch-chrono b'), n = Math.ceil(r); if (+b.dataset.n !== n) { b.dataset.n = n; b.textContent = n; if (n <= 5 && n > 0 && E.phase === 'paris') Sons.joue('tic', { v: .45 }); scene.classList.toggle('presse', n <= 5); } q('.ch-chrono i').style.transform = `scaleX(${borne(r / 20, 0, 1)})`; }
   function etiquettes(ch, depart) { // petits portraits au-dessus des chevaux sur lesquels quelqu'un a parié
-    const d = cv.width / scene.clientWidth, H = scene.clientHeight, W = scene.clientWidth; ch.forEach((c, i) => { const t = tetes[i]; if (!t || c.sx === undefined) return; const x = (c.sx + .62 * c.se) / d, y = H - (c.sy + 2.22 * c.se) / d, v = x > -10 && x < W + 10; t.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; t.style.opacity = v && (depart > .7 || t.classList.contains('mien')) ? 1 : 0; });
+    const d = cv.width / sL, H = sH, W = sL; ch.forEach((c, i) => { const t = tetes[i]; if (!t || c.sx === undefined) return; const x = (c.sx + .62 * c.se) / d, y = H - (c.sy + 2.22 * c.se) / d, v = x > -10 && x < W + 10; t.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; t.style.opacity = v && (depart > .7 || t.classList.contains('mien')) ? 1 : 0; });
   }
   let rangT = 0;
   function suivi(ch, s, t, L) { // classement en direct + parcours
@@ -362,7 +362,8 @@
   function cri(nom, c) { pousse(c); if (nom === moiNom() || Kit.calme() || q('.ch-cris').childElementCount > 14) return; const t = tetes[c], m = /translate3d\(([-\d.]+)px, ?([-\d.]+)px/.exec(t ? t.style.transform : ''); if (!m) return; const d = document.createElement('span'); d.className = 'ch-cri'; d.innerHTML = av(nom, 26); d.style.cssText = `left:${borne(+m[1] + (Math.random() - .5) * 60, 16, scene.clientWidth - 16)}px;top:${+m[2] - 6}px`; q('.ch-cris').append(d); setTimeout(() => d.remove(), 1100); }
 
   /* ---------- Mise en route du dessin ---------- */
-  function taille() { if (!piste || !scene.clientWidth) return; const d = leger() ? 1 : Math.min(devicePixelRatio || 1, 2) * qualite; piste.taille(Math.round(scene.clientWidth * d), Math.round(scene.clientHeight * d)); }
+  let sL = 366, sH = 245; // taille de la scène, mesurée seulement quand elle change (la relire à chaque image forçait une mise en page complète)
+  function taille() { if (!piste || !scene.clientWidth) return; sL = scene.clientWidth; sH = scene.clientHeight; const d = leger() ? 1 : Math.min(devicePixelRatio || 1, 2) * qualite; piste.taille(Math.round(sL * d), Math.round(sH * d)); }
   let creation = 0, pisteLegere = null;
   async function recree() { // première ouverture, contexte graphique perdu, ou changement du mode léger
     if (creation) return; creation = 1; piste = null; const I = await chargeTout(); creation = 0; if (!ouvert) { images = images; } const n = document.createElement('canvas'); n.className = 'ch-piste'; n.setAttribute('aria-hidden', 'true'); q('.ch-piste').replaceWith(n); cv = n; pisteLegere = leger();
@@ -386,7 +387,7 @@
 
   /* ---------- Gestes ---------- */
   function parie(type, a, b) {
-    if (!E || E.phase !== 'paris') return Sons.joue('refus', { v: .5 }); const m = mise.valeur(); if (!m) return czToast('Choisis une mise.'); if (m > S.balance) { Sons.joue('refus', { v: .6 }); return czToast('Solde insuffisant !'); }
+    if (!E || E.phase !== 'paris') return Sons.joue('refus', { v: .5 }); const m = mise.valeur(); if (!m) return czToast('Choisis une mise.'); if (m > S.balance) { Sons.joue('refus', { v: .6 }); return czToast('Pas assez de jetons.'); }
     Sons.joue('jeton_pose', { v: .8 }); Jeux.envoie('ch-miser', { type, a, b, m });
   }
   function clic(e) {
@@ -409,10 +410,10 @@
       <ul class="ch-partants"></ul>
       <div class="ch-couple"><p></p><label class="ch-ordre"><input type="checkbox"><span>Dans l'ordre</span></label><button type="button" class="cz-btn cz-btn--gold ch-cp-go" data-son=""></button></div></section>
     <div class="cz-controls">
-      <section class="cz-panel card ch-room"><h4>Les paris de la room <small class="ch-nb"></small></h4><ul class="ch-joueurs"></ul></section>
+      <section class="cz-panel card ch-room"><h4>Les paris de la table <small class="ch-nb"></small></h4><ul class="ch-joueurs"></ul></section>
       <section class="cz-panel card"><h4>Derniers gagnants</h4><ul class="ch-hist"></ul></section>
       <details class="cz-panel ch-details"><summary>Comment ça paie</summary><p><b>Gagnant</b> : ton cheval finit premier. <b>Placé</b> : il finit premier ou deuxième. <b>Couplé</b> : tes deux chevaux prennent les deux premières places ; « dans l'ordre » paie plus. La cote multiplie ta mise : 100 jetons à 2,45 rendent 245 jetons.</p><p>Les petits chiffres sous le nom sont ses dernières arrivées, la plus récente à gauche.</p><ul class="ch-chances"></ul></details>
-      <details class="cz-panel ch-details"><summary>Équité</summary><p>Empreinte de la course en cours, publiée avant les paris :</p><code class="ch-hash"></code><p class="ch-preuve"></p></details>
+      <details class="cz-panel ch-details"><summary>Tirage vérifiable</summary><p>Empreinte de la course en cours, publiée avant les paris :</p><code class="ch-hash"></code><p class="ch-preuve"></p></details>
       <div class="rank-card card"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
     </div>
     <div class="cz-cta ch-cta"><div class="ch-mise"></div><div class="ch-actions"><button type="button" class="ch-act" data-a="annuler" data-son="" aria-label="Annuler le dernier pari">${Kit.icone('annuler', 20)}</button><button type="button" class="ch-act" data-a="effacer" data-son="" aria-label="Effacer mes paris">${Kit.icone('effacer', 20)}</button><button type="button" class="cz-btn cz-btn--gold ch-go" data-a="go" data-son=""></button></div></div>`,

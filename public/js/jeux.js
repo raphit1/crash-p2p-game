@@ -18,27 +18,42 @@ const Bus = (() => {
 const Jeux = (() => {
   const V = (document.currentScript.src.split('?')[1] || '').replace(/^/, '?'), defs = {}, charge = {}, prets = {};
   let ouvert = null, room = null, demande = 0;
+  // moteurs communs à plusieurs jeux, trop lourds pour l'accueil : téléchargés en arrière-plan juste après, ou tout de suite si on ouvre un jeu qui en a besoin
+  const CARTES = ['table-cartes'], ROUE = ['roulette-roue', 'roulette-tapis'], BILLES = ['plinko-moteur'], PIECE = ['piece3d'];
+  const MOTEURS = { bj: CARTES, hl: CARTES, bt: CARTES, ba: CARTES, pk: BILLES, pd: BILLES, cf: PIECE, du: PIECE, rl: ROUE, rd: ROUE, sl: ['sons-slot', 'symboles', 'machine'], ph: ['phenix-soleil', 'phenix-astres', 'phenix-sons', 'phenix'], boutique: [...CARTES, ...BILLES, ...PIECE, ...ROUE] };
+  const la = {}, enRoute = {};
   const parNom = nom => CATALOGUE.find(j => j.nom === nom), parId = id => CATALOGUE.find(j => j.id === id), module_ = nom => { const j = parNom(nom); return j && !j.ecran ? j : null; };
   const ajoute = (balise, attr) => new Promise((ok, ko) => { const e = Object.assign(document.createElement(balise), attr); e.onload = ok; e.onerror = () => ko(new Error('Chargement impossible : ' + (attr.src || attr.href))); document.head.appendChild(e); });
+  const moteur = f => enRoute[f] || (enRoute[f] = ajoute('script', { src: `/js/${f}.js${V}`, async: false }).then(() => { la[f] = true; }, e => { delete enRoute[f]; throw e; })); // async: false = exécutés dans l'ordre demandé
+  const moteurs = id => Promise.all((MOTEURS[id] || []).map(moteur));
   function squelette(j) {
     const el = document.createElement('div'); el.id = j.id + '-screen'; el.className = 'hidden cz-game jx-game'; el.dataset.jeu = j.id;
-    el.innerHTML = `<div class="cz-topbar"><button class="cz-btn cz-btn--ghost cz-btn--icon cz-back" onclick="returnToHub()" aria-label="Retour aux jeux">‹</button><span class="cz-tb-timer">⏳ <span class="sessionTimerDisplay">${(document.querySelector('.sessionTimerDisplay') || {}).textContent || '--:--'}</span></span><span class="cz-tb-bal"><span class="playerBalance">${S.balance}</span> 🪙</span><button class="musicBtn cz-btn cz-btn--ghost cz-btn--icon" onclick="toggleMusic()" aria-label="Musique">🎵</button></div><div class="jx-attente" role="status">Installation de la table…</div>`;
+    el.innerHTML = `<div class="cz-topbar"><button class="cz-btn cz-btn--ghost cz-btn--icon cz-back" onclick="returnToHub()" aria-label="Retour aux jeux">‹</button><span class="cz-tb-timer">⏳ <span class="sessionTimerDisplay">${(document.querySelector('.sessionTimerDisplay') || {}).textContent || '--:--'}</span></span><span class="cz-tb-bal"><span class="playerBalance">${(document.querySelector('.playerBalance') || {}).textContent || S.balance}</span> 🪙</span><button class="musicBtn cz-btn cz-btn--ghost cz-btn--icon" onclick="toggleMusic()" aria-label="Musique">🎵</button></div><div class="jx-attente" role="status">Installation de la table…</div>`;
     document.querySelector('#game-hub').after(el); return el;
   }
   // télécharge le jeu, crée son écran, le prépare (une seule fois)
   function prepare(j) {
     if (charge[j.id]) return charge[j.id];
     const el = document.getElementById(j.id + '-screen') || squelette(j);
-    return charge[j.id] = Promise.all([ajoute('link', { rel: 'stylesheet', href: `/css/jeux/${j.id}.css${V}` }), ajoute('script', { src: `/js/jeux/${j.id}.js${V}` })]).then(() => {
+    return charge[j.id] = Promise.all([moteurs(j.id), ajoute('link', { rel: 'stylesheet', href: `/css/jeux/${j.id}.css${V}` }), ajoute('script', { src: `/js/jeux/${j.id}.js${V}` })]).then(() => {
       const d = defs[j.id]; if (!d) throw new Error('Jeu ' + j.id + ' : Jeux.monte() n\'a pas été appelé');
       el.querySelector('.jx-attente').remove(); el.insertAdjacentHTML('beforeend', d.html || '');
       if (window.moColonnes) moColonnes(el); if (window.moSegs) moSegs(el);
-      if (d.init) d.init(el); prets[j.id] = el; return el;
+      if (d.init) d.init(el); prets[j.id] = el; if (room) renderRank(room); return el; // le classement vient d'être créé : on le remplit sans attendre la prochaine mise à jour
     }).catch(e => { console.error(e); delete charge[j.id]; el.remove(); throw e; });
   }
   const moi = () => room && room.players.find(p => p.id === socket.id);
   return {
-    parNom, parId, module: module_,
+    parNom, parId, module: module_, moteurs,
+    /** tout ce que ce jeu utilise est-il déjà là ? (nom = champ « nom » du catalogue) */
+    pret: nom => !(MOTEURS[(parNom(nom) || {}).id] || []).some(f => !la[f]),
+    /** en arrière-plan, un fichier après l'autre : les moteurs, puis les images du menu (celles de l'accueil sont déjà là) */
+    async avance() {
+      const pause = () => new Promise(r => (window.requestIdleCallback || setTimeout)(r, window.requestIdleCallback ? { timeout: 1500 } : 200));
+      for (const f of [...new Set(Object.values(MOTEURS).flat())]) { await moteur(f).catch(() => {}); await pause(); }
+      if ((navigator.connection || {}).saveData) return; const t = (window.IMAGES_JEUX || { tuile: [] }).tuile.map(d => `/img/${d}/tuile.webp`);
+      for (const src of ['/img/salon/table.webp', ...t]) { while (S.view !== 'hub') await new Promise(r => setTimeout(r, 1500)); await new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.fetchPriority = 'low'; i.src = src; }); await pause(); }
+    },
     monte(id, def) { defs[id] = def; },
     envoie: (ev, o) => socket.emit(ev, Object.assign({ roomCode: S.code }, o)),
     /** true si « nom » est un module : l'écran s'ouvre (dès qu'il est chargé) */
@@ -57,3 +72,6 @@ const Jeux = (() => {
     room: () => room, moi
   };
 })();
+// images d'un écran écrit dans index.html : « data-src » n'est chargé qu'à la première ouverture
+Bus.sur('vue', id => document.querySelectorAll(`#${id}-screen img[data-src]`).forEach(i => { i.src = i.dataset.src; i.removeAttribute('data-src'); }));
+addEventListener('load', () => setTimeout(Jeux.avance, 1200));

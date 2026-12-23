@@ -382,7 +382,7 @@
       <section class="cz-panel" id="poMoiP" hidden></section>
       <section class="cz-panel" id="poTableP"></section>
       <details class="cz-panel po-det"><summary>Dernières mains</summary><div id="poHist"></div></details>
-      <details class="cz-panel po-det"><summary>Équité</summary><p class="po-petit">Avant chaque main, le paquet est mélangé puis scellé : son empreinte est publiée avant la première carte. Après la main, vérifie que les cartes vues étaient bien celles du paquet scellé. Les cartes jetées sans être montrées restent secrètes jusqu'à la fermeture de la table : les graines de mélange sont alors révélées.</p><small class="po-petit">Empreinte de la main</small><code id="poEmp"></code><div class="po-preuves" id="poPreuves"></div><div id="poVerdict" class="po-verdict"></div><div id="poGraines" class="po-graines" hidden></div></details>
+      <details class="cz-panel po-det"><summary>Tirage vérifiable</summary><p class="po-petit">Avant chaque main, le paquet est mélangé puis scellé : son empreinte est publiée avant la première carte. Après la main, vérifie que les cartes vues étaient bien celles du paquet scellé. Les cartes jetées sans être montrées restent secrètes jusqu'à la fermeture de la table : les graines de mélange sont alors révélées.</p><small class="po-petit">Empreinte de la main</small><code id="poEmp"></code><div class="po-preuves" id="poPreuves"></div><div id="poVerdict" class="po-verdict"></div><div id="poGraines" class="po-graines" hidden></div></details>
       <div class="rank-card card"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
     </div>`,
     init(e) {
@@ -407,7 +407,7 @@
       document.addEventListener('visibilitychange', () => { if (!document.hidden && P.vivant && P.e) env('ouvre'); });
     },
     ouvre() { P.vivant = ++P.session; P.file = []; P.occupe = false; P.sid = socket.id; P.touche = false; P.cave = null; P.robots = ((Jeux.room() || {}).players || []).filter(p => p.connected).length > 1 ? 0 : 3; Kit.precharge('cartes'); try { Sons.charge('sprint'); } catch (x) {} env('ouvre'); env('hist'); },
-    ferme() { P.vivant = false; P.file = []; env('ferme'); battement(false); clearTimeout(P.tTic); clearTimeout(P.tPresse); aide(false); id('poVols').innerHTML = ''; P.e = null; P.pos = null; id('poSieges').innerHTML = id('poMises').innerHTML = id('poTableau').innerHTML = ''; id('poPot')._c = null; },
+    ferme() { const m = P.e && P.e.moi >= 0 && P.e.sieges[P.e.moi]; if (m && m.tapis > 0 && S.phase !== 'ended') czToast(`Poker : tes ${jetons(m.tapis)} restent sur la table 1 min 30. Ensuite ils reviennent dans ton solde.`, 'info', 5000); P.vivant = false; P.file = []; env('ferme'); battement(false); clearTimeout(P.tTic); clearTimeout(P.tPresse); aide(false); id('poVols').innerHTML = ''; P.e = null; P.pos = null; id('poSieges').innerHTML = id('poMises').innerHTML = id('poTableau').innerHTML = ''; id('poPot')._c = null; },
     sync() { if (P.sid !== socket.id) { P.sid = socket.id; env('ouvre'); } if (P.e && P.e.moi < 0 && P.pos) { carton(P.e); cta(P.e); } }
   });
 })();

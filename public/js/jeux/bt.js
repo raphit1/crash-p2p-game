@@ -56,7 +56,7 @@
     if (!s.mise) return pose(i); Jeux.envoie('bt-miser', { siege: i, montant: 0 }); delete derniere[i];
   }
   const pose = i => { const v = mise.valeur(); if (!v) return czToast('Choisis d\'abord ta mise.'); derniere[i] = v; Jeux.envoie('bt-miser', { siege: i, montant: v }); };
-  function miseTout() { const l = moiS().filter(([s]) => !s.mise); if (!l.length) return; if (mise.valeur() * l.length > S.balance) { if (mise.valeur() > S.balance) return czToast('Solde insuffisant.'); return pose(l[0][1]); } l.forEach(([, i]) => pose(i)); }
+  function miseTout() { const l = moiS().filter(([s]) => !s.mise); if (!l.length) return; if (mise.valeur() * l.length > S.balance) { if (mise.valeur() > S.balance) return czToast('Pas assez de jetons.'); return pose(l[0][1]); } l.forEach(([, i]) => pose(i)); }
 
   /* ---------- commandes au pouce ---------- */
   function phrase(e) {
@@ -178,7 +178,7 @@
         <li><b>Séparer :</b> deux cartes de même valeur font deux mains, avec une mise chacune (quatre mains au plus). Un As séparé ne reçoit qu'une carte.</li>
         <li><b>Assurance :</b> si le croupier montre un As, la moitié de ta mise te protège, payée 2 pour 1 s'il a blackjack.</li>
         <li><b>Table :</b> sept sièges, 15 secondes par décision. Sans réponse, tu restes. Touche un siège libre pour jouer deux mains.</li></ul></details>
-      <details class="tc-pli"><summary>${Kit.icone('bouclier', 20)}Équité du sabot</summary><div class="tc-preuve"><p class="bt-sabot"></p><p>L'ordre des 312 cartes est fixé avant la première donne. Voici son empreinte SHA-256 :</p><code class="bt-hash"></code><div class="bt-vieux"></div><p>Quand le sabot est terminé, sa graine est révélée : son SHA-256 doit redonner l'empreinte affichée avant.</p></div></details>
+      <details class="tc-pli"><summary>${Kit.icone('bouclier', 20)}Tirage vérifiable</summary><div class="tc-preuve"><p class="bt-sabot"></p><p>L'ordre des 312 cartes est fixé avant la première donne. Voici son empreinte SHA-256 :</p><code class="bt-hash"></code><div class="bt-vieux"></div><p>Quand le sabot est terminé, sa graine est révélée : son SHA-256 doit redonner l'empreinte affichée avant.</p></div></details>
       <div class="rank-card card"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>`,
     init(e) {
       el = e; const devant = (n, x, y, l) => [{ img: `${IMG}sabot-${n}.webp`, x, y, l }];

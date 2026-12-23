@@ -8,6 +8,7 @@
 
 const GEM = require('./boutique-regles'); // chaque récompense récupérée rapporte aussi des gemmes
 const GN = { crash: 'Crash', ice: 'Icefield', jm: 'Just mixed', cr: 'Chicken Road', ar: 'Arrows X', rl: 'Roulette', bj: 'Blackjack', mn: 'Mines', pk: 'Plinko', dc: 'Dés', hl: 'Hi-Lo', cf: 'Pile ou Face', sl: 'La Nuit du Loup', ph: 'Supernova', rd: 'Roulette en direct', bt: 'Blackjack entre amis', du: 'Duels', pd: 'Plinko en direct', po: 'Poker', ch: 'Course de chevaux', gr: 'Tickets à gratter', ba: 'Baccara', ke: 'Keno' };
+require('./public/js/catalogue.js').forEach(j => { if (GN[j.id]) GN[j.id] = j.titre; }); // mêmes noms que dans le menu (l'ordre de GN ne doit pas changer : les quêtes en cours gardent leur numéro)
 const OFF = new Set(require('./public/js/catalogue.js').filter(j => !j.pret).map(j => j.id)); // jeux pas encore disponibles : leurs quêtes ne sont pas proposées
 const GAMES = Object.keys(GN).filter(g => !OFF.has(g));
 const ANCIENS = new Set(['crash', 'ice', 'jm', 'cr', 'ar', 'rl', 'bj', 'mn', 'pk', 'dc', 'hl', 'cf', 'sl']);
@@ -20,15 +21,15 @@ const nf = n => n.toLocaleString('fr-FR');
 function text(spec, t) {
     const [m, g] = spec.split(':');
     const gm = g ? (GN[g] || g) : '';
-    if (m === 'b') return g ? `Joue ${t} round${t > 1 ? 's' : ''} de ${gm}` : `Joue ${t} round${t > 1 ? 's' : ''}`;
-    if (m === 'w') return g ? `Gagne ${t} fois à ${gm}` : `Gagne ${t} fois`;
-    if (/^m\d+$/.test(m)) return `Fais ${t > 1 ? t + ' gains' : 'un gain'} à x${m.slice(1)} ou plus`;
+    if (m === 'b') return `${g ? gm + ' : joue' : 'Joue'} ${t} manche${t > 1 ? 's' : ''}`;
+    if (m === 'w') return `${g ? gm + ' : gagne' : 'Gagne'} ${t} fois`;
+    if (/^m\d+$/.test(m)) return `Fais ${t > 1 ? t + ' gains' : 'un gain'} à ×${m.slice(1)} ou plus`;
     if (m === 'wg') return `Mise ${nf(t)} jetons au total`;
     if (m === 'gn') return `Gagne ${nf(t)} jetons au total`;
     if (m === 'msg') return t > 1 ? `Envoie ${t} messages dans le chat` : 'Envoie un message dans le chat';
     if (m === 'sess') return `Termine ${t} session${t > 1 ? 's' : ''}`;
     if (m === 'su') return `Termine ${t} session${t > 1 ? 's' : ''} en positif`;
-    if (m === 'ch') return t > 1 ? `Finis 1er de ${t} rooms à plusieurs` : 'Finis 1er d’une room à plusieurs';
+    if (m === 'ch') return t > 1 ? `Finis 1er de ${t} parties à plusieurs` : 'Finis 1er d’une partie à plusieurs';
     if (m === 'dist') return `Essaie ${t} jeux différents`;
     return spec;
 }
@@ -107,8 +108,8 @@ const incFor = (spec, ev) => {
         if (m === 'b') return !g || g === ev.g ? 1 : 0;
         if (m === 'w') return won && (!g || g === ev.g) ? 1 : 0;
         if (/^m\d+$/.test(m)) return won && ev.mult >= +m.slice(1) ? 1 : 0;
-        if (m === 'wg') return Math.max(0, ev.bet | 0);
-        if (m === 'gn') return Math.max(0, ev.net | 0);
+        if (m === 'wg') return Math.max(0, Math.floor(ev.bet) || 0);
+        if (m === 'gn') return Math.max(0, Math.floor(ev.net) || 0);
         if (m === 'dist') return 0; // géré à part
     } else if (ev.t === 'msg') return m === 'msg' ? 1 : 0;
     else if (ev.t === 'sess') { if (m === 'sess') return 1; if (m === 'su') return ev.pct > 0 ? 1 : 0; if (m === 'ch') return ev.champ ? 1 : 0; }
@@ -154,7 +155,7 @@ function claim(u, id, now = Date.now()) {
         const l = LIFE_BY_ID[id]; if (!l || u.qc.includes(id) || (u.lc[l.spec] || 0) < l.t) return 0;
         u.qc.push(id); u.xp = (u.xp || 0) + l.xp; GEM.quete(u, id, l.xp); return l.xp;
     }
-    const [per, n] = id.split('#'); const P = q[per]; const it = P && P.it[+n]; if (!it) return 0;
+    const [per, n] = id.split('#'); const P = q[per]; const it = P && P.it && P.it[+n]; if (!it) return 0;
     const T = TPL[it.i]; if (!T || it.c || it.p < T.t) return 0;
     it.c = 1; u.xp = (u.xp || 0) + T.xp; GEM.quete(u, id, T.xp); return T.xp;
 }

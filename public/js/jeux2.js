@@ -24,7 +24,7 @@ function cfInit() {
     S.cfInited = true; S.cfSide = 0; S.cfStreak = 0; CF.mise = Kit.mise($('cfMise'), { id: 'cfBet', defaut: 50, onChange: cfPaint });
     [['cfPile', 0], ['cfFace', 1]].forEach(([i, c]) => { $(i).onclick = () => { if (CF.vol) return; S.cfSide = c; cfPaint(); }; });
     const suite = window.soldeVers; if (suite) window.soldeVers = v => { if (CF.vol) CF.solde = v; else suite(v); }; // le solde ne bouge à l'écran qu'une fois la pièce retombée
-    Bus.sur('leger', () => { if (S.view === 'cf') cfInit(); });
+    Bus.sur('leger', () => { if (S.view === 'cf') cfInit(); }); Bus.sur('toile-perdue', () => { if (S.view === 'cf' && !CF.vol) cfInit(); });
     Bus.sur('vue', v => { if (v === 'cf') return; if (CF.piece) CF.piece.stop(); clearTimeout(CF.t); cfAtterrit(true); });
   }
   cfPaint(); socket.emit('pf-hash', { roomCode: S.code });
@@ -34,7 +34,7 @@ function cfInit() {
   if (CF.piece) CF.piece.go(); $('cfScene').classList.toggle('vif', !!(CF.piece && CF.piece.pret));
 }
 function cfFlip() {
-  if (CF.vol) return; const a = CF.mise.valeur(); if (!a) return czToast('Entre une mise valide.'); if (a > S.balance) return czToast('Solde insuffisant.');
+  if (CF.vol) return; const a = CF.mise.valeur(); if (!a) return czToast('Entre une mise valide.'); if (a > S.balance) return czToast('Pas assez de jetons.');
   CF.vol = true; CF.res = null; CF.solde = null; $('cfFlipBtn').disabled = true; $('cfStatus').className = 'cf-dit'; $('cfStatus').textContent = ''; Sons.joue('piece_lancee', { vitesse: .92 });
   if (CF.piece && CF.piece.pret && !document.documentElement.classList.contains('leger')) CF.piece.lance(); else { CF.plat = true; $('cfScene').classList.remove('vif'); }
   socket.emit('cf-flip', { roomCode: S.code, amount: a, side: S.cfSide }); clearTimeout(CF.t); CF.t = setTimeout(() => { if (!CF.res) { if (CF.piece) CF.piece.resultat(0); cfAtterrit(true); } }, 6000); // coupure réseau : on ne reste jamais bloqué

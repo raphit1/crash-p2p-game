@@ -31,7 +31,7 @@ function createRoom() {
 }
 function joinRoom() {
   const roomCode = $('roomCodeInput').value.trim().toUpperCase();
-  if (!roomCode) return czToast('Entre le code de la room !');
+  if (!roomCode) return czToast('Entre le code de la partie.');
   const stake = stakeValue(); if (stake === null) return czToast(`Mise invalide : ${STAKE_RANGE}.`);
   Snd.unlock(); socket.emit('join-room', { roomCode, stake });
 }
@@ -86,6 +86,7 @@ function renderPlayers(room) {
 function sync(room) {
   if (['betting', 'playing', 'crashed'].includes(room.status) && S.phase !== 'ended') S.phase = room.status;
   if (room.currentHash) $('currentHashDisplay').textContent = room.currentHash;
+  if (!S.tic && room.timeRemaining >= 0) chrono(room.timeRemaining); // tant que personne n'a ouvert de jeu, le temps ne descend pas : on montre la durée choisie au lieu de « --:-- »
   renderPlayers(room); renderRank(room); if (S.view === 'crash') renderButtons(); if (room.history) renderHistory(room.history);
   const me = room.players.find(p => p.id === socket.id);
   S.iceState = me ? me.iceState : null;
@@ -106,8 +107,8 @@ function sync(room) {
   if (!S.resumeChecked && me && S.view === 'hub') {
     S.resumeChecked = true;
     const g = me.slots.some(x => (x.bet > 0 && !x.cashed) || x.next > 0) ? 'Crash Out' : me.mn && me.mn.active ? 'Mines' : me.cr && me.cr.active ? 'Chicken Road' : me.hl && me.hl.active ? 'Hi-Lo'
-      : me.iceState && me.iceState.active ? 'Icefield' : me.bj && ['player', 'insurance'].includes(me.bj.phase) ? 'Blackjack'
-      : me.rl && me.rl.bets && me.rl.bets.length ? 'Roulette' : (CATALOGUE.find(j => me.x && me.x[j.id] && me.x[j.id].reprise) || {}).nom || null; // x.<id>.reprise = ce jeu veut être rouvert
+      : me.iceState && me.iceState.active ? 'Icefield' : me.jm && me.jm.active ? 'Just mixed' : me.ar && me.ar.active ? 'Arrows X' : me.bj && ['player', 'insurance'].includes(me.bj.phase) ? 'Blackjack'
+      : me.rl && me.rl.bets && me.rl.bets.length ? 'Roulette' : (CATALOGUE.find(j => { const x = me.x && me.x[j.id]; return x && (x.reprise || (j.id === 'bt' && x.j) || ((j.id === 'rd' || j.id === 'ch') && x.t > 0) || (j.id === 'gr' && x.n > 0)); }) || {}).nom || null; // x.<id>.reprise = ce jeu veut être rouvert ; sinon : une main, des paris ou des tickets en cours
     if (g) { S.repris = true; switchGame(g); czToast('Partie en cours reprise : ' + ((Jeux.parNom(g) || {}).titre || g), 'ok'); }
   }
 }
@@ -116,7 +117,7 @@ function sync(room) {
 function renderRank(room) {
   const eq = p => p.balance + (p.enJeu || 0); // fortune = solde + tout ce qui est misé (calculé par le serveur)
   const pct = p => { const st = p.initialBalance || 1000; return (eq(p) - st) / st * 100; };
-  const fmtPct = v => { const a = Math.abs(v); const t = a >= 100000 ? new Intl.NumberFormat('fr-FR', { notation: 'compact', maximumFractionDigits: 1 }).format(v) : v.toLocaleString('fr-FR', { maximumFractionDigits: a >= 100 ? 0 : 1 }); return (v >= 0 ? '+' : '') + t + ' %'; };
+  const fmtPct = v => { const a = Math.abs(v); if (a < .05) return '0 %'; const t = a >= 100000 ? new Intl.NumberFormat('fr-FR', { notation: 'compact', maximumFractionDigits: 1 }).format(v) : v.toLocaleString('fr-FR', { maximumFractionDigits: a >= 100 ? 0 : 1 }); return (v >= 0 ? '+' : '') + t + ' %'; };
   const rows = [...room.players].sort((a, b) => pct(b) - pct(a));
   const mine = rows.findIndex(p => p.id === socket.id);
   const jeu = p => { const v = p.x && p.x.hub && p.x.hub.v; return p.connected === false ? 'Absent' : v && typeof Hub !== 'undefined' ? Hub.nom(v) : ''; };
@@ -151,10 +152,8 @@ socket.on('error-message', m => {
 
 socket.on('navigate-to-game', d => { show('lobby', false); show('game-hub'); if (d && d.room) renderStopBar(d.room); });
 
-socket.on('timer-update', d => {
-  const m = Math.floor(d.timeRemaining / 60), s = d.timeRemaining % 60;
-  document.querySelectorAll('.sessionTimerDisplay').forEach(e => e.textContent = `${m}:${s < 10 ? '0' : ''}${s}`);
-});
+const chrono = t => { const m = Math.floor(t / 60), s = t % 60; document.querySelectorAll('.sessionTimerDisplay').forEach(e => e.textContent = `${m}:${s < 10 ? '0' : ''}${s}`); };
+socket.on('timer-update', d => { S.tic = true; chrono(d.timeRemaining); });
 
 // Les événements du Crash (manche, multiplicateur, encaissement) sont dans crash.js
 socket.on('game-session-ended', d => {
@@ -169,7 +168,7 @@ socket.on('game-session-ended', d => {
 const REJOUER = '<span><b>Continuer</b><small>Nouvelle partie avec les mêmes joueurs</small></span>';
 // écran de résultats : vainqueur, pot, classement, dettes
 function finResultats(d) {
-  const lb = d.leaderboard, seul = lb.length < 2, g = lb[0], moi = lb.findIndex(p => p.name === S.myName), m = lb[moi], signeE = n => (n >= 0 ? '+' : '') + eur(n), pct = p => fmtPctG(p.performance * 100), cl = n => n >= 0 ? 'text-green' : 'text-red';
+  const lb = d.leaderboard, seul = lb.length < 2, g = lb[0], moi = lb.findIndex(p => p.name === S.myName), m = lb[moi], signeE = n => (n > 0 ? '+' : '') + eur(n), pct = p => fmtPctG(p.performance * 100), cl = n => n >= 0 ? 'text-green' : 'text-red';
   const egal = !seul && lb.every(p => p.netCents === g.netCents && p.finalBalance === g.finalBalance);
   $('endTitre').innerHTML = seul ? 'Partie terminée' : egal ? 'Égalité parfaite' : g === m ? 'Tu remportes la partie' : `${nm(g.name)} remporte la partie`;
   $('endMoi').innerHTML = m ? `${seul ? '' : '<small>Ton résultat</small>'}<b class="${cl(seul ? m.performance : m.net)}">${seul ? pct(m) : signeE(m.net)}</b><span>${seul ? `Tu finis avec ${fmtN(m.finalBalance)} jetons` : `${moi + 1}<sup>${moi ? 'e' : 'er'}</sup> sur ${lb.length}, ${pct(m)}`}</span>` : '';
@@ -196,7 +195,7 @@ function endCharts() {
   let h = '<h4 class="sh-h">Évolution des fortunes</h4>';
   if (!sel) {
     h += chSvg(pls.map((p, i) => ({ name: p.name, color: Fin.teinte(S.fin, p.name), pts: chSeries(p, d.t) })), false);
-    h += '<div class="ch-sub" style="margin-top:6px">Clique sur un joueur pour voir son graphique et ses paris</div>';
+    h += '<div class="ch-sub" style="margin-top:6px">Touche un joueur pour voir son graphique et ses paris</div>';
     h += pls.map((p, i) => ({ p, i, pc: pctOf(p.eq, p.initial) })).sort((a, b) => b.pc - a.pc).map(({ p, i, pc }) =>
       `<div class="ch-pl" data-n="${esc(p.name)}"><i style="background:${Fin.teinte(S.fin, p.name)};box-shadow:0 0 8px ${Fin.teinte(S.fin, p.name)}"></i><span class="n">${nm(p.name)}</span><span class="v"><span class="${pc >= 0 ? 'text-green' : 'text-red'}">${fmtPctG(pc)}</span><small>${p.eq - p.initial >= 0 ? '+' : '−'}${fmtN(Math.abs(p.eq - p.initial))} jetons · ${fmtN(p.eq)} jetons</small></span></div>`).join('');
   } else {
@@ -213,7 +212,7 @@ function rematch() { $('rematchBtn').disabled = true; $('rematchBtn').textConten
 socket.on('rematch-go', () => location.reload()); // au rechargement, le compte est remis dans la nouvelle room (salon d'attente)
 socket.on('rematch-info', d => {
   const el = $('rematchInfo'); if (!el) return;
-  el.innerHTML = d && d.code ? `Déjà partis sur la nouvelle partie : ${d.names.map(nm).join(', ')}.<br>Clique sur « Continuer » pour les rejoindre (code <b>${esc(d.code)}</b>).` : '';
+  el.innerHTML = d && d.code ? `Déjà partis sur la nouvelle partie : ${d.names.map(nm).join(', ')}.<br>Choisis « Continuer » pour les rejoindre (code <b>${esc(d.code)}</b>).` : '';
 });
 socket.on('error-message', () => { const b = $('rematchBtn'); if (b && b.disabled && S.phase === 'ended') { b.disabled = false; b.innerHTML = REJOUER; } });
 
@@ -229,19 +228,20 @@ function authSubmit(mode) {
 }
 function logout() { socket.emit('auth-logout'); setTok(null); location.reload(); }
 socket.on('auth-ok', d => {
+  document.querySelectorAll('#toasts .tst.err').forEach(t => t.remove()); // « mot de passe trop court » n'a plus lieu d'être une fois entré
   S.myName = d.name; setTok(d.token);
   S.admCodeMode = !!d.adminCode; $('whoami').innerHTML = nm(d.name); $('authPass').value = ''; if (S.isAdmin) $('whoami').innerHTML = nm(d.name);
   if (!S.code) { show('loginCard', false); show('roomCards'); }
   sideVis();
 });
-socket.on('auth-error', m => czToast(m));
+socket.on('auth-error', m => czToast(/incorrect/.test(m) && $('loginCard').dataset.mode === 'login' && !$('loginCard').classList.contains('hidden') ? m + ' Première visite ? Touche « Créer un compte ».' : m));
 socket.on('auth-invalid', () => { setTok(null); if (S.code) { czToast('Session expirée : reconnecte-toi.'); setTimeout(() => location.reload(), 2200); } });
 socket.on('resumed', d => {
   enterLobby(d.room);
   const repris = S.repris; S.repris = false; // une mise était en cours : sync() vient de rouvrir son jeu, on y reste
   if (d.started) { show('lobby', false); if (repris) return; if (S.view !== 'hub') returnToHub(); else show('game-hub'); }
 });
-socket.on('no-room', () => { if (S.code && S.phase !== 'ended') { czToast('Cette room n\'existe plus (le serveur a redémarré ou la session est terminée).'); setTimeout(() => location.reload(), 2600); } });
+socket.on('no-room', () => { if (S.code && S.phase !== 'ended') { czToast('Cette partie n\'existe plus : elle est terminée, ou le serveur a redémarré.'); setTimeout(() => location.reload(), 2600); } });
 const reprendre = () => {
   const go = () => { const t = getTok(); if (t) socket.emit('auth-token', { token: t }); S.wasConnected = true; };
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', go, { once: true }) : go(); // on attend que tous les scripts soient prêts à recevoir la réponse

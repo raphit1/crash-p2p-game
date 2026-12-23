@@ -213,7 +213,8 @@ const Boutique = (() => {
     const ok = q('.bq-ok'), es = q('.bq-essayer'), s = Skins.PAR_ID[sel]; es.innerHTML = essai ? 'Revenir à la vitrine' : `${Kit.icone('lecture', 18)}Essayer`; es.classList.toggle('hidden', cat === 'cadre' || cat === 'effet' || leger() && cat !== 'dos' && cat !== 'jetons' && cat !== 'faces' && cat !== 'feutre'); es.disabled = !!s && cache(s); let h = '', d = false, cl = 'gold';
     if (cat === 'cadre') { const m = typeof meD !== 'undefined' && meD, lock = m && cadreSel > m.top; h = lock ? 'Pas encore débloqué' : m && m.cos.fr === cadreSel ? `${Kit.icone('coche', 18)}Porté` : 'Porter ce cadre'; d = !m || lock || m.cos.fr === cadreSel; }
     else if (s) { const v = verrou(s); if (aMoi(s.id)) { if (porteOn(s.id)) { h = `${Kit.icone('coche', 18)}Équipé`; d = true; } else h = 'Équiper'; } else if (v) { h = `${Kit.icone('cadenas', 17)}${v.t === 'Badge' ? 'Badge requis' : v.t + ' requis'}`; d = true; } else if (!s.p) h = 'Récupérer'; else if (E().g < s.p) { h = `Il manque ${s.p - E().g} ${gem(18)}`; d = true; } else h = `Débloquer ${s.p} ${gem(18)}`; }
-    ok.innerHTML = h; ok.disabled = d || occupe; ok.classList.toggle('fait', d && /coche/.test(h));
+    if (deb) { h = deb === 2 ? `${Kit.icone('coche', 18)}Équipé` : 'Équiper'; d = deb === 2; }
+    ok.innerHTML = h; ok.disabled = d || (occupe && !deb); ok.classList.toggle('fait', d && /coche/.test(h));
   }
   function collection() { // progression par rareté
     const L = SKINS.filter(s => !(s.p === 0 && !s.niv && !s.bad)), n = L.filter(s => aMoi(s.id)).length; q('.bq-coll').innerHTML = `<h4>Ta collection <small>${n} sur ${L.length}</small></h4>${ORDRE.map(r => { const l = L.filter(s => s.r === r), m = l.filter(s => aMoi(s.id)).length; return `<div class="bq-pr" data-r="${r}"><span>${RAR[r]}</span><i><em style="transform:scaleX(${l.length ? m / l.length : 0})"></em></i><b>${m}/${l.length}</b></div>`; }).join('')}
@@ -227,12 +228,14 @@ const Boutique = (() => {
 
   /* ---------- débloquer, équiper ---------- */
   const dem = (ev, id) => new Promise(ok => { let f = false; const fin = r => { if (!f) { f = true; ok(r || { error: 'Pas de réponse du serveur, réessaie.' }); } }; socket.emit(ev, { id }, fin); setTimeout(fin, 6000); });
+  let deb = 0; // coffret en train de s'ouvrir : 1 ; 2 = « Équiper » déjà touché, on équipe dès que l'objet est sorti (l'appui n'est plus perdu)
   async function agit() {
+    if (deb === 1) { deb = 2; son('jeton_pose', { v: .8 }); return boutons(); }
     if (occupe) return; if (cat === 'cadre') { socket.emit('me-cos', { fr: cadreSel, ti: meD.cos.ti }); return son('bascule', { v: .7 }); }
     const s = Skins.PAR_ID[sel]; if (!s) return;
     if (aMoi(s.id)) { occupe = true; boutons(); const r = await dem('bout-equiper', s.id); occupe = false; if (r.error) czToast(r.error); else son('jeton_pose', { v: .8 }); return peint(); }
     occupe = true; boutons(); const r = await dem('bout-acheter', s.id); if (r.error) { occupe = false; son('refus', { v: .5 }); czToast(r.error); return peint(); }
-    finEssai(true); await deballe(s); occupe = false; peint(); if (!porteOn(s.id)) q('.bq-ok').classList.add('appel'); setTimeout(() => q('.bq-ok').classList.remove('appel'), 2600);
+    finEssai(true); deb = 1; boutons(); try { await deballe(s); } catch (e) { console.error(e); el.classList.remove('deballe', 'eclair'); montreScene(); } const veut = deb === 2; deb = 0; if (veut) { const e = await dem('bout-equiper', s.id); if (e.error) czToast(e.error); } occupe = false; peint(); if (!porteOn(s.id)) q('.bq-ok').classList.add('appel'); setTimeout(() => q('.bq-ok').classList.remove('appel'), 2600);
   }
   async function deballe(s) { // le coffret
     const fort = { classique: 'gain_petit', rare: 'gain_moyen', epique: 'gain_moyen', legendaire: 'gain_gros', secret: 'gain_gros' }[s.r]; el.classList.add('deballe'); el.dataset.r = s.r; titre(s.n, s.d, s.r); q('.bq-titre').classList.remove('vu');

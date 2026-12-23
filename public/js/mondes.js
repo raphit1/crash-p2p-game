@@ -83,6 +83,10 @@
   const versJeu = switchGame, versHub = returnToHub;
   switchGame = function (nom) {
     startAudio(); // tout de suite, dans le clic : sinon le navigateur bloque le son
+    if (!Jeux.pret(nom)) { // réseau très lent : le moteur de ce jeu n'est pas encore arrivé
+      const m = setTimeout(() => czToast('Installation de la table…', 'ok', 2500), 300);
+      return Jeux.moteurs(Jeux.parNom(nom).id).then(() => { clearTimeout(m); if (S.view === 'hub') switchGame(nom); }, () => { clearTimeout(m); czToast('Ce jeu n\'a pas pu se charger. Réessaie.'); });
+    }
     dernierJeu = nom; const t = tuile(nom), ic = t && t.offsetParent ? t.querySelector('.app-icon') : null;
     passer(() => { versJeu(nom); monde(); scrollTo(0, 0); }, ic, scene);
   };
@@ -103,7 +107,7 @@
   moSegs(document);
   // solde : les chiffres défilent, et le gain s'affiche à côté
   let vu = null, but = null, anim = 0;
-  const ecrire = v => document.querySelectorAll('.playerBalance').forEach(e => { e.textContent = v; });
+  const ecrire = v => { const t = Math.abs(v) >= 10000 ? v.toLocaleString('fr-FR') : v; document.querySelectorAll('.playerBalance').forEach(e => { e.textContent = t; }); }; // 1 250 000 se lit, 1250000 non
   window.soldeVers = v => {
     if (v === but) return; const de = vu === null ? v : vu, d = v - (but === null ? v : but); but = v;
     cancelAnimationFrame(anim);
