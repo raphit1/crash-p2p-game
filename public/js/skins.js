@@ -119,6 +119,7 @@ const Skins = typeof document === 'undefined' ? null : (() => {
     return bon(c, v) ? v : DEPART[c];
   }
   const dos = (style, j) => { const d = de(j, 'dos'); return d === DEPART.dos ? style || 'bordeaux' : d; };
+  const dosImage = style => { const d = dos(style); return ['bordeaux', 'nuit', 'ebene'].includes(d) ? `/img/kit/dos-${d}.svg` : `${IMG}dos/${d}.webp`; }; // la photo du dos, pour les jeux qui la dessinent eux-mêmes
   // --sj : feuille de jetons vus de dessus et posés sur la table ; --sjp : vus de la table de poker. « initial » = série de la maison
   const jetons = j => { const v = de(j, 'jetons'); return v === DEPART.jetons ? '--sj:initial;--sjp:initial;' : `--sj:url(${IMG}jetons/${v}.webp);--sjp:url(${IMG}jetons/${v}-po.webp);`; };
   function applique() {
@@ -155,5 +156,5 @@ const Skins = typeof document === 'undefined' ? null : (() => {
   const gemmes = () => etat ? (etat.tout ? 'Tout est à toi' : `${etat.g.toLocaleString('fr-FR')} gemme${etat.g > 1 ? 's' : ''}`) : '', vues = n => ['dos', 'jetons', 'avion', 'piece', 'bille', 'feutre', 'roulette', 'effet'].slice(0, n).map(c => `<img src="${IMG}apercus/${mien(c)}.webp" alt="" loading="lazy">`).join('');
   const entree = () => { const e = document.getElementById('boutAccueil'); if (e && etat) e.innerHTML = `<img class="bt-gem" src="${IMG}gemme.webp" alt=""><span class="am-txt"><strong>Boutique</strong><small>${gemmes()}</small></span><span class="bt-tas">${vues(3)}</span>`; };
   const carteProfil = () => etat ? `<button type="button" class="bt-profil" data-a="boutique"><span class="bt-tas">${vues(5)}</span><span class="am-txt"><strong>Boutique et collection</strong><small>${etat.p.length} objets sur ${SKINS.length}, ${gemmes().toLowerCase()}</small></span>${Kit.icone('droite', 20)}</button>` : '';
-  return { entree, carteProfil, essaie(o) { essai = o; applique(); }, mien, de, dos, jetons, tapis, photo, effets, traine, script, porte, applique, IMG, DEPART, PAR_ID, get etat() { return etat; } };
+  return { entree, carteProfil, essaie(o) { essai = o; applique(); }, mien, de, dos, dosImage, jetons, tapis, photo, effets, traine, script, porte, applique, IMG, DEPART, PAR_ID, get etat() { return etat; } };
 })();
