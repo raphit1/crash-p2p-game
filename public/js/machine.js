@@ -259,7 +259,7 @@ async function slBonusGame(seg, sous) {
   if (seg.sup) { SLX.superUp(); await slAnnonce({ t: 'super', alt: 'Super', sous: 'La grille passe à 30 cases', rouge: true }, 1500); }
   SLX.bigBanner(); await slAnnonce({ t: M[2], alt: M[0], sous: sous ? `${sous} : ${M[1].charAt(0).toLowerCase() + M[1].slice(1)}` : M[1], im: M[3] }, 1900);
   slBuildGrid(R); SL.cells.forEach((_, i) => slPaintCell(i, 0)); NlFx.taille();
-  $('slHud').classList.remove('hidden'); let won = 0; const setW = () => { $('slBonusWin').textContent = fmtN(Math.round(won * u)); }; setW(); $('slLeft').textContent = '6'; $('slHudMid').textContent = name; SLX.heart(true);
+  $('slHud').classList.remove('hidden'); let won = 0; const setW = () => { $('slBonusWin').textContent = fmtN(Math.round(won * u)); }; setW(); $('slLeft').textContent = '6'; $('slHudMid').textContent = name; if (!SL.run) slMsg({ fs: 'Pose des maisons avant l’arrivée du loup', bs: 'Chaque scie bâtit sur sa ligne', mh: 'Un chapeau géant, des maisons dessous', ms: 'Des manoirs tout de suite, les plus gros prix' }[seg.mode]); SLX.heart(true);
   if (seg.mode === 'mh') await slChapeaux(seg, lv);
   else {
     lv.forEach((x, i) => { if (x) slPaintCell(i, x, true); }); if (seg.mode === 'fs') SLX.frameUp(1);
@@ -267,13 +267,13 @@ async function slBonusGame(seg, sous) {
     await slSleep(900); if (seg.sweep && seg.sweep.length) await slSawSweep(seg, lv);
   }
   for (const sp of seg.spins) {
-    $('slHudMid').textContent = 'Les lanternes cherchent un toit…'; await slBonusRoll(lv, R, new Set(sp.hats.concat(sp.touch)));
+    $('slHudMid').textContent = 'Les lanternes arrivent…'; await slBonusRoll(lv, R, new Set(sp.hats.concat(sp.touch)));
     const gl = sp.golds || []; sp.hats.forEach((c, k) => { const or = gl.includes(c), dr = document.createElement('div'); dr.className = 'nl-tombe' + (or ? ' or' : ''); dr.innerHTML = SlImg.img(or ? 'HTor' : 'HT', '', or ? 'Lanterne dorée' : 'Lanterne'); SL.cells[c].appendChild(dr); if (k < 6) setTimeout(() => SLX.lanternDrop(), k * 90); if (!SL.skip) setTimeout(() => { if (!dr.isConnected) return; const o = NlFx.place(dr); NlFx.lueur(o, o.w * (or ? 1.4 : 1), or ? '255 205 90' : '255 160 70', .55); NlFx.etincelles(o, or ? 22 : 8, '255 180 90', or ? 260 : 170); }, 200); if (or) setTimeout(() => SLX.goldHat(), 250 + k * 60); });
     if (!sp.hats.length) $('slHudMid').textContent = 'Aucune lanterne…'; else $('slHudMid').textContent = sp.hats.length + ' lanterne' + (sp.hats.length > 1 ? 's' : '') + (gl.length ? ', dont ' + gl.length + ' dorée' + (gl.length > 1 ? 's' : '') : '');
     await slSleep(sp.hats.length ? 680 : 350);
     SL.cells.forEach(el => el.querySelectorAll('.nl-tombe').forEach(x => x.remove()));
     for (const up of sp.ups) {
-      if (up.credit) { won += up.credit; setW(); slRun(up.credit); const p = document.createElement('div'); p.className = 'nl-prix'; p.innerHTML = `<b>${slCourt(up.credit * u)}</b><small>village complet</small>`; SL.cells[up.c].appendChild(p); SLX.prize(up.credit); setTimeout(() => p.remove(), 900); await slSleep(160); continue; }
+      if (up.credit) { won += up.credit; setW(); slRun(up.credit); const p = document.createElement('div'); p.className = 'nl-prix'; p.innerHTML = `<b>+${slCourt(up.credit * u)}</b><small>complet</small>`; SL.cells[up.c].appendChild(p); SLX.prize(up.credit); setTimeout(() => p.remove(), 900); await slSleep(160); continue; }
       if (up.re != null) { SL.cells[up.re].classList.add('renvoi'); await slSleep(220); SL.cells[up.re].classList.remove('renvoi'); }
       lv[up.c] = up.to; slPaintCell(up.c, up.to, true); SLX.frameUp(up.to); if (sp.ups.length < 7) await slSleep(150);
     }
@@ -301,7 +301,7 @@ async function slSouffle(seg, setW, ajoute) {
     const el = SL.cells[h.c], im = el.querySelector('.nl-m'); SLX.collapse(.5); vent(420);
     if (!SL.skip) { const o = NlFx.place(el); if (im) im.classList.add('secoue'); await slSleep(h.lv === 3 ? 380 : 170); NlFx.eclate(o, h.lv, h.lv === 3 ? 15 : h.lv === 2 ? 11 : 13); if (h.lv === 3) slSecoue(5); }
     if (im) { im.classList.remove('secoue'); im.classList.add('envole'); } el.classList.add('ruine');
-    const p = document.createElement('div'); p.className = 'nl-prix' + (h.jp ? ' jp' : h.wheel ? ' ro' : h.mult >= 20 ? ' fort' : ''), k = h.jp === 'mini2' ? 'mini' : h.jp;
+    const p = document.createElement('div'), k = h.jp === 'mini2' ? 'mini' : h.jp; p.className = 'nl-prix' + (h.jp ? ' jp' : h.wheel ? ' ro' : h.mult >= 20 ? ' fort' : '');
     p.innerHTML = h.wheel ? `${SlImg.img('roue-1')}<small>Tour de roue</small>` : h.jp ? `${SlImg.img('jp-' + k)}<b>${slCourt(h.mult * u)}</b><small>${SL_JPN[h.jp]}</small>` : `<b>${slCourt(h.mult * u)}</b><small>${slX(h.mult)}</small>`;
     el.appendChild(p); if (!h.wheel) { ajoute(h.mult); setW(); slRun(h.mult); }
     if (h.jp) { if (k === 'mini') { SLX.jackpot(k); const j = $('slJp_' + k); if (j) j.classList.add('on'); if (!SL.skip) NlFx.pieces(NlFx.place(el), 18, 460); await slSleep(1300); } else await slJackpot(k, Math.round(h.mult * u)); }

@@ -32,7 +32,7 @@ const NlFx = (() => {
   let debris = null, piece = null;
   /* ----- moteur ----- */
   function taille() { if (!cv) return; const w = cv.clientWidth, h = cv.clientHeight; if (!w) return; D = Math.min(2, devicePixelRatio || 1); W = w; H = h; if (cv.width !== Math.round(w * D) || cv.height !== Math.round(h * D)) { cv.width = Math.round(w * D); cv.height = Math.round(h * D); } }
-  function init(c) { if (cv) return; cv = c; cx = c.getContext('2d'); new ResizeObserver(taille).observe(c); taille(); SlImg.charge('debris').then(i => { debris = i; }); piece = new Image(); piece.src = '/img/kit/piece-tourne.webp'; }
+  function init(c) { if (cv) return; cv = c; cx = c.getContext('2d'); new ResizeObserver(taille).observe(c); taille(); SlImg.charge('debris').then(i => { if (i.naturalWidth) debris = i; }); piece = new Image(); piece.src = '/img/kit/piece-tourne.webp'; }
   const part = o => { if (P.length > 420) P.shift(); P.push(Object.assign({ vx: 0, vy: 0, g: 0, f: 1, ro: 0, dr: 0, s: 10, s1: null, a: 1, age: 0, vie: 1 }, o)); lance(); };
   function lance() { if (va || !cv) return; va = true; t0 = performance.now(); requestAnimationFrame(image); }
   function image(t) {
@@ -72,7 +72,7 @@ const NlFx = (() => {
     if (debris && Math.random() < .10) part({ x: ventDe.x, y: ventDe.y, vx: Math.cos(a) * v * .8, vy: Math.sin(a) * v * .8, f: .99, ro: R(0, 6), dr: R(-12, 12), im: debris, cel: 7 + (Math.random() * 2 | 0), s: R(12, 22), vie: 1 });
   }
   function vent(de, vers, ms) { if (calme()) return; ventDe = de; ventVers = vers; ventFin = performance.now() + ms; lance(); }
-  function pieces(o, n = 24, v = 620) { if (calme() || !piece || !piece.complete) return; for (let i = 0; i < n; i++) { const a = R(-2.45, -.7); part({ x: o.x + R(-20, 20), y: o.y, vx: Math.cos(a) * v * R(.3, .85), vy: Math.sin(a) * v * R(.55, 1.05), g: 980, im: piece, piece: R(14, 30), ro: R(0, 16), s: R(16, 34), vie: R(1.2, 2.1), age: -i * .014 }); } }
+  function pieces(o, n = 24, v = 620) { if (calme() || !piece || !piece.naturalWidth) return; for (let i = 0; i < n; i++) { const a = R(-2.45, -.7); part({ x: o.x + R(-20, 20), y: o.y, vx: Math.cos(a) * v * R(.3, .85), vy: Math.sin(a) * v * R(.55, 1.05), g: 980, im: piece, piece: R(14, 30), ro: R(0, 16), s: R(16, 34), vie: R(1.2, 2.1), age: -i * .014 }); } }
   function braises(n = 26) { if (calme()) return; for (let i = 0; i < n; i++) part({ x: R(0, W), y: H * R(.55, 1.02), vx: R(-20, 30), vy: R(-130, -40), onde: R(0, 6), im: tache(Math.random() < .6 ? '255 150 60' : '255 205 130'), s: R(3, 8), a: R(.5, 1), mode: 'lighter', vie: R(1.4, 3.2), entre: .15, age: -R(0, .8) }); }
   const vide = () => { P = []; ventFin = 0; };
   return { init, taille, place, etincelles, lueur, poussiere, eclate, vent, pieces, braises, vide, calme };
