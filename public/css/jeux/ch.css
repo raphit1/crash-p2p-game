@@ -6,7 +6,7 @@ html[data-monde="ch"] { --ac: 255 214 150; --ac1: 246 236 216; --m1: 30 44 58; -
 html[data-monde="ch"] #ciel { background: linear-gradient(180deg, #131b2e 0%, #232338 30%, #2c2630 52%, #13201f 78%, #0a1412 100%); }
 
 /* ---------- La piste ---------- */
-.ch-scene { height: clamp(210px, 34vh, 300px); background: #141a26; touch-action: manipulation; user-select: none; -webkit-user-select: none; box-shadow: 0 30px 60px -28px rgb(0 0 0 / .85), 0 0 0 1px rgb(255 255 255 / .09); transition: height .7s var(--glisse); }
+.ch-scene { height: clamp(190px, 29vh, 260px); background: #141a26; touch-action: manipulation; user-select: none; -webkit-user-select: none; box-shadow: 0 30px 60px -28px rgb(0 0 0 / .85), 0 0 0 1px rgb(255 255 255 / .09); transition: height .7s var(--glisse); }
 .ch-scene[data-plan="course"], .ch-scene[data-plan="resultat"] { height: clamp(250px, 43vh, 390px); }
 .ch-piste { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .8s; } .ch-scene.prete .ch-piste { opacity: 1; }
 .ch-voile { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgb(6 9 16 / .62) 0, rgb(6 9 16 / 0) 34%, rgb(6 9 16 / 0) 74%, rgb(4 8 8 / .62) 100%), radial-gradient(120% 95% at 50% 46%, transparent 58%, rgb(4 6 10 / .55) 100%); }
@@ -41,15 +41,15 @@ html[data-monde="ch"] #ciel { background: linear-gradient(180deg, #131b2e 0%, #2
 .ch-photo-finish figcaption { position: absolute; left: 10px; right: 10px; top: 8px; display: flex; justify-content: space-between; align-items: baseline; font: 600 13px/1 var(--cz-font); color: #1a1a1c; font-variant-numeric: tabular-nums; } .ch-photo-finish b { font: 700 16px/1 var(--cz-display); }
 .ch-tableau ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, auto); grid-auto-flow: column; gap: 5px 12px; }
 .ch-tableau li { text-align: left; display: flex; align-items: center; gap: 8px; min-height: 30px; font: 600 14px/1.1 var(--cz-font); color: rgb(255 255 255 / .8); animation: chLigne .5s var(--glisse) backwards; animation-delay: calc(var(--i) * 70ms + .1s); } @keyframes chLigne { from { opacity: 0; transform: translateY(10px); } }
-.ch-tableau li em { width: 13px; font: 400 17px/1 Anton, var(--cz-num); font-style: normal; color: rgb(var(--ac1) / .75); } .ch-tableau li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ch-tableau li b { font: 700 14px/1 var(--cz-num); color: rgb(var(--ac)); }
-.ch-tableau .r1 { color: #fff; font-size: 16px; } .ch-tableau .r1 em { color: rgb(var(--ac)); font-size: 21px; } .ch-tableau .mien span { text-decoration: underline; text-decoration-color: rgb(var(--ac)); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.ch-tableau li em { width: 13px; font: 400 17px/1 Anton, var(--cz-num); font-style: normal; color: rgb(var(--ac1) / .75); } .ch-tableau li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } 
+.ch-tableau .r1 { color: #fff; font-size: 15px; font-weight: 700; } .ch-tableau .r1 em { color: rgb(var(--ac)); font-size: 21px; } .ch-tableau .mien span { text-decoration: underline; text-decoration-color: rgb(var(--ac)); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .ch-rapports { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 9px 0 0; font: 500 12.500px/1.3 var(--cz-font); color: rgb(var(--ac1) / .8); } .ch-rapports b { color: #fff; font-variant-numeric: tabular-nums; }
 .ch-net { position: absolute; right: 14px; top: 12px; text-align: right; } .ch-net small { display: block; font: 600 13px/1.2 var(--cz-font); color: rgb(var(--ac1) / .85); } .ch-net b { display: inline-flex; align-items: center; gap: 6px; font: 400 32px/1.1 Anton, var(--cz-num); color: #fff; text-shadow: 0 2px 14px rgb(0 0 0 / .6); } .ch-net.plus b { color: #9ff3c4; } .ch-net.moins b { color: #ffc3b2; font-size: 24px; }
 
 /* ---------- Partants ---------- */
-.ch-carte { padding: 8px; } .ch-modes { margin: 0 0 6px; }
-.ch-partants { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.ch-partants li { position: relative; display: flex; align-items: center; gap: 6px; min-height: 52px; padding: 3px 4px 3px 3px; border-radius: 14px; background: rgb(0 0 0 / .24); transition: background .25s, box-shadow .25s; } .ch-partants li.mien { background: rgb(var(--ac) / .13); box-shadow: inset 0 0 0 1px rgb(var(--ac) / .4); }
+.ch-carte { padding: 8px; } .ch-modes { margin: 0 0 6px; } #ch-screen .ch-modes > button { min-height: 40px; padding: 4px 6px; font-size: 14.500px; white-space: nowrap; }
+.ch-partants { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.ch-partants li { position: relative; display: flex; align-items: center; gap: 6px; min-height: 49px; padding: 3px 4px 3px 3px; border-radius: 14px; background: rgb(0 0 0 / .24); transition: background .25s, box-shadow .25s; } .ch-partants li.mien { background: rgb(var(--ac) / .13); box-shadow: inset 0 0 0 1px rgb(var(--ac) / .4); }
 .ch-qui { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; margin: 0; padding: 0; width: auto; min-height: 46px; border: 0; background: none; box-shadow: none; text-align: left; color: inherit; }
 .ch-photo { position: relative; flex: none; width: 58px; height: 46px; border-radius: 11px; overflow: hidden; background: #1a2426; } .ch-photo canvas { width: 100%; height: 100%; display: block; } .ch-photo .ch-no { position: absolute; left: 3px; bottom: 3px; width: 18px; height: 18px; border-radius: 6px; font-size: 11.500px; box-shadow: 0 0 0 1px rgb(255 255 255 / .75); }
 .ch-nom { flex: 1; min-width: 0; } .ch-nom > b { display: block; font: 650 14.500px/1.2 var(--cz-font); color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -72,8 +72,11 @@ html[data-monde="ch"] #ciel { background: linear-gradient(180deg, #131b2e 0%, #2
 .ch-cta { display: flex; flex-direction: column; gap: 8px; padding: 9px; border-radius: 24px; }
 .ch-actions { display: flex; gap: 7px; } .ch-act { flex: none; width: 48px; min-height: 50px; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 16px; background: rgb(var(--ac1) / .1); box-shadow: none; color: rgb(var(--ac1)); } .ch-act:disabled { opacity: .35; }
 .ch-go { flex: 1; min-width: 0; margin: 0; min-height: 50px; padding: 6px 12px; flex-direction: column; gap: 3px; border-radius: 16px; } .ch-go span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 16.500px/1.1 var(--cz-font); } .ch-go small { font: 600 12px/1 var(--cz-font); opacity: .75; } .ch-go.pret { background: linear-gradient(180deg, #8ff0bd, #37b87a); border-color: #b8f7d5; color: #04251a; } .ch-go:disabled { opacity: .6; }
-.ch-cta:not([data-phase="paris"]) :is(.ch-mise, .ch-act) { display: none; }
-@media (max-width: 999px) { .ch-mise.k-mise { display: flex; align-items: center; gap: 6px; } .ch-mise .k-mise-l { flex: 1; min-width: 0; display: flex; margin: 0; gap: 5px; } .ch-mise .k-mise-c { flex: 1; min-width: 0; } .ch-mise .k-mb[data-f="max"], .ch-mise .k-mb[data-f=".5"] { display: none; } .ch-mise .k-mise-j { flex: none; display: flex; gap: 2px; margin: 0; } }
+#ch-screen .ch-cta:not([data-phase="paris"]) :is(.ch-mise, .ch-act) { display: none; }
+@media (max-width: 999px) {
+  #ch-screen .ch-mise { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 8px; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; } #ch-screen .ch-mise .k-mb { display: none; }
+  #ch-screen .ch-mise .k-mise-l { flex: 1; min-width: 0; display: block; margin: 0; } #ch-screen .ch-mise .k-mise-c { width: 100%; min-height: 48px; padding: 5px 10px; margin: 0; } #ch-screen .ch-mise .k-mise-j { flex: none; display: flex; gap: 3px; margin: 0; padding: 0; } #ch-screen .ch-mise .k-mj { --k-t: 44px; padding: 1px; } #ch-screen .ch-mise .k-mj.on { transform: translateY(-3px); } #ch-screen .ch-mise .k-mj::after { bottom: -4px; }
+}
 
 /* ---------- Le reste ---------- */
 .ch-room h4, .ch-ctrl h4 { margin: 0 0 8px; } .ch-nb { font: 500 13px/1 var(--cz-font); color: rgb(var(--ac1) / .65); margin-left: 6px; }
@@ -86,6 +89,7 @@ html[data-monde="ch"] #ciel { background: linear-gradient(180deg, #131b2e 0%, #2
 .ch-chances li { display: flex; align-items: center; gap: 10px; min-height: 34px; font: 500 14px/1 var(--cz-font); } .ch-chances span { flex: 1; } .ch-chances b { font: 700 14px/1 var(--cz-num); } .ch-chances { padding-bottom: 12px; }
 
 /* ---------- Petits écrans et ordinateur ---------- */
+@media (max-width: 999px) { .ch-tableau ol { grid-template-columns: repeat(3, auto); grid-template-rows: none; grid-auto-flow: row; justify-content: start; gap: 4px 20px; } .ch-tableau :is(.r1, .r2, .r3) { grid-column: 1 / -1; } .ch-tableau :is(.r4, .r5, .r6) { min-height: 28px; } .ch-tableau :is(.r4, .r5, .r6) span { display: none; } }
 @media (max-width: 380px) { .ch-cote { width: 60px; } .ch-photo { width: 50px; } .ch-qui { gap: 7px; } .ch-nom > b { font-size: 14px; } }
 @media (max-height: 700px) and (max-width: 999px) { .ch-scene { height: 196px; } }
 @media (min-width: 1000px) {

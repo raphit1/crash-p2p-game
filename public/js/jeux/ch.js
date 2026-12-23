@@ -220,7 +220,7 @@
 
   /* ------------------------------------------------------------------ 3. ÉCRAN */
   const nf = n => Math.round(n).toLocaleString('fr-FR'), ct = c => (c / 100).toLocaleString('fr-FR', { minimumFractionDigits: c < 1000 ? 2 : c < 10000 ? 1 : 0, maximumFractionDigits: c < 1000 ? 2 : c < 10000 ? 1 : 0 });
-  const MANIERE = ['Part en tête', 'Régulier', 'Finit fort'], RANG = ['1er', '2e', '3e', '4e', '5e', '6e'], PHOTO = .35 * 2.4; // photo-finish si moins d'un tiers de longueur
+  const MANIERE = ['En tête', 'Régulier', 'Finit fort'], RANG = ['1er', '2e', '3e', '4e', '5e', '6e'], PHOTO = .35 * 2.4; // photo-finish si moins d'un tiers de longueur
   let fige = null; // tests : bloque l'horloge de la course
   let el, scene, cv, piste = null, part = Particules(), E = null, course = null, decal = 0, best = 1e9, ouvert = false, boucle = 0, dern = 0, mise, mode = 'simple', duo = [], ordreExact = false, visages = {}, attente = [], sons = {}, cam = null, faits = {}, dernierEntre = 0, solde0 = 0, mesDer = null, ralentis = 0, qualite = 1, tetes = [], puces = [], phases = [];
   const q = s => el.querySelector(s), heure = () => fige == null ? Date.now() + decal : E.course.t0 + fige * 1000, moiNom = () => S.myName, moi = () => E && E.joueurs.find(j => j.nom === moiNom()), leger = () => document.documentElement.classList.contains('leger');
@@ -238,7 +238,7 @@
       <span class="ch-amis"></span><span class="ch-cotes"><button type="button" class="ch-cote" data-t="g" data-c="${i}" data-son=""><small>Gagnant</small><b>${ct(co.g[i])}</b><u></u></button><button type="button" class="ch-cote" data-t="p" data-c="${i}" data-son=""><small>Placé</small><b>${ct(co.p[i])}</b><u></u></button></span><span class="ch-choix">${Kit.icone('coche', 16)}</span></li>`).join('');
     tetes = E.partants.map((p, i) => { const d = document.createElement('div'); d.className = 'ch-tete'; d.innerHTML = `<span></span>${pastille(p, i)}`; return d; }); q('.ch-tetes').replaceChildren(...tetes);
     puces = E.partants.map((p, i) => { const d = document.createElement('span'); d.innerHTML = pastille(p, i); return d; }); q('.ch-rang').replaceChildren(...puces); q('.ch-parcours').innerHTML = '<i class="ch-bout"></i>' + E.partants.map((p, i) => `<i class="ch-pt" style="--c:${p.casaque[0]}"></i>`).join('');
-    portraits();
+    portraitsFaits = ''; portraits();
   }
   let portraitsFaits = '';
   function portraits() { // la tête du cheval et son jockey, pris dans le vrai rendu
@@ -286,7 +286,7 @@
   }
   function enResultat(neuf) {
     if (!course && E.course) { course = Course(E.course.traj, E.reglage); faits = { porte: 1, lent: 1, arrivee: 1 }; } plan('resultat'); const d = E.der, p = E.partants, g = d.gains.find(x => x.nom === moiNom()), net = g ? g.gain - g.mise : 0; dit('Arrivée', p[d.arr[0]].nom + ' gagne');
-    const a = q('.ch-arrivee'); q('.ch-tableau').innerHTML = `<ol>${d.arr.map((c, k) => `<li class="r${k + 1}${mesChevauxDe(g).has(c) ? ' mien' : ''}" style="--i:${k}"><em>${k + 1}</em>${pastille(p[c], c)}<span>${esc(p[c].nom)}</span>${k === 0 ? `<b>${ct(d.rapports.g)}</b>` : ''}</li>`).join('')}</ol><p class="ch-rapports"><span>Placé <b>${ct(d.rapports.p[0])}</b> et <b>${ct(d.rapports.p[1])}</b></span><span>Couplé <b>${ct(d.rapports.c)}</b></span><span>Dans l'ordre <b>${ct(d.rapports.o)}</b></span></p>`;
+    const a = q('.ch-arrivee'); q('.ch-tableau').innerHTML = `<ol>${d.arr.map((c, k) => `<li class="r${k + 1}${mesChevauxDe(g).has(c) ? ' mien' : ''}" style="--i:${k}"><em>${k + 1}</em>${pastille(p[c], c)}<span>${esc(p[c].nom)}</span></li>`).join('')}</ol><p class="ch-rapports"><span>Gagnant <b>${ct(d.rapports.g)}</b></span><span>Placé <b>${ct(d.rapports.p[0])}</b> et <b>${ct(d.rapports.p[1])}</b></span><span>Couplé <b>${ct(d.rapports.c)}</b></span><span>Dans l'ordre <b>${ct(d.rapports.o)}</b></span></p>`;
     q('.ch-net').className = 'ch-net ' + (g ? (net > 0 ? 'plus' : net < 0 ? 'moins' : '') : ''); q('.ch-net').innerHTML = g ? (net > 0 ? `<small>Tu gagnes</small><b>+${nf(net)}${Kit.icone('jeton', 24)}</b>` : net === 0 ? '<small>Tu récupères ta mise</small>' : `<small>Perdu</small><b>−${nf(-net)}</b>`) : ''; a.classList.remove('photo'); a.classList.add('vu');
     if (!neuf) return; if (g && g.gain > 0) { const r = g.gain / g.mise; Sons.joue(r >= 12 ? 'gain_gros' : r >= 3 ? 'gain_moyen' : 'gain_petit', { v: .8 }); if (net > 0) plus(() => Kit.pieces(q('.ch-net'), null, borne(Math.round(4 + r * 2), 5, 22)), 350); } else if (g) Sons.joue('perte', { v: .5 });
   }
@@ -320,9 +320,10 @@
       let large = portrait ? mel(8.6, 7.4, doux(u, .1, .3)) : mel(12.5, 11.5, doux(u, .1, .3)), vise;
       large = mel(large, portrait ? 6.0 : 9.0, doux(s, course.debutRalenti - 1.6, course.debutRalenti + .5)); vise = tete - large * .24;
       if (mc >= 0 && !fin) { const x = xs[mc], d = tete - x; if (d < large * .62) vise = Math.min(vise, x + large * .30); else if (d < large * 1.05) { large = Math.min(large * 1.3, d / .62); vise = Math.min(tete - large * .24, x + large * .32); } } // garder son cheval à l'image tant que c'est possible
-      const ligne = L - large * .22; vise = mel(vise, ligne, doux(tete, L - large * .9, L - large * .12) * (fin ? 0 : 1 - doux(s, course.finRalenti + .5, course.finRalenti + 1.6)));
-      if (fin || s > course.finRalenti + .6) { const xg = xs[g[0][1]]; const w = doux(s, course.finRalenti + .6, course.finRalenti + 2); vise = mel(vise, xg - large * .1, w); large = mel(large, portrait ? 5.4 : 8, w); }
-      if (!cam) cam = { cx: vise, large }; const k = 1 - Math.exp(-dt * (s < 3 ? 9 : 6)), dv = (vit * (course.temps(s) - course.temps(s - dt))) / Math.max(1e-3, vit) * 0; cam.cx += (enVie ? vit * (course.temps(s) - course.temps(s - dt)) : 0) + dv; cam.cx += (vise - cam.cx) * k; cam.large += (large - cam.large) * (1 - Math.exp(-dt * 3));
+      const ligne = L - large * .22; vise = mel(vise, ligne, doux(tete, L - large * .9, L - large * .12) * (fin ? 0 : 1 - doux(s, course.finRalenti - .3, course.finRalenti + .5)));
+      if (fin || s > course.finRalenti - .3) { const xg = xs[g[0][1]]; const w = doux(s, course.finRalenti - .3, course.finRalenti + .6); vise = mel(vise, xg - large * .1, w); large = mel(large, portrait ? 5.4 : 8, w); }
+      if (!cam) cam = { cx: vise, large }; const k = 1 - Math.exp(-dt * (s < 3 ? 9 : 6)), xa = course.X(t); if (cam.x != null) cam.cx += xa - cam.x; cam.x = xa; cam.cx += (vise - cam.cx) * k; // la caméra avance avec le peloton, puis se recale en douceur
+      cam.large += (large - cam.large) * (1 - Math.exp(-dt * 3));
       const camV = enVie ? vit * mel(E.reglage.ralenti, 1, lent) : 0, trem = enVie && !Kit.calme() ? Math.sin(ts * .031) * .012 + Math.sin(ts * .047) * .008 : 0;
       vue = { cx: cam.cx, large: cam.large, base: (portrait ? .72 : .85) + trem, boites: t < 4 ? 0 : -1, porte: borne((s - 1.45) / .28, 0, 1), L, fl: Math.min(.42, camV * .017), eclat: doux(u, .8, 1) };
       if (piste.gl && enVie) { // mottes et poussière au poser de chaque membre
@@ -332,11 +333,11 @@
       part.avance(dt * mel(E.reglage.ralenti, 1, lent)); suivi(chevaux, s, t, L);
       if (!faits.photo && faits.serre && phase === 'course' && s > course.finRalenti + .55) photoFinish(g);
     }
-    vue.chevaux = chevaux; piste.dessine(vue, piste.gl ? part : null); etiquettes(chevaux);
+    vue.chevaux = chevaux; piste.dessine(vue, piste.gl ? part : null); etiquettes(chevaux, course ? t : 9);
   }
   function q2chrono() { const r = Math.max(0, (E.fin - heure()) / 1000), b = q('.ch-chrono b'), n = Math.ceil(r); if (+b.dataset.n !== n) { b.dataset.n = n; b.textContent = n; if (n <= 5 && n > 0 && E.phase === 'paris') Sons.joue('tic', { v: .45 }); scene.classList.toggle('presse', n <= 5); } q('.ch-chrono i').style.transform = `scaleX(${borne(r / 20, 0, 1)})`; }
-  function etiquettes(ch) { // petits portraits au-dessus des chevaux sur lesquels quelqu'un a parié
-    const d = cv.width / scene.clientWidth, H = scene.clientHeight, W = scene.clientWidth; ch.forEach((c, i) => { const t = tetes[i]; if (!t || c.sx === undefined) return; const x = (c.sx + .62 * c.se) / d, y = H - (c.sy + 2.22 * c.se) / d, v = x > -10 && x < W + 10; t.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; t.style.opacity = v ? 1 : 0; });
+  function etiquettes(ch, depart) { // petits portraits au-dessus des chevaux sur lesquels quelqu'un a parié
+    const d = cv.width / scene.clientWidth, H = scene.clientHeight, W = scene.clientWidth; ch.forEach((c, i) => { const t = tetes[i]; if (!t || c.sx === undefined) return; const x = (c.sx + .62 * c.se) / d, y = H - (c.sy + 2.22 * c.se) / d, v = x > -10 && x < W + 10; t.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; t.style.opacity = v && (depart > .7 || t.classList.contains('mien')) ? 1 : 0; });
   }
   let rangT = 0;
   function suivi(ch, s, t, L) { // classement en direct + parcours
