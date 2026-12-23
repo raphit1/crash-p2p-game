@@ -3,7 +3,7 @@
    Le plateau est dessiné par js/mines.js (MnScene). Images : img/mn/
    ===================================================================== */
 html[data-monde="mn"] { --ac: 255 178 92; --ac1: 246 230 214; --m1: 38 35 42; --m2: 11 10 13; --on-ac: #251203; --f1: #38333c; --f2: #131116; }
-html[data-monde="mn"] #ciel { background: radial-gradient(70% 34% at 50% -2%, rgb(255 168 84 / .26), transparent 72%), linear-gradient(180deg, rgb(8 7 10 / .10), rgb(8 7 10 / .82) 64%, #09080b), url(/img/mn/fond.webp) 50% 0 / cover no-repeat #0b0a0d; }
+html[data-monde="mn"] #ciel { background: radial-gradient(70% 34% at 50% -2%, rgb(255 168 84 / .15), transparent 72%), linear-gradient(180deg, rgb(10 9 12 / .58), rgb(9 8 11 / .90) 60%, #09080b), url(/img/mn/fond.webp) 50% 0 / cover no-repeat #0b0a0d; }
 
 .mn-scene { overflow: visible !important; background: none; box-shadow: none !important; padding: 0; }
 .mn-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 2px 6px 0; min-height: 58px; }

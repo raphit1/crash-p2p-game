@@ -71,7 +71,7 @@ g.drawImage(R.plateau, 0, 0, W, H); const fermee = c => c.o < .04, ouvertes = C.
       braises.forEach(b => { const px = x + b.x * P, py = y - (b.y * SY + b.z * CZ) * P, qx = x + (b.x - b.vx * .028) * P, qy = y - ((b.y - b.vy * .028) * SY + (b.z - b.vz * .028) * CZ) * P; g.globalAlpha = b.a; g.strokeStyle = b.a > .6 ? '#ffe9b8' : '#ff8a2c'; g.lineWidth = Math.max(1, .022 * P * b.a); g.beginPath(); g.moveTo(px, py); g.lineTo(qx, qy); g.stroke(); });
     }
     function eclate(i, t) {
-      boum = { i, t0: t }; secousse = 1; eclats = []; braises = []; if (calme()) { secousse = 0; return; }
+      if (calme()) return; boum = { i, t0: t }; secousse = 1; eclats = []; braises = [];
       for (let k = 0; k < 17; k++) { const a = al(0, 6.283), v = al(1.2, 4.6); eclats.push({ x: Math.cos(a) * .2, y: Math.sin(a) * .2, z: .1, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: al(3.5, 8), r: al(0, 6), vr: al(-14, 14), s: al(.10, .34), n: k % 8, a: 1, chaud: al(.5, 1) }); }
       for (let k = 0; k < 46; k++) { const a = al(0, 6.283), v = al(1.5, 7.5); braises.push({ x: 0, y: 0, z: .1, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: al(2, 9), a: 1, d: al(.8, 2.2) }); }
       C.forEach(c => { const d = Math.hypot(c.x - C[i].x, c.y - C[i].y); if (d && !c.o) { c.sautT = t + d * 45; } });
