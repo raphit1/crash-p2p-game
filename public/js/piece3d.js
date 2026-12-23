@@ -140,7 +140,7 @@ const Rendu3D = (() => {
     let P; try { P = { obj: prog(VS, FS), sol: prog(PLEIN, SOL), copie: prog(PLEIN, COPIE), grain: prog(GV, GF) }; } catch (e) { console.warn('3D :', e.message); return null; }
     const vide = gl.createVertexArray(), noir = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, noir); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128, 128, 255, 128])); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     const ani = gl.getExtension('EXT_texture_filter_anisotropic'), multi = Math.min(4, gl.getParameter(gl.MAX_SAMPLES) || 0); let W = 0, H = 0, C = {}, perdu = false, L = lampes(decor.lampes), ech = 1;
-    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); perdu = true; if (cv.onperte) cv.onperte(); });
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); perdu = true; cv.dataset.perdue = 1; const dit = () => { if (document.hidden) document.addEventListener('visibilitychange', dit, { once: true }); else Bus.dit('toile-perdue'); }; setTimeout(dit); }); // scène reprise par le téléphone : le jeu ouvert la refait dès qu'il est visible
     const tex = (w, h, fi) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); [[gl.TEXTURE_MIN_FILTER, fi || gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([a, b]) => gl.texParameteri(gl.TEXTURE_2D, a, b)); return t; };
     const cadre = t => { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return f; };
     const prof = (w, h, n) => { const r = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, r); if (n) gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.DEPTH_COMPONENT24, w, h); else gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, r); return r; };
@@ -207,7 +207,7 @@ const Rendu3D = (() => {
       ferme() { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } };
     return R;
   }
-  const possible = () => { if (document.documentElement.classList.contains('leger')) return false; try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } };
+  const possible = () => { if (document.documentElement.classList.contains('leger')) return false; try { const g = document.createElement('canvas').getContext('webgl2'), x = g && g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); return !!g; } catch (e) { return false; } };
   return { cree, possible: (() => { let m = null; return () => { if (document.documentElement.classList.contains('leger')) return false; if (m === null) m = possible(); return m; }; })(), mul, id, place, tourne, suite };
 })();
 
@@ -249,7 +249,7 @@ const Piece3D = (() => {
   const LAMPES = b => [[-34 + b, 58, .62, .34, 1, .90, .76, 2.6], [64, 30, .22, .75, 1, .80, .58, 1.7], [-88, 24, .20, .80, .92, .95, 1, 1.5], [172, 34, .95, .20, 1, .93, .82, 3.2], [158 + b * 1.7, 66, .30, .22, 1, .95, .84, 1.7], [140, 62, .22, .22, 1, .86, .66, 1.1]];
   const DECOR = { lampes: LAMPES(0), haut: [.050, .044, .038], bas: [.012, .010, .009], expo: 1.02, cle: [-.45, -.30, .84], sol: 0, poli: .20, attenue: .28, brume1: [-.25, .06, 1.5, 2.6], teinte1: [.050, .029, .012], brume2: [.75, .02, 1.6, 2.8], teinte2: [.018, .012, .008] };
   function monte(cv, o = {}) {
-    const R = Rendu3D.possible() ? Rendu3D.cree(cv, DECOR) : null; if (!R) return null;
+    if (cv.dataset.perdue) cv = toileNeuve(cv); const R = Rendu3D.possible() ? Rendu3D.cree(cv, DECOR) : null; if (!R) return null;
     let m = null, tex = null, on = false, raf = 0, der = 0, face = 0, lac = -.06, lance = null, t0 = 0, tl = 0, attendu = null, cam = 0, lent = 16, nb = 0, pret = false;
     const charge = Promise.all([textures(R), R.image('/img/kit/marbre.webp', true)]).then(([t, d]) => { tex = t; R.dalle = d; m = maille(R); pret = true; if (o.pret) o.pret(); });
     if (typeof Bus !== 'undefined') Bus.sur('skins', () => { if (!o.fixe && !R.perdu) textures(R).then(t => { tex = t; }).catch(() => {}); });

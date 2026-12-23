@@ -89,7 +89,7 @@ void main() { vec3 c = vec3(0.); int n = uAA; for (int i = 0; i < n; i++) for (i
 
   /** Monte la scène dans une boîte. o.arrive(lancer) à la fin d'un jet. */
   function monte(boite, o = {}) {
-    const cv = document.createElement('canvas'), fixe = document.createElement('canvas'); cv.className = 'dc-toile'; fixe.className = 'dc-toile'; let gl = null, loc = {}, piste = null, repos = null, vivant = false, W = 0, H = 0, vue = null, raf = 0, joue = null, t0 = 0, cible = [4, 7, 3, 2], eclat = 0, eclatVers = 0, jour = 1, perdu = false, dernier = -1, etat = [], essai = false, qual = 1, lent = 0, avant = 0;
+    let cv = document.createElement('canvas'); const fixe = document.createElement('canvas'); cv.className = 'dc-toile'; fixe.className = 'dc-toile'; let gl = null, pertes = 0, loc = {}, piste = null, repos = null, vivant = false, W = 0, H = 0, vue = null, raf = 0, joue = null, t0 = 0, cible = [4, 7, 3, 2], eclat = 0, eclatVers = 0, jour = 1, perdu = false, dernier = -1, etat = [], essai = false, qual = 1, lent = 0, avant = 0;
     boite.prepend(fixe, cv); const leger = () => Kit.calme() || !gl || perdu;
     const place = () => POS.forEach(([x, y, s], k) => { etat[k] = { p: [x, y, s], m: DROIT, c: (cible[k] - BASE[0] + 10) % 10 }; });
     function prepare() {
@@ -103,7 +103,7 @@ void main() { vec3 c = vec3(0.); int n = uAA; for (int i = 0; i < n; i++) for (i
         gl.uniform1i(loc.T, 0); gl.uniform1i(loc.A, 1);
       } catch (e) { console.warn('Dés : images à la place du WebGL.', e); gl = null; }
     }
-    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); perdu = true; bascule(); });
+    const surveille = () => cv.addEventListener('webglcontextlost', e => { if (e.target !== cv) return; e.preventDefault(); perdu = true; pertes++; bascule(); }); surveille(); // scène reprise par le téléphone : images en attendant, refaite à la prochaine ouverture
     // cadrage : la piste couvre la boîte, la rangée de dés reste aux deux tiers de la hauteur
     function mesure() {
       const r = boite.getBoundingClientRect(); if (!r.width) return false; W = r.width; H = r.height; const e = Math.max(W / IW, H / IH), w = W / (IW * e), h = H / (IH * e), yDes = .5 - .5 * ((-.6 * SE + .2 * CE) / DIST) / TY;
@@ -149,7 +149,7 @@ void main() { vec3 c = vec3(0.); int n = uAA; for (int i = 0; i < n; i++) for (i
     }
     const api = {
       pret: null,
-      ouvre() { vivant = true; mesure(); bascule(); place(); joue = null; eclat = eclatVers = 0; t0 = 0; if (piste) { trace(true); go(); } },
+      ouvre() { if (perdu && pertes < 9) { cv = toileNeuve(cv); surveille(); gl = null; perdu = essai = false; } vivant = true; mesure(); bascule(); place(); joue = null; eclat = eclatVers = 0; t0 = 0; if (piste) { trace(true); go(); } },
       ferme() { vivant = false; cancelAnimationFrame(raf); raf = 0; joue = null; },
       /** le joueur ramasse les dés (en attendant la réponse du serveur) */
       prend() { eclatVers = 0; if (!vivant || leger() || !jets) return; joue = { prend: true, de: etat.map(e => e.p.slice()), dm: etat.map(e => e.m.slice()) }; t0 = 0; go(); },
@@ -160,7 +160,7 @@ void main() { vec3 c = vec3(0.); int n = uAA; for (int i = 0; i < n; i++) for (i
       },
       /** repose tout de suite les dés sur un nombre */
       pose(c) { cible = c; joue = null; t0 = 0; place(); if (vivant) { if (raf) { cancelAnimationFrame(raf); raf = 0; } trace(true); } },
-      eclaire(v) { eclatVers = v; if (vivant && !leger()) go(); }, enJeu: () => !!joue, bascule() { bascule(); if (vivant) trace(true); }, cv, fixe, _etat: () => ({ gl: !!gl, qual, vue, CASES })
+      eclaire(v) { eclatVers = v; if (vivant && !leger()) go(); }, enJeu: () => !!joue, bascule() { bascule(); if (vivant) trace(true); }, get cv() { return cv; }, fixe, _etat: () => ({ gl: !!gl, qual, vue, CASES })
     };
     new ResizeObserver(() => { if (vivant && mesure() && !joue) trace(true); }).observe(boite);
     place(); api.pret = Promise.all([charge(IMG + 'piste.webp'), chargeJets(), document.fonts && document.fonts.load ? document.fonts.load('800 100px Bricolage', '0123456789').catch(() => {}) : 0]).then(([p]) => { piste = p; bascule(); if (vivant) { mesure(); trace(true); } boite.classList.add('pret'); });

@@ -5,6 +5,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 // Pseudo du créateur : rouge néon + couronne sur la 1re lettre, visible par TOUT LE MONDE (seul le panneau admin est privé)
 const COS_MAP = {};
 const nm = n => { if (n && String(n).trim().toLowerCase() === 'dario') return '<span class="daria-name">daria</span> 👀'; const e = esc(n); let r = e, vip = false; if (n && ((S.isAdmin && n === S.myName) || (S.vip && S.vip.has(n)))) { r = `<span class="adm-name">${e}</span>`; vip = true; } const f = vip ? 7 : n ? (COS_MAP[String(n).toLowerCase()] | 0) : 0; return f >= 5 ? `<span class="pn pn-${f}">${r}${f !== 6 ? '<i class="pst"><b></b><b></b><b></b><b></b></i>' : ''}</span>` : r; };
+// un téléphone ne garde que 8 à 16 scènes WebGL à la fois et ferme la plus ancienne : pour la rouvrir, il faut une toile neuve à la même place
+const toileNeuve = cv => { const n = cv.cloneNode(false); delete n.dataset.perdue; cv.replaceWith(n); return n; };
 const show = (id, on = true) => $(id).classList.toggle('hidden', !on);
 
 /* ---------- État ---------- */

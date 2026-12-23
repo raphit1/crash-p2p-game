@@ -31,7 +31,7 @@ const PhSoleil = (() => {
     if(E>.001){ vec3 mc=vec3(.018,.007,.020)+vec3(.05,.022,.030)*f3(vec3(mo*4.,2.)); mc+=vec3(1.,.36,.10)*pow(clamp(mr,0.,1.),18.)*.75*E; c=mix(c,mc,smoothstep(1.,.985,mr)); float di=exp(-length(u-vec2(.70,.70))*9.)*smoothstep(.9,1.,E); c+=vec3(1.,.92,.78)*di*1.5; }
     c=1.-exp(-c*1.35); c=pow(c,vec3(.92)); c+=(h(vec3(gl_FragCoord.xy,T))-.5)*.018; gl_FragColor=vec4(c,1.);
   }`;
-  let gl, U, cv, raf = 0, on = false, der = 0, ech = .62, lent = 0, nb = 0, t0 = 0; const e = { eclipse: 0, chaleur: 0, vE: 0, vH: 0 };
+  let gl, U, cv, raf = 0, on = false, der = 0, ech = .62, lent = 0, nb = 0, t0 = 0, perdue = false, pertes = 0; const e = { eclipse: 0, chaleur: 0, vE: 0, vH: 0 };
   function init(c) {
     cv = c; gl = c.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' }); if (!gl) return;
     const sh = (ty, s) => { const o = gl.createShader(ty); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
@@ -41,7 +41,9 @@ const PhSoleil = (() => {
       U = {}; ['R', 'C', 'T', 'E', 'H', 'Q'].forEach(k => { U[k] = gl.getUniformLocation(p, k); });
     } catch (x) { console.warn('soleil', x); gl = null; }
     t0 = performance.now();
+    c.addEventListener('webglcontextlost', () => { if (cv !== c) return; gl = null; perdue = ++pertes < 9; if (on) { stop(); go(); } }); // scène reprise par le téléphone : on la refait
   }
+  const stop = () => { on = false; cancelAnimationFrame(raf); };
   function dessine(t) {
     const W = Math.max(2, Math.round(cv.clientWidth * ech)), H = Math.max(2, Math.round(cv.clientHeight * ech)); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; gl.viewport(0, 0, W, H); }
     e.vE += (e.eclipse - e.vE) * .045; e.vH += (e.chaleur - e.vH) * .07;
@@ -54,8 +56,11 @@ const PhSoleil = (() => {
     const dt = t - der; der = t; nb++; if (nb > 10 && dt < 500) { lent = lent * .92 + dt * .08; if (nb % 45 === 0 && lent > 46 && ech > .26) ech *= .78; }
     dessine(t);
   }
-  return { init, etat: e, go() { if (on || !gl || Leger.actif()) return; // mode léger : image fixe posée par leger.css
-    on = true; der = 0; lent = 33; nb = 0; if (matchMedia('(prefers-reduced-motion: reduce)').matches) { on = false; dessine(t0 + 9000); return; } raf = requestAnimationFrame(boucle); }, stop() { on = false; cancelAnimationFrame(raf); } };
+  function go() {
+    if (Leger.actif()) return; if (perdue) { perdue = false; init(toileNeuve(cv)); } if (on || !gl) return; // mode léger : image fixe posée par leger.css
+    on = true; der = 0; lent = 33; nb = 0; if (matchMedia('(prefers-reduced-motion: reduce)').matches) { on = false; dessine(t0 + 9000); return; } raf = requestAnimationFrame(boucle);
+  }
+  return { init, etat: e, go, stop };
 })();
 
 /* ---------- Particules : étincelles, pièces, ondes, traînées ---------- */
