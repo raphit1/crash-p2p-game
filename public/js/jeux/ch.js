@@ -243,7 +243,7 @@
   let portraitsFaits = '';
   function portraits() { // la tête du cheval et son jockey, pris dans le vrai rendu
     if (!piste || !E || !E.partants.length) return; const cle = E.n + '|' + E.partants.map(p => p.id); if (portraitsFaits === cle) return; portraitsFaits = cle;
-    [...el.querySelectorAll('.ch-photo canvas')].forEach((c, i) => piste.portrait({ p: E.partants[i], f0: 5, no: null }, c.getContext('2d'), c.width, c.height, [.28, .98, 1.62]));
+    [...el.querySelectorAll('.ch-photo canvas')].forEach((c, i) => piste.portrait({ p: E.partants[i], f0: 5, no: null }, c.getContext('2d'), c.width, c.height, [-.02, .84, 1.86]));
   }
   const libelle = (b, court) => { const p = E.partants, n = i => p[i] ? (court ? 'n° ' + (i + 1) : esc(p[i].nom)) : '?'; return b[0] === 'g' ? n(b[1]) + ' gagnant' : b[0] === 'p' ? n(b[1]) + ' placé' : `${n(b[1])} ${b[0] === 'o' ? 'puis' : 'et'} ${n(b[2])}`; };
   const coteDe = b => b[0] === 'g' ? E.cotes.g[b[1]] : b[0] === 'p' ? E.cotes.p[b[1]] : b[0] === 'c' ? E.cotes.c[Math.min(b[1], b[2]) + '-' + Math.max(b[1], b[2])] : E.cotes.o[b[1] + '-' + b[2]];
