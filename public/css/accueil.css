@@ -1,0 +1,120 @@
+/* =====================================================================
+   ACCUEIL.CSS — connexion et accueil (.ac-), salon d'attente (.sa-)
+   Le fond est la photo du salon (#ciel .ci-photo, mondes.js). html[data-ecran] est posé par js/accueil.js.
+   Une seule action principale par écran : le bouton de laiton.
+   ===================================================================== */
+/* ---------- la photo, plus ou moins dans l'ombre selon l'écran ---------- */
+html[data-ecran="connexion"] .ci-ombre, html[data-ecran="accueil"] .ci-ombre { opacity: 1; background: linear-gradient(180deg, rgb(7 5 4 / .20) 0%, transparent 18%, transparent 50%, rgb(8 6 5 / .74) 68%, rgb(8 6 5 / .94) 100%); }
+html[data-ecran="accueil"] .ci-photo img { transform: scale(1.05); }
+html[data-ecran="salon"] .ci-photo img { transform: scale(1.22) translateY(3%); filter: brightness(.40) saturate(.85); }
+html[data-ecran="salon"] .ci-ombre { opacity: 1; background: radial-gradient(90% 60% at 50% 34%, transparent, rgb(7 5 4 / .72)); }
+html[data-ecran="menu"] .ci-photo img { transform: scale(1.35) translateY(5%); filter: brightness(.34) saturate(.8); }
+html[data-ecran="menu"] .ci-ombre { opacity: 1; background: linear-gradient(180deg, transparent, rgb(var(--m2) / .82) 46%, rgb(var(--m2)) 100%); }
+html:is([data-ecran="salon"], [data-ecran="menu"]) .ci-lampe { display: none; }
+
+/* bouton principal : laiton brossé, à l'accueil et au menu */
+html[data-monde="salon"]:not(.spicy) .cz-btn--gold { background: linear-gradient(180deg, rgb(255 240 208 / .50), rgb(255 224 170 / .10) 46%, rgb(80 44 8 / .20)), linear-gradient(rgb(222 170 92 / .80), rgb(222 170 92 / .80)), url(/img/kit/laiton.webp) center / 420px; color: #1f1204; box-shadow: 0 20px 34px -16px rgb(0 0 0 / .9), 0 6px 26px -8px rgb(232 176 92 / .45), inset 0 1px 0 rgb(255 246 224 / .85), inset 0 -1px 0 rgb(90 52 12 / .5); }
+:is(.ac-actions, .ac-bloc, .sa-cote) .cz-btn--ghost { background: rgb(22 16 13 / .58); box-shadow: inset 0 1px 0 rgb(255 255 255 / .13), inset 0 0 0 1px rgb(255 255 255 / .08); }
+
+/* ---------- mise en place ---------- */
+html:is([data-ecran="connexion"], [data-ecran="accueil"]) .container { max-width: none; }
+.ac-logo { position: absolute; top: calc(15.5dvh + var(--cz-safe-t) * .5); left: 50%; width: min(66vw, 270px); margin: 0 !important; transform: translateX(-50%); background: none; pointer-events: none; animation: acLogo 1.4s var(--glisse) both; }
+.ac-logo img { display: block; width: 100%; height: auto; filter: drop-shadow(0 14px 22px rgb(0 0 0 / .65)); }
+@keyframes acLogo { from { opacity: 0; transform: translateX(-50%) translateY(14px) scale(.97); } }
+html:not([data-ecran="connexion"]):not([data-ecran="accueil"]) .ac-logo { display: none; }
+#auth-screen { display: flex; flex-direction: column; justify-content: flex-end; min-height: calc(100dvh - 28px - var(--cz-safe-t) - var(--cz-safe-b)); max-width: 460px; margin: 0 auto; text-align: left; }
+html.ac-attente #loginCard { visibility: hidden; }
+@keyframes acMonte { from { opacity: 0; transform: translateY(22px); } }
+
+/* ---------- connexion ---------- */
+.ac-connexion { display: flex; flex-direction: column; gap: 10px; padding-top: 52dvh; animation: acMonte .8s var(--glisse) .12s both; }
+.ac-connexion h2 { margin: 0 4px 4px; font: 800 30px/1.1 var(--cz-display); letter-spacing: -.035em; color: #fff; text-shadow: 0 2px 14px rgb(0 0 0 / .7); }
+.ac-champ { position: relative; display: block; }
+.ac-champ > span { position: absolute; left: 20px; top: 9px; z-index: 1; font: 450 12.5px/1.2 var(--cz-font); color: var(--doux); pointer-events: none; }
+#auth-screen .ac-champ input { display: block; width: 100%; min-height: 60px; margin: 0; padding: 24px 20px 7px; border: 0; border-radius: 20px; background: rgb(16 12 10 / .78); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12), inset 0 2px 8px rgb(0 0 0 / .4); color: #fff; font: 550 17px/1.3 var(--cz-font); }
+#auth-screen .ac-champ input:focus { box-shadow: inset 0 0 0 1.5px rgb(var(--ac)), 0 0 0 4px rgb(var(--ac) / .16); } #auth-screen input::placeholder { color: rgb(255 255 255 / .34); font-weight: 450; font-size: 15px; }
+#auth-screen input:-webkit-autofill { -webkit-text-fill-color: #fff; -webkit-box-shadow: inset 0 0 0 60px #1b1410, inset 0 0 0 1px rgb(255 255 255 / .3); }
+.ac-champ .ac-oeil { position: absolute; right: 8px; top: 8px; display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; color: var(--doux); } #auth-screen .ac-champ:has(.ac-oeil) input { padding-right: 58px; }
+.ac-connexion .cz-btn { margin-top: 4px; }
+.ac-bascule { margin: 0; text-align: center; font: 450 15px/44px var(--cz-font); color: var(--doux); } .ac-bascule button { display: inline; width: auto; min-height: 44px; margin: 0; padding: 0 6px; border: 0; background: none; box-shadow: none; font: 650 15px/44px var(--cz-font); color: rgb(var(--ac)); } .ac-bascule button:hover { transform: none; color: rgb(var(--ac1)); }
+.am-bandeau { width: 100%; margin: 0 0 10px; background: rgb(22 16 13 / .82); box-shadow: var(--filet); } html:has(.am-bandeau) .ac-connexion { padding-top: 0; } html:has(.am-bandeau) .am-bandeau { margin-top: 46dvh; }
+
+/* ---------- accueil ---------- */
+#roomCards { animation: acMonte .8s var(--glisse) both; }
+.ac-moi { position: absolute; top: calc(10px + var(--cz-safe-t)); left: calc(12px + var(--cz-safe-l)); display: flex; align-items: center; gap: 10px; width: auto; max-width: calc(100vw - 180px); min-height: 52px; margin: 0; padding: 4px 18px 4px 6px; border: 0; border-radius: 28px; background: var(--laque); box-shadow: var(--filet), 0 14px 30px -18px rgb(0 0 0 / .9); text-align: left; color: #fff; }
+.ac-moi:hover { transform: none; } .ac-moi .avl { display: none; } #acMoiAv { flex: none; width: 42px; height: 42px; } .ac-moi-t { min-width: 0; } .ac-moi b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 650 15.5px/1.25 var(--cz-font); } .ac-moi small { display: block; font: 450 12.5px/1.3 var(--cz-font); color: var(--doux); }
+html[data-ecran="accueil"] #sideTabs #meBtn { display: none; }
+#amisAccueil { margin: 0 0 12px; } .am-porte { min-height: 64px; padding: 8px 14px 8px 12px; border-radius: 32px; background: rgb(22 16 13 / .62); box-shadow: var(--filet); } .am-porte .am-txt strong { font-size: 15.5px; }
+.am-invit { border-radius: 32px; background: rgb(22 16 13 / .78); box-shadow: inset 0 0 0 1.5px rgb(var(--ac) / .55); }
+.ac-actions { display: flex; flex-direction: column; gap: 10px; }
+
+/* ---------- la feuille « Créer / Rejoindre » ---------- */
+.ac-feuille[data-mode="creer"] .pour-rejoindre, .ac-feuille[data-mode="rejoindre"] .pour-creer { display: none !important; }
+.ac-lab { display: block; font: 550 14px/1.3 var(--cz-font); color: var(--doux); }
+.ac-tete { display: flex; align-items: center; justify-content: space-between; margin: 0 0 16px; } .ac-tete h2 { margin: 0; font: 800 28px/1.1 var(--cz-display); letter-spacing: -.035em; color: #fff; }
+.ac-fermer { display: grid; place-items: center; width: 44px; height: 44px; margin: -6px -8px -6px 0; padding: 0; border: 0; border-radius: 50%; background: rgb(255 255 255 / .09); box-shadow: none; color: #fff; }
+.ac-code { position: relative; display: block; margin: 0 0 22px; } .ac-code .ac-lab { margin: 0 0 10px; }
+#auth-screen .ac-code input { position: absolute; inset: 24px 0 0; z-index: 2; width: 100%; height: calc(100% - 24px); min-height: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: transparent; caret-color: transparent; font-size: 16px; text-transform: uppercase; }
+.ac-cases { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; } .ac-cases i { display: grid; place-items: center; height: 74px; border-radius: 20px; background: rgb(0 0 0 / .34); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .10), inset 0 3px 10px rgb(0 0 0 / .45); font: 700 36px/1 var(--cz-num); font-style: normal; color: #fff; transition: box-shadow .2s; }
+.ac-code input:focus ~ .ac-cases i.la { box-shadow: inset 0 0 0 2px rgb(var(--ac)), 0 0 0 4px rgb(var(--ac) / .16); }
+.ac-mise { margin: 0 0 22px; } .ac-mise-h { display: flex; align-items: baseline; justify-content: space-between; } #stakeInfo { margin: 0; font: 550 14px/1.3 var(--cz-font); color: rgb(var(--ac)); }
+.ac-montant { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 4px 0 12px; cursor: text; } #auth-screen .ac-montant input { width: calc(var(--n, 2) * .62em + .1em); max-width: 78%; min-height: 0; height: 74px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; text-align: right; font: 700 64px/74px var(--cz-num); letter-spacing: -.045em; color: #fff; -moz-appearance: textfield; appearance: textfield; } .ac-montant input::-webkit-inner-spin-button { display: none; } .ac-montant i { font: 600 34px/1 var(--cz-num); font-style: normal; color: rgb(var(--ac)); }
+.sh-stake-chips { display: flex; justify-content: center; gap: 14px; margin: 0; padding: 0; background: none; box-shadow: none; }
+.ac-jeton { position: relative; width: 66px; height: 66px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; --k-t: 66px; transition: transform .5s var(--ressort); } .ac-jeton::before { content: ""; position: absolute; left: 6%; right: 6%; bottom: -10%; height: 34%; border-radius: 50%; background: radial-gradient(closest-side, rgb(0 0 0 / .75), transparent); transition: transform .5s var(--ressort), opacity .3s; } .ac-jeton .k-jeton { position: absolute; inset: 0; }
+.ac-jeton .k-jeton b { font-size: 17px; } .ac-jeton:hover { transform: none; box-shadow: none; } .ac-jeton.on { transform: translateY(-9px) scale(1.09); } .ac-jeton.on::before { transform: translateY(9px) scaleX(.86); opacity: .8; } .ac-jeton.on::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; box-shadow: 0 0 0 2px rgb(var(--ac1)); }
+.sh-dur { margin: 10px 0 24px; padding: 4px; } .sh-dur > button { display: block; width: auto; min-width: 0; min-height: 46px; margin: 0; padding: 0; border: 0; font: 650 16px/46px var(--cz-num); white-space: nowrap; } .sh-dur > button:not(:disabled):hover { box-shadow: none; transform: none; } .sh-dur > button::after { display: none; }
+@media (max-width: 999px) {
+  .ac-onglets { display: none; }
+  .ac-feuille { position: fixed; inset: 0; z-index: 1000; visibility: hidden; transition: visibility 0s .5s; } .ac-feuille.on { visibility: visible; transition: none; }
+  .ac-voile { position: absolute; inset: 0; background: rgb(5 4 3 / .62); opacity: 0; transition: opacity .4s; } .ac-feuille.on .ac-voile { opacity: 1; }
+  .ac-carte { position: absolute; left: 0; right: 0; bottom: 0; max-width: 520px; max-height: 94dvh; margin: 0 auto; overflow-y: auto; overscroll-behavior: contain; padding: 28px 22px calc(20px + var(--cz-safe-b)); border-radius: 34px 34px 0 0; background: var(--laque-pleine); box-shadow: 0 -30px 70px rgb(0 0 0 / .6), var(--filet); transform: translateY(102%); transition: transform .55s var(--glisse); } .ac-feuille.on .ac-carte { transform: none; }
+  .ac-carte::before { content: ""; position: absolute; top: 9px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 9px; background: rgb(255 255 255 / .28); }
+  body.ac-ouvert { overflow: hidden; } html[data-ecran="accueil"] #sideTabs { left: auto; right: calc(12px + var(--cz-safe-r)); top: calc(14px + var(--cz-safe-t)); }
+}
+@media (max-width: 370px) { .ac-jeton { width: 58px; height: 58px; --k-t: 58px; } .ac-montant { margin-bottom: 8px; } .ac-connexion { padding-top: 47dvh; } }
+@media (max-height: 620px) and (max-width: 999px) { .ac-logo { top: 9dvh; width: 190px; } .ac-connexion { padding-top: 40dvh; } }
+
+/* ordinateur : tout à gauche, la table à droite */
+@media (min-width: 1000px) {
+  html:is([data-ecran="connexion"], [data-ecran="accueil"]) body { padding-top: 0; padding-bottom: 0; }
+  html:is([data-ecran="connexion"], [data-ecran="accueil"]) .ci-ombre { background: linear-gradient(90deg, rgb(7 5 4 / .90) 0%, rgb(7 5 4 / .74) 30%, rgb(7 5 4 / .16) 58%, transparent 74%), linear-gradient(180deg, transparent 60%, rgb(7 5 4 / .5)); }
+  html[data-ecran="accueil"] .ci-photo img { transform: scale(1.03); }
+  .ac-logo { top: max(5dvh, calc(50dvh - 380px)); left: max(7vw, calc(50vw - 600px)); width: 300px; transform: none; } @keyframes acLogo { from { opacity: 0; transform: translateY(14px); } }
+  #auth-screen { position: absolute; left: max(7vw, calc(50vw - 600px)); top: max(calc(5dvh + 200px), calc(50dvh - 170px)); width: 400px; min-height: 0; margin: 0; padding-bottom: 32px; }
+  .ac-connexion { padding-top: 0; } html:has(.am-bandeau) .am-bandeau { margin-top: 0; }
+  .ac-moi { position: fixed; left: auto; right: 28px; top: 24px; } html[data-ecran="accueil"] #sideTabs { position: fixed; top: 24px; left: auto; right: 250px; transform: none; flex-direction: row; height: 52px; border-radius: 28px; padding: 4px; } html[data-ecran="accueil"] #sideTabs .sb { width: 46px; height: 44px; }
+  .ac-actions, .ac-tete { display: none; } .ac-voile { display: none; }
+  .ac-carte { padding: 18px 22px 22px; border-radius: 32px; background: linear-gradient(180deg, rgb(var(--m1) / .72), rgb(var(--m2) / .84)); box-shadow: 0 50px 80px -40px #000, var(--filet); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+  .ac-onglets { margin: 0 0 22px; } .ac-onglets button { width: auto; min-height: 44px; margin: 0; padding: 0; border: 0; font: 650 15px/1 var(--cz-font); }
+  #auth-screen .ac-montant input { font-size: 54px; line-height: 60px; height: 60px; } .sh-dur { margin-bottom: 20px; }
+}
+@media (min-width: 1000px) and (max-height: 780px) { .ac-logo { width: 220px; top: 22px; } #auth-screen { top: 164px; } .ac-mise { margin-bottom: 16px; } .ac-carte { padding: 14px 20px 18px; } .ac-onglets { margin-bottom: 14px; } .am-porte { min-height: 56px; } }
+
+/* =====================================================================
+   SALON D'ATTENTE — autour de la table
+   ===================================================================== */
+html[data-ecran="salon"] body { padding-top: calc(var(--sh-top) + var(--sh-row) + 6px); } html[data-ecran="salon"] #roomChip { display: none !important; } html[data-ecran="salon"] .container { max-width: 1120px; }
+.sa-table { position: relative; }
+.sa-code { display: block; width: auto; margin: 6px auto 0; padding: 4px 20px; border: 0; border-radius: 20px; background: none; box-shadow: none; text-align: center; color: #fff; } .sa-code:hover { transform: none; box-shadow: none; }
+.sa-code small { display: block; font: 450 14px/1.3 var(--cz-font); color: var(--doux); } .sa-code b { display: block; font: 800 58px/1.02 var(--cz-num); letter-spacing: .045em; padding-left: .045em; background: linear-gradient(180deg, #fff3d6, #dcae68 62%, #b17f3f); -webkit-background-clip: text; background-clip: text; color: transparent; } .sa-code em { display: block; font: 450 13px/1.3 var(--cz-font); font-style: normal; color: rgb(var(--ac1) / .5); }
+.sa-scene { position: relative; width: min(100vw, 480px, 62dvh); aspect-ratio: 960 / 893; margin: -4px auto 0; left: 50%; transform: translateX(-50%); }
+.sa-img { position: absolute; inset: 0; width: 100%; height: 100%; animation: acMonte .9s var(--glisse) both; }
+#playersList { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; }
+.sa-siege, .sa-libre { position: absolute; width: 0; height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.sa-av { position: relative; flex: none; margin-top: -4px; } .sa-av .avl { display: none; } .sa-siege > b { max-width: 96px; margin-top: 5px; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 650 13.5px/1.35 var(--cz-font); color: #fff; text-shadow: 0 1px 3px #000, 0 0 12px #000; } .sa-siege > small { font: 550 12.5px/1.2 var(--cz-num); color: rgb(var(--ac)); text-shadow: 0 1px 3px #000, 0 0 10px #000; }
+.sa-hote { position: absolute; right: -7px; top: -7px; display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; color: #24170a; background: radial-gradient(circle at 34% 26%, #ffeaba, #dba850 58%, #9a6a24); box-shadow: 0 3px 8px rgb(0 0 0 / .6); } .sa-siege.off .sa-av { filter: grayscale(1) brightness(.6); } .sa-siege.neuf { animation: saAssis .9s var(--ressort) .15s both; } @keyframes saAssis { from { opacity: 0; transform: translateY(-34px) scale(.6); } }
+.sa-libre button { display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; color: rgb(255 232 196 / .46); transition: color .2s, transform .45s var(--ressort); } .sa-libre button:hover { color: #fff; transform: scale(1.12); }
+.sa-plus { position: absolute; left: 0; right: 0; bottom: -20px; font: 450 13px/1.3 var(--cz-font); color: var(--doux); }
+.sa-pot { position: absolute; inset: 0; } .sa-pot img { position: absolute; width: calc(12.5% * var(--k)); height: auto; transform: translate(-50%, -78%); } .sa-pot img.neuf { animation: saPile .75s cubic-bezier(.34, 1.3, .5, 1) .45s both; } @keyframes saPile { from { opacity: 0; transform: translate(-50%, -260%) rotate(-10deg); } 55% { opacity: 1; } }
+.sa-total { position: absolute; left: 50%; top: 58.5%; margin: 0; transform: translateX(-50%); display: flex; align-items: baseline; gap: 7px; padding: 5px 14px 6px; border-radius: 18px; background: rgb(12 9 7 / .66); white-space: nowrap; } .sa-total small { font: 450 13px/1 var(--cz-font); color: var(--doux); } .sa-total b { font: 700 19px/1 var(--cz-num); font-variant-numeric: tabular-nums; color: #fff; }
+.sa-cote { max-width: 480px; margin: 8px auto 0; text-align: left; } #adminControls { position: sticky; bottom: calc(12px + var(--cz-safe-b)); z-index: 40; margin: 0 0 14px; }
+#playerWaitingGame p { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 58px; margin: 0 0 12px; border-radius: 29px; background: rgb(22 16 13 / .62); box-shadow: var(--filet); font: 550 15.5px/1.3 var(--cz-font); color: #fff; }
+.sh-dots { display: inline-flex; gap: 5px; } .sh-dots i { width: 7px; height: 7px; border-radius: 50%; background: rgb(var(--ac)); animation: shDot 1.3s ease-in-out infinite; } .sh-dots i:nth-child(2) { animation-delay: .16s; } .sh-dots i:nth-child(3) { animation-delay: .32s; } @keyframes shDot { 0%, 80%, 100% { opacity: .28; } 40% { opacity: 1; transform: translateY(-4px); } }
+#salonInviter { margin: 0 0 12px; padding: 20px; border-radius: 30px; } .sh-leave { color: var(--doux) !important; }
+@media (min-width: 1000px) {
+  html[data-ecran="salon"] body { padding-top: 24px; }
+  #lobby { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 40px; align-items: center; min-height: calc(100dvh - 60px); } .sa-scene { width: min(100%, 640px, 74dvh); } .sa-cote { width: 100%; margin: 0; } #adminControls { position: static; }
+  .sa-av .av { --s: 66px !important; } .sa-siege > b { max-width: 130px; font-size: 15px; } .sa-siege > small { font-size: 14px; } .sa-total b { font-size: 24px; } .sa-total { padding: 8px 20px 9px; border-radius: 22px; }
+}
+@media (prefers-reduced-motion: reduce) { .ac-logo, .ac-connexion, #roomCards, .sa-img, .sa-siege.neuf, .sa-pot img.neuf, .sh-dots i { animation: none !important; } .ac-carte, .ac-voile { transition-duration: .01s !important; } }
+html.leger :is(.ac-carte) { -webkit-backdrop-filter: none; backdrop-filter: none; } html.leger .ci-lampe { animation: none; }

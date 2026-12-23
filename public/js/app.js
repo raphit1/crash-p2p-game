@@ -8,7 +8,8 @@ function stakeValue() {
 }
 function onStakeInput() {
   const v = stakeValue();
-  $('stakeInfo').textContent = v === null ? `Mise : ${STAKE_RANGE}` : `= ${Math.round(v * TOKENS_PER_EUR).toLocaleString('fr-FR')} jetons (1 € = ${TOKENS_PER_EUR} 🪙)`;
+  $('stakeInput').style.setProperty('--n', Math.max(1, $('stakeInput').value.length)); // la largeur du champ suit le nombre écrit
+  $('stakeInfo').textContent = v === null ? `Mise ${STAKE_RANGE}` : `${Math.round(v * TOKENS_PER_EUR).toLocaleString('fr-FR')} jetons`;
   document.querySelectorAll('.sh-stake-chips [data-v]').forEach(b => b.classList.toggle('on', +b.dataset.v === v)); // affichage : jeton choisi en surbrillance
 }
 function setStake(v) { $('stakeInput').value = v; onStakeInput(); }
@@ -19,7 +20,7 @@ function czToast(msg, cls, ms) {
   xpToast(`<span>${esc(msg)}</span>`, 'sh-tap ' + (cls || 'err'), ms || 4000);
 }
 document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('.tst.sh-tap'); if (t) t.remove(); }); // toucher un message le ferme
-function copyRoomCode() { const c = S.code; if (!c) return; try { navigator.clipboard.writeText(c); $('roomChipCode').textContent = 'copié ✓'; setTimeout(() => { $('roomChipCode').textContent = S.code || c; }, 1200); } catch (e) {} }
+function copyRoomCode() { const c = S.code; if (!c) return; try { navigator.clipboard.writeText(c); const E = document.querySelectorAll('#roomChipCode, .codePartie'); E.forEach(x => { x.textContent = 'copié'; }); setTimeout(() => E.forEach(x => { x.textContent = S.code || c; }), 1200); } catch (e) {} }
 function leaveRoom() { socket.emit('leave-room'); }
 socket.on('left-room', () => location.reload());
 function createRoom() {
@@ -130,10 +131,7 @@ function renderPlayers(room) {
     S.balance = me.balance; S.slots = me.slots;
     if (window.soldeVers) soldeVers(me.balance); else document.querySelectorAll('.playerBalance').forEach(e => { if (e.textContent != me.balance) e.textContent = me.balance; });
   }
-  if (!$('lobby').classList.contains('hidden')) {
-    setH($('playersList'), room.players.map(p => `<li class="pl-li sh-seat${p.connected === false ? ' off' : ''}">${avHTML(p.name, p.cos, 38)}<span class="sh-seat-n">${nm(p.name)}<small class="lvtag">Niv. ${p.cos ? p.cos.lv : 1}${p.isAdmin ? ' · 👑 Hôte' : ''}${p.connected === false ? ' · 💤 déconnecté' : ''}</small></span><span class="sh-seat-m"><b>${eur(p.stake || 0)}</b><small>${p.balance} 🪙</small></span></li>`).join(''));
-    $('potTotal').textContent = eur(room.players.reduce((a, p) => a + (p.stake || 0), 0));
-  }
+  if (window.salonPeint && !$('lobby').classList.contains('hidden')) salonPeint(room); // la table du salon d'attente (accueil.js)
   if (S.view === 'crash') { // la liste des mises et les stats ne servent que sur l'écran Crash
     const avg = room.players.reduce((a, p) => a + p.stats.totalProfit, 0) / (room.players.length || 1);
     setH($('gamePlayersList'), room.players.map(p => {
@@ -197,7 +195,7 @@ function sync(room) {
     const g = me.mn && me.mn.active ? 'Mines' : me.cr && me.cr.active ? 'Chicken Road' : me.hl && me.hl.active ? 'Hi-Lo'
       : me.iceState && me.iceState.active ? 'Icefield' : me.bj && ['player', 'insurance'].includes(me.bj.phase) ? 'Blackjack'
       : me.rl && me.rl.bets && me.rl.bets.length ? 'Roulette' : (CATALOGUE.find(j => me.x && me.x[j.id] && me.x[j.id].reprise) || {}).nom || null; // x.<id>.reprise = ce jeu veut être rouvert
-    if (g) { switchGame(g); czToast('Partie en cours reprise : ' + g); }
+    if (g) { switchGame(g); czToast('Partie en cours reprise : ' + ((Jeux.parNom(g) || {}).titre || g), 'ok'); }
   }
 }
 
@@ -208,17 +206,18 @@ function renderRank(room) {
   const fmtPct = v => { const a = Math.abs(v); const t = a >= 100000 ? new Intl.NumberFormat('fr-FR', { notation: 'compact', maximumFractionDigits: 1 }).format(v) : v.toLocaleString('fr-FR', { maximumFractionDigits: a >= 100 ? 0 : 1 }); return (v >= 0 ? '+' : '') + t + ' %'; };
   const rows = [...room.players].sort((a, b) => pct(b) - pct(a));
   const mine = rows.findIndex(p => p.id === socket.id);
+  const jeu = p => { const v = p.x && p.x.hub && p.x.hub.v; return p.connected === false ? 'Absent' : v && typeof Hub !== 'undefined' ? Hub.nom(v) : ''; };
   const html = rows.map((p, i) => {
-    const pr = eq(p) - (p.initialBalance || 1000);
-    return `<div class="rank-row${p.id === socket.id ? ' me' : ''}"><b>${i < 3 ? ['🥇', '🥈', '🥉'][i] : '#' + (i + 1)}</b><span>${nm(p.name)}${p.connected === false ? ' 💤' : ''}</span><b>${eq(p)} 🪙</b><span class="${pr >= 0 ? 'text-green' : 'text-red'}">${pr >= 0 ? '+' : ''}${pr}</span><b class="${pr >= 0 ? 'text-green' : 'text-red'}">${fmtPct(pct(p))}</b></div>`;
+    const pr = eq(p) - (p.initialBalance || 1000), j = jeu(p); // data-n : les réactions s'en servent pour savoir à qui on envoie
+    return `<div class="rank-row${p.id === socket.id ? ' me' : ''}${p.connected === false ? ' off' : ''}" data-n="${esc(p.name)}"><b class="rk-p p${i + 1}">${i + 1}</b><span class="rk-a">${avHTML(p.name, p.cos, 30)}</span><span class="rk-n"><b>${nm(p.name)}</b>${j ? `<small>${esc(j)}</small>` : ''}</span><span class="rk-v"><b>${fmtN(eq(p))}</b><small class="${pr >= 0 ? 'text-green' : 'text-red'}" title="${pr >= 0 ? '+' : ''}${fmtN(pr)} jetons">${fmtPct(pct(p))}</small></span></div>`;
   }).join('');
   document.querySelectorAll('.rankList').forEach(e => setH(e, html));
-  document.querySelectorAll('.rankMe').forEach(e => e.textContent = mine >= 0 ? `Tu es #${mine + 1} sur ${rows.length}` : '');
+  document.querySelectorAll('.rankMe').forEach(e => e.textContent = mine >= 0 && rows.length > 1 ? `Tu es ${mine ? mine + 1 + 'e' : '1er'} sur ${rows.length}` : '');
 }
 function enterLobby(room) {
   S.code = room.code; sideVis();
   show('auth-screen', false); show('lobby');
-  $('displayCode').textContent = room.code; $('roomChipCode').textContent = room.code; $('roomChip').style.display = 'flex'; $('admGear').style.display = (S.isAdmin || S.admCodeMode) ? 'block' : 'none';
+  $('displayCode').textContent = room.code; document.querySelectorAll('#roomChipCode, .codePartie').forEach(x => { x.textContent = room.code; }); $('roomChip').style.display = 'flex'; $('admGear').style.display = (S.isAdmin || S.admCodeMode) ? 'block' : 'none';
   sync(room);
 }
 
