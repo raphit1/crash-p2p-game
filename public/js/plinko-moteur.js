@@ -217,7 +217,7 @@ const Plinko = (() => {
       });
       g.pxG = px; g.ytG = g.zero - .065 * dx + px * .38; g.fac = { y: g.zero - CASE.facade * dx, h: g.y0 + g.h - (g.zero - CASE.facade * dx) }; g.fondC = c0; art.fond(c0);
     }
-    function prepare() { if (!art || !imFond || !mesure()) return; mults = o.tables(rangs, risque); res = reserves(rangs, g.dyP, g.arret); decor(); flash = mults.map(() => ({ i: 0, c: [1, 1, 1] })); coups.length = 0; sale = false; statique = 3; }
+    function prepare() { if (!art || !imFond || !mesure()) return; mults = PlinkoTables.multipliers(rangs, risque); res = reserves(rangs, g.dyP, g.arret); decor(); flash = mults.map(() => ({ i: 0, c: [1, 1, 1] })); coups.length = 0; sale = false; statique = 3; }
 
     // ---- billes
     function lache(d) { // d.t0 = départ de la 1re bille (heure du serveur) ; la bille i tombe dans sa case à t0 + i·pas + duree
@@ -320,6 +320,45 @@ const Plinko = (() => {
   const RGB = COULEURS.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255)), RES = new Map();
   function reserves(n, dy, bac) { const c = n + '|' + dy.toFixed(2) + '|' + bac.toFixed(2); if (!RES.has(c)) { if (RES.size > 6) RES.delete(RES.keys().next().value); RES.set(c, reserve(n, dy, bac, Math.floor(Math.random() * 1e9))); } return RES.get(c); }
 
-  return { cree, simule, reserve, texte, chaleur, teinte, css, COULEURS, MOTIFS, bille };
+  /* =====================================================================
+     5. LES COMMANDES — mise par bille, nombre de billes, risque (et rangées en solo), toujours sous le pouce
+     Plinko.commandes(el, { id, rangs: true|false, change(v){}, lance(v){} }) → { v, bloque(bool), actualise() }   v = { mise, billes, risque, rangs }
+     ===================================================================== */
+  const RISQUES = { low: 'Faible', medium: 'Moyen', high: 'Élevé', ultra: 'Extrême' }, NB = [1, 5, 10, 25, 50, 100], MAX = 100;
+  function commandes(el, o) {
+    const T = PlinkoTables, cle = 'plinko-' + o.id, v = { mise: 10, billes: 1, risque: 'medium', rangs: 12 }; try { const g = JSON.parse(localStorage.getItem(cle)); if (g) { if (g.mise >= 1) v.mise = Math.floor(g.mise); if (g.billes >= 1 && g.billes <= MAX) v.billes = Math.floor(g.billes); if (RISQUES[g.risque]) v.risque = g.risque; if (o.rangs && g.rangs >= T.MIN_ROWS && g.rangs <= T.MAX_ROWS) v.rangs = Math.floor(g.rangs); } } catch (e) {}
+    const court = n => n >= 1e6 ? (n / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + 'M' : n >= 1e4 ? (n / 1e3).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + 'k' : n.toLocaleString('fr-FR');
+    el.classList.add('pl-cta'); el.classList.toggle('quatre', !!o.rangs);
+    el.innerHTML = `<div class="pl-tiroirs"><div>
+        <section data-t="mise"><h5>Mise par bille</h5><div class="pl-mise"></div></section>
+        <section data-t="billes"><h5>Billes par lancer</h5><div class="pl-nb">${NB.map(n => `<button type="button" data-n="${n}">${n}</button>`).join('')}<label><span>Autre</span><input type="number" min="1" max="${MAX}" inputmode="numeric" aria-label="Nombre de billes, de 1 à ${MAX}"></label></div></section>
+        <section data-t="risque"><h5>Risque</h5><div class="pl-risque">${T.RISKS.map(r => `<button type="button" data-r="${r}">${RISQUES[r]}<small></small></button>`).join('')}</div></section>
+        ${o.rangs ? `<section data-t="rangs"><h5>Rangées de picots</h5><div class="pl-rangs">${Array.from({ length: T.MAX_ROWS - T.MIN_ROWS + 1 }, (_, i) => `<button type="button" data-g="${i + T.MIN_ROWS}">${i + T.MIN_ROWS}</button>`).join('')}</div></section>` : ''}
+      </div></div>
+      <div class="pl-regl">${[['mise', 'Mise'], ['billes', 'Billes'], ['risque', 'Risque'], ...(o.rangs ? [['rangs', 'Rangées']] : [])].map(([t, n]) => `<button type="button" data-t="${t}" aria-expanded="false"><small>${n}</small><b></b></button>`).join('')}</div>
+      <button type="button" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block pl-go" data-son=""><span></span><small></small></button>`;
+    const q = x => el.querySelector(x), champ = q('.pl-nb input'), go = q('.pl-go'), tir = q('.pl-tiroirs');
+    const mise = Kit.mise(q('.pl-mise'), { id: cle + '-mise', defaut: v.mise, etiquette: 'Mise par bille', onChange: x => { v.mise = x; maj(); } }); mise.fixe(v.mise, true);
+    function ouvre(t) { el.dataset.ouvert = t || ''; el.querySelectorAll('.pl-regl button').forEach(b => b.setAttribute('aria-expanded', String(b.dataset.t === t))); el.querySelectorAll('.pl-tiroirs section').forEach(s => s.classList.toggle('la', s.dataset.t === t)); tir.classList.toggle('la', !!t); }
+    function maj(muet) {
+      try { localStorage.setItem(cle, JSON.stringify(v)); } catch (e) {} const tot = v.mise * v.billes, r = el.querySelectorAll('.pl-regl b');
+      r[0].textContent = v.mise ? court(v.mise) : '–'; r[1].textContent = v.billes; r[2].textContent = RISQUES[v.risque]; if (r[3]) r[3].textContent = v.rangs;
+      el.querySelectorAll('.pl-nb button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.n === v.billes))); if (document.activeElement !== champ) champ.value = NB.includes(v.billes) ? '' : v.billes; champ.parentNode.classList.toggle('on', !NB.includes(v.billes));
+      el.querySelectorAll('.pl-risque button').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.r === v.risque)); b.lastElementChild.textContent = 'jusqu\'à ×' + texte(T.multipliers(v.rangs, b.dataset.r)[0]); }); el.querySelectorAll('.pl-rangs button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.g === v.rangs)));
+      go.firstElementChild.textContent = v.billes > 1 ? `Lâcher ${v.billes} billes` : 'Lâcher la bille'; go.lastElementChild.innerHTML = tot ? `${court(tot)} ${Kit.icone('jeton')}` : 'Choisis ta mise'; solde(); if (!muet && o.change) o.change(v);
+    }
+    function solde() { const trop = v.mise * v.billes > S.balance; go.classList.toggle('trop', trop); }
+    el.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+      if (b === go) { ouvre(); if (!v.mise) { Sons.joue('refus', { v: .6 }); ouvre('mise'); return czToast('Choisis ta mise par bille.'); } if (v.mise * v.billes > S.balance) { Sons.joue('refus', { v: .6 }); return czToast(S.balance < 1 ? 'Tu n\'as plus de jetons.' : `Pas assez de jetons : il en faut ${(v.mise * v.billes).toLocaleString('fr-FR')}.`); } Sons.joue('bille_lachee', { v: .6 }); return o.lance(Object.assign({}, v)); }
+      if (d.t) return ouvre(el.dataset.ouvert === d.t ? '' : d.t); if (d.n) { v.billes = +d.n; champ.value = ''; maj(); } if (d.r) { v.risque = d.r; maj(); } if (d.g) { v.rangs = +d.g; maj(); }
+    });
+    champ.addEventListener('input', () => { const n = Math.floor(+champ.value); if (n >= 1) { v.billes = Math.min(MAX, n); if (n > MAX) champ.value = MAX; maj(); } });
+    champ.addEventListener('blur', () => maj(true)); champ.addEventListener('keydown', e => { if (e.key === 'Enter') champ.blur(); });
+    document.addEventListener('pointerdown', e => { if (el.dataset.ouvert && !el.contains(e.target)) ouvre(); });
+    ouvre(); maj(true); return { v, actualise: solde, ferme: () => ouvre(), el };
+  }
+
+  return { cree, commandes, RISQUES, simule, reserve, texte, chaleur, teinte, css, COULEURS, MOTIFS, bille };
 })();
 if (typeof module !== 'undefined') module.exports = Plinko;

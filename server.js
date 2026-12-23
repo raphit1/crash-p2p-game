@@ -68,15 +68,22 @@ function tilt(player, bet, winnings) {
 }
 
 /* ---------------- Plinko : chaque bille est réglée toute seule, quand elle touche sa case ---------------- */
-const PK_STEP = 190, PK_STAGGER = 220, PK_MAX_BALLS = 20, PK_MAX_INFLIGHT = 400; // ms par rangée, délai entre deux billes, billes max par lancer / en l'air
+const PK_STEP = 205, PK_MAX_BALLS = 100, PK_MAX_INFLIGHT = 600; // ms par rangée, billes max par lancer / en l'air
+const pkEcart = n => n <= 1 ? 0 : Math.round(Math.min(190, 6500 / n)), pkDuree = rows => (rows + 1) * PK_STEP + 230; // délai entre deux billes d'un lancer ; durée d'une chute
+const pkGraine = player => player.pkG || (player.pkG = (s => ({ seed: s, hash: crypto.createHash('sha256').update(s).digest('hex') }))(crypto.randomBytes(16).toString('hex'))); // engagée AVANT le lancer
 function pkLand(room, player, ball) {
     if (ball.done) return; ball.done = true; if (ball.timer) { clearTimeout(ball.timer); ball.timer = null; }
-    const q = player.pkQ || [], i = q.indexOf(ball); if (i >= 0) q.splice(i, 1);
+    const q = player.pkQ || [], i = q.indexOf(ball), bt = ball.batch; if (i >= 0) q.splice(i, 1);
     player.balance += ball.win; player.stats.gamesPlayed++; if (ball.win > ball.unit) player.stats.wins++;
     player.stats.totalProfit += ball.win - ball.unit;
     if (ball.feedId) feedUpdate(room, ball.feedId, { status: ball.win >= ball.unit ? 'won' : 'lost', mult: ball.mult, win: ball.win, net: ball.win - ball.unit });
-    if (--ball.batch.left === 0) io.to(player.id).emit('pk-result', { seed: ball.batch.seed, rows: ball.batch.rows, risk: ball.batch.risk, slots: ball.batch.slots });
-    broadcast(room);
+    else if (ball.mult >= 10) { bt.reste -= ball.unit; feedAdd(room, stamp({ id: feedId(), game: 'pk', icon: GAME_ICONS.pk, name: player.name, bet: ball.unit, status: 'won', mult: ball.mult, win: ball.win, net: ball.win - ball.unit })); } // belle bille dans une pluie : sa propre ligne
+    else bt.verse += ball.win;
+    if (--bt.left === 0) {
+        if (bt.feedId) feedUpdate(room, bt.feedId, bt.reste > 0 ? { bet: bt.reste, status: bt.verse >= bt.reste ? 'won' : 'lost', mult: bt.verse > 0 ? round2(bt.verse / bt.reste) : null, win: bt.verse, net: bt.verse - bt.reste } : { status: 'void', net: 0, win: 0 });
+        io.to(player.id).emit('pk-result', { seed: bt.seed, rows: bt.rows, risk: bt.risk, slots: bt.slots });
+    }
+    if (!bt.feedId || bt.left % 4 === 0) broadcast(room);
 }
 function pkSettle(room, player) { (player.pkQ || []).slice().forEach(b => pkLand(room, player, b)); } // départ / fin de session : tout est réglé tout de suite
 
@@ -1016,9 +1023,10 @@ io.on('connection', (socket) => {
     });
 
     /* ---------------- Plinko (8 à 16 rangées, 4 risques, plusieurs billes, RTP 98,5 %, équitable prouvable) ---------------- */
-    // Chaque bille : à chaque rangée, bit = 1er bit de HMAC(graine, "plinko:bille:rangée") (0 = gauche, 1 = droite).
-    // La case d'arrivée = nombre de "droite". Le serveur décide tout dès le lancer ; la mise est débitée tout de suite
-    // et les gains sont versés quand les billes ont fini de tomber (animation côté client, mêmes durées).
+    // Bille j : HMAC-SHA256(graine, "plinko:j") ; à la rangée i, on regarde le chiffre hexa n° i : impair = droite, pair = gauche.
+    // La case d'arrivée = nombre de "droite". Le serveur décide tout dès le lancer ; la mise est débitée tout de suite et chaque
+    // bille est payée quand elle touche sa case. Jusqu'à 10 billes : une ligne par bille dans les paris en direct ; au-delà, une par lancer.
+    socket.on('pk-ouvre', ({ roomCode } = {}) => { const { player } = findPlayer(socket, roomCode); if (player) socket.emit('pk-hash', { hash: pkGraine(player).hash }); });
     socket.on('pk-start', ({ roomCode, amount, rows, risk, balls } = {}) => {
         const { room, player } = findPlayer(socket, roomCode);
         if (!room || !player || !player.inGame || room.status === 'ended') return;
@@ -1029,19 +1037,19 @@ io.on('connection', (socket) => {
         if (player.pkQ.length + balls > PK_MAX_INFLIGHT) return socket.emit('error-message', 'Trop de billes en l\'air, laisse-en retomber quelques-unes !');
         { const a2 = stakeOf(socket, player, amount * balls); if (a2 === null) return; } // pas de cooldown : on peut relancer à volonté tant que le solde suit
         player.balance -= amount * balls;
-        const seed = crypto.randomBytes(16).toString('hex'), table = PK.multipliers(rows, risk), slots = [], wins = [], paths = [], mults = [];
-        const batch = { seed, rows, risk, slots, left: balls };
+        const { seed, hash } = pkGraine(player), table = PK.multipliers(rows, risk), slots = [], wins = [], mults = [], pas = pkEcart(balls), duree = pkDuree(rows), seul = balls <= 10; player.pkG = null;
+        const batch = { seed, rows, risk, slots, left: balls, reste: amount * balls, verse: 0, feedId: seul ? null : feedId() };
+        const ligne = (id, bet) => feedAdd(room, stamp({ id, game: 'pk', icon: GAME_ICONS.pk, name: player.name, bet, mult: null, win: 0, net: -bet, status: 'pending' }));
+        if (!seul) ligne(batch.feedId, amount * balls);
         for (let j = 0; j < balls; j++) {
-            let k = 0, bits = ''; for (let i = 0; i < rows; i++) { const b = parseInt(crypto.createHmac('sha256', seed).update(`plinko:${j}:${i}`).digest('hex')[0], 16) & 1; k += b; bits += b; }
-            const win = tilt(player, amount, weightedRound(amount * table[k])), mult = shown(player, amount, win, table[k]);
-            paths.push(bits); slots.push(k); wins.push(win); mults.push(mult);
-            const fid = feedId(); // une ligne par bille dans « Paris en direct »
-            feedAdd(room, stamp({ id: fid, game: 'pk', icon: GAME_ICONS.pk, name: player.name, bet: amount, mult: null, win: 0, net: -amount, status: 'pending' }));
+            const h = crypto.createHmac('sha256', seed).update(`plinko:${j}`).digest('hex'); let k = 0; for (let i = 0; i < rows; i++) k += parseInt(h[i], 16) & 1;
+            const win = tilt(player, amount, weightedRound(amount * table[k])), mult = shown(player, amount, win, table[k]), fid = seul ? feedId() : null;
+            slots.push(k); wins.push(win); mults.push(mult); if (seul) ligne(fid, amount);
             const ball = { unit: amount, win, mult, feedId: fid, batch, done: false, timer: null };
-            ball.timer = setTimeout(() => pkLand(room, player, ball), j * PK_STAGGER + (rows + 1) * PK_STEP + 120);
+            ball.timer = setTimeout(() => pkLand(room, player, ball), j * pas + duree + 60);
             player.pkQ.push(ball);
         }
-        socket.emit('pk-started', { hash: crypto.createHash('sha256').update(seed).digest('hex'), rows, risk, balls, unit: amount, slots, paths, mults, wins, step: PK_STEP, stagger: PK_STAGGER });
+        socket.emit('pk-started', { hash, suivant: pkGraine(player).hash, rows, risk, balls, unit: amount, slots, mults, wins, pas, duree });
         broadcast(room);
     });
 
