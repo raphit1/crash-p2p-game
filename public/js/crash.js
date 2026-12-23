@@ -134,7 +134,7 @@ const Crash = (() => {
       S.slots.forEach((s, i) => { if (s.bet > 0 && !s.cashed) { const e = $('ckLive' + i), v = nf(Math.floor(s.bet * S.shown)); if (e && e.textContent !== v) e.textContent = v; } });
     } else if (S.phase === 'betting') { S.shown = S.target = 1; if (V.compteA) { const r = (V.compteA - now) / 1000; affiche(String(Math.max(1, Math.ceil(r)))); jauge.style.transform = `scaleX(${borne(r / V.compte, 0, 1).toFixed(4)})`; } }
     const alt = pas(dt, now), dens = S.phase === 'playing' || V.fuite ? densite(alt) : 0, vol = S.phase === 'playing' || !!V.fuite; repere(now, alt); parachutes(dt); musique(alt, dens);
-    let c = null; if (V.trait > .01) { for (let i = 0; i < 60; i++) { const q = pt(i / 59); PTS[i * 2] = q[0]; PTS[i * 2 + 1] = q[1]; } c = { pts: PTS, n: 60, a: V.trait, c: TEINTE[palier(S.shown)] }; }
+    let c = null; if (V.trait > .01) { for (let i = 0; i < 60; i++) { const q = pt(i / 59); PTS[i * 2] = q[0]; PTS[i * 2 + 1] = q[1]; } c = { pts: PTS, n: 60, a: V.trait, c: Skins.traine() || TEINTE[palier(S.shown)] }; }
     const e = { t: V.t, dt, p: V.p, alt, camX: V.camX, vit: V.vit, dens, sombre: V.sombre, secX: V.sx, secY: V.sy * .5, fige: false, sol: true, courbe: c, onde: null,
       avion: { x: V.x + V.sx * .6, y: V.y + V.sy * .6, taille: V.taille, ang: V.ang, lacet: V.lacet, roulis: V.roulis, vue: V.vue, gaz: V.gaz, train: vol ? 1 - lisse(1.05, 1.16, S.shown) : 1, alpha: V.alpha, helice: V.helice } };
     if (V.fuite && !reduit()) { const k = Math.max(0, (now - V.fuite.t0) / 1100); if (k < 1) e.onde = { x: V.fuite.qx, y: V.fuite.qy, r: H * (.03 + 1.25 * (1 - Math.pow(1 - k, 2.2))), f: Math.pow(1 - k, 1.5) }; }
@@ -243,7 +243,7 @@ const Crash = (() => {
     demarre() { if (tourne) return; tourne = true; avant = performance.now(); sauts.splice(0).forEach(s => s.el.remove()); taille(); ouvreCiel(); if (!raf) raf = requestAnimationFrame(image); },
     arrete() { tourne = false; if (raf) cancelAnimationFrame(raf); raf = 0; tais(); },
     skin(id) { if (id) { choixAvion = id; S.skins = Object.assign({}, S.skins, { avion: id }); if (peintre) { peintre.avion(avion()); tais(); } } return avion(); }, liste: SKINS_CRASH,
-    async vitrine(cv, id) { // boutique : l'avion tourne doucement sous la lumière du couchant (fond transparent)
+    moteur, async vitrine(cv, id) { // boutique : l'avion tourne doucement sous la lumière du couchant (fond transparent)
       await moteur(); const p = await CielCrash.cree(cv, { avion: id, vitrine: true }); if (!p) return null; let on = true, t0 = performance.now(), der = t0; const f = t => { if (!on) return; requestAnimationFrame(f); const w = cv.clientWidth, h = cv.clientHeight; if (!w || document.hidden) return; p.taille(w, h); const s = (t - t0) / 1000; p.rends({ t: s, dt: (t - der) / 1000, p: .56, alt: 6000, camX: 0, avion: { x: w / 2, y: h / 2, taille: Math.min(w * .86, h * 1.5), ang: 4, lacet: s * 24 - 30, roulis: 0, vue: .30, gaz: .10, train: 0, alpha: 1, helice: s * 6 } }); der = t; }; requestAnimationFrame(f);
       return { avion: i => p.avion(i), stop() { on = false; p.detruit(); } };
     },

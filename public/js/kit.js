@@ -215,6 +215,7 @@ const Kit = (() => {
     vers = vers || soldeVisible(); const cible = vers && vers.classList ? vers : null;
     const bat = () => { if (cible) { cible.classList.remove('k-bat'); cible.offsetWidth; cible.classList.add('k-bat'); } };
     if (calme()) return bat();
+    const ef = typeof Skins !== 'undefined' && Skins ? Skins.mien('effet') : 'pieces'; if (ef !== 'pieces') return Skins.effets().then(E => E.joue(ef, depuis, .7 + n / 24)).then(bat, bat); // effet de gain de la boutique
     const im = await chargePieces(); if (!im) return bat();
     const A = centre(depuis), B = centre(vers || { x: innerWidth - 60, y: 40 }); n = Math.min(26, Math.max(1, n | 0));
     if (!cv) { cv = document.createElement('canvas'); cv.className = 'k-vol'; cv.k = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * cv.k; cv.height = innerHeight * cv.k; document.body.append(cv); }

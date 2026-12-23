@@ -1,0 +1,89 @@
+/* =====================================================================
+   BOUTIQUE.CSS — la vitrine du joaillier (.bq-), écran construit par js/boutique.js
+   Téléphone : la scène en haut, les catégories et les objets dessous, l'achat sous le pouce.
+   Ordinateur : la vitrine occupe toute la gauche, le catalogue à droite.
+   La rareté ne colore que la lumière (--r) ; les boutons gardent la couleur de l'univers.
+   ===================================================================== */
+#boutique { --r: 226 186 128; --bq-fond: #0b0909; position: fixed; inset: 0; z-index: 1200; background: var(--bq-fond); color: #fff; opacity: 0; transition: opacity .3s ease; text-align: left; overscroll-behavior: contain; }
+#boutique.la { opacity: 1; } body.bq-ouverte { overflow: hidden; }
+#boutique [data-r="rare"], #boutique[data-r="rare"] { --r: 120 172 255; } #boutique [data-r="epique"], #boutique[data-r="epique"] { --r: 184 138 255; } #boutique [data-r="legendaire"], #boutique[data-r="legendaire"] { --r: 255 176 74; } #boutique [data-r="secret"], #boutique[data-r="secret"] { --r: 255 98 112; } #boutique [data-r="classique"], #boutique[data-r="classique"] { --r: 226 186 128; }
+#boutique button { margin: 0; box-shadow: none; text-transform: none; letter-spacing: 0; -webkit-tap-highlight-color: transparent; } #boutique button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.bq { display: flex; flex-direction: column; height: 100%; }
+.bq-gem { display: inline-block; flex: none; vertical-align: -.2em; object-fit: contain; }
+
+/* ---------- barre du haut ---------- */
+.bq-haut { position: absolute; z-index: 5; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 10px; padding: calc(10px + var(--cz-safe-t, 0px)) 14px 10px; pointer-events: none; } .bq-haut > * { pointer-events: auto; }
+.bq-haut h2 { flex: 1; margin: 0; font: 750 21px/1 var(--cz-display); letter-spacing: -.03em; color: #fff; text-shadow: 0 1px 12px rgb(0 0 0 / .7); }
+#boutique .bq-rond { display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; color: #fff; background: rgb(18 14 13 / .62); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1); transition: transform .45s var(--ressort); } #boutique .bq-rond:active { transform: scale(.9); transition-duration: .08s; }
+.bq-solde { display: flex; align-items: center; gap: 7px; height: 46px; padding: 0 17px 0 12px; border-radius: 23px; background: rgb(18 14 13 / .62); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1); } .bq-solde b { font: 700 18px/1 var(--cz-num); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: #fff; white-space: nowrap; }
+
+/* ---------- la scène ---------- */
+.bq-scene { position: relative; flex: 0 0 min(51dvh, 460px); overflow: hidden; isolation: isolate; transition: flex-basis .6s var(--glisse); background: radial-gradient(70% 50% at 50% 42%, #2a201b, #0c0a0a 78%); }
+.bq-hote, .bq-plein { position: absolute; inset: 0; width: 100%; height: 100%; display: block; } .bq-3d { touch-action: pan-x; cursor: grab; } .bq-3d:active { cursor: grabbing; }
+#boutique canvas, .bq-roue, .bq-table { animation: bqVient .5s ease both; } @keyframes bqVient { from { opacity: 0; } }
+.bq-avion { inset: -4% 0 auto !important; height: 92% !important; }
+.bq-roue { inset: 0 0 auto !important; height: 86% !important; } .bq-roue .rr-toile { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 1; }
+.bq-photo { position: absolute; left: 50%; top: 45%; width: min(64%, 300px); transform: translate(-50%, -50%); border-radius: 32px; animation: bqVient .4s ease both; }
+.bq-cadre { position: absolute; inset: 0 0 20%; display: grid; place-items: center; animation: bqVient .4s ease both; }
+.bq-secret { position: absolute; inset: 0; display: grid; place-items: center; } .bq-secret img { grid-area: 1 / 1; width: min(66%, 300px); border-radius: 32px; filter: brightness(.10) saturate(0) blur(3px); -webkit-mask: radial-gradient(closest-side, #000 55%, transparent); mask: radial-gradient(closest-side, #000 55%, transparent); margin-bottom: 14%; } .bq-secret i { grid-area: 1 / 1; color: rgb(var(--r)); margin-bottom: 14%; }
+.bq-gain { display: grid; place-items: center; background: radial-gradient(60% 46% at 50% 46%, rgb(255 190 110 / .13), transparent); } .bq-gain > canvas { z-index: 2; } .bq-gain > div { position: relative; z-index: 1; margin-bottom: 16%; text-align: center; } .bq-gain small { display: block; font: 600 16px/1.2 var(--cz-font); color: rgb(255 255 255 / .74); } .bq-gain b { font: 400 66px/1.05 'Anton', var(--cz-num); color: #ffe2ae; font-variant-numeric: tabular-nums; } .bq-gain .bat { animation: bqBat .5s var(--ressort); } @keyframes bqBat { from { transform: scale(.8); } }
+/* le bas de la scène se fond dans la page */
+.bq-nuit { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, rgb(11 9 9 / .55), transparent 20%), linear-gradient(0deg, var(--bq-fond) 1%, rgb(11 9 9 / .86) 13%, rgb(11 9 9 / .30) 30%, transparent 44%), radial-gradient(60% 34% at 50% 102%, rgb(var(--r) / .20), transparent); transition: opacity .5s; }
+.eclair .bq-nuit { background: rgb(var(--r)); animation: bqEclair .8s ease both; } @keyframes bqEclair { from { opacity: 0; } 45% { opacity: 1; } to { opacity: 0; } }
+.bq-titre { position: absolute; z-index: 3; left: 20px; right: 20px; bottom: 10px; text-align: center; pointer-events: none; opacity: 0; } .bq-titre.vu { opacity: 1; } .bq-titre.vu > * { animation: bqMonte .55s var(--glisse) both; } .bq-titre.vu > :nth-child(2) { animation-delay: .04s; } .bq-titre.vu > :nth-child(3) { animation-delay: .09s; } @keyframes bqMonte { from { opacity: 0; transform: translateY(12px); } }
+.bq-rar { display: block; font: 650 14px/1.2 var(--cz-font); color: rgb(var(--r)); }
+.bq-titre h3 { margin: 3px 0 4px; font: 780 32px/1.04 var(--cz-display); letter-spacing: -.038em; color: #fff; text-wrap: balance; }
+.bq-titre p { margin: 0; font: 450 15px/1.35 var(--cz-font); color: rgb(255 255 255 / .78); text-wrap: balance; }
+
+/* ---------- essayer, débloquer ---------- */
+.bq-act { position: relative; z-index: 4; order: 4; flex: none; display: flex; gap: 9px; padding: 10px 14px calc(12px + var(--cz-safe-b, 0px)); background: linear-gradient(0deg, var(--bq-fond) 78%, transparent); }
+#boutique .bq-act .cz-btn { min-height: 56px; border-radius: 28px; font: 700 17px/1 var(--cz-font); gap: 7px; display: inline-flex; align-items: center; justify-content: center; padding: 0 18px; } #boutique .bq-essayer { flex: 0 1 auto; width: auto; white-space: nowrap; background: rgb(255 255 255 / .10); } #boutique .bq-ok { flex: 1 1 0; min-width: 0; white-space: nowrap; }
+#boutique .bq-ok:disabled { opacity: 1; filter: none; background: rgb(255 255 255 / .06); color: rgb(255 255 255 / .62); } #boutique .bq-ok.fait:disabled { color: rgb(var(--ac1)); }
+.bq-ok.appel { animation: bqAppel 1.1s ease 2; } @keyframes bqAppel { 50% { box-shadow: 0 0 0 7px rgb(var(--r) / .28); } }
+
+/* ---------- catégories ---------- */
+.bq-choix { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.bq-cats { flex: none; display: flex; gap: 2px; padding: 4px 12px 2px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-mask: linear-gradient(90deg, transparent, #000 14px calc(100% - 30px), transparent); mask: linear-gradient(90deg, transparent, #000 14px calc(100% - 30px), transparent); } .bq-cats::-webkit-scrollbar { display: none; }
+#boutique .bq-cats button { flex: none; width: auto; min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: none; color: rgb(255 255 255 / .62); font: 600 15px/1 var(--cz-font); white-space: nowrap; transition: color .2s, background-color .25s; } #boutique .bq-cats button.on { color: #17110c; background: #f4e7d2; }
+.bq-liste { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 14px 20px; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .16) transparent; }
+.bq-mot { margin: 4px 4px 12px; font: 450 13.5px/1.4 var(--cz-font); color: rgb(255 255 255 / .6); }
+
+/* ---------- les objets ---------- */
+.bq-grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 10px; }
+#boutique .bq-it { position: relative; display: block; width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: #fff; text-align: left; transition: transform .45s var(--ressort); } #boutique .bq-it:active { transform: scale(.95); transition-duration: .08s; } #boutique .bq-it:hover { transform: none; }
+.bq-vue { position: relative; display: grid; place-items: center; aspect-ratio: 1; border-radius: 20px; overflow: hidden; background: radial-gradient(80% 70% at 50% 34%, #332a26, #141011 78%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06); }
+.bq-vue::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(70% 40% at 50% 108%, rgb(var(--r) / .50), transparent); box-shadow: inset 0 0 0 0 rgb(var(--ac)); transition: box-shadow .25s; } .bq-it.on .bq-vue::after { box-shadow: inset 0 0 0 2.5px #f4e7d2; }
+.bq-vue img:not(.bq-vue .av img) { width: 100%; height: 100%; object-fit: cover; display: block; } .bq-vue .av { z-index: 1; } .bq-vue .avl { display: none; }
+.bq-it.secret .bq-vue img { filter: brightness(.13) saturate(0) blur(2px); } .bq-itc.ferme .bq-vue .av { opacity: .42; }
+.bq-it > b { display: block; margin: 8px 3px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 620 14px/1.2 var(--cz-font); letter-spacing: -.01em; }
+.bq-it > small { display: flex; align-items: center; gap: 4px; margin: 3px 3px 0; font: 500 13px/1.2 var(--cz-font); color: rgb(255 255 255 / .56); white-space: nowrap; } .bq-it > small.prix { font: 650 14px/1.2 var(--cz-num); color: rgb(255 255 255 / .72); } .bq-it > small.peut { color: #fff; } .bq-it > small.porte, .bq-it > small.offert { color: rgb(var(--ac)); font-weight: 650; }
+
+/* ---------- collection ---------- */
+.bq-coll { margin: 30px 2px 0; } .bq-coll h4 { display: flex; align-items: baseline; justify-content: space-between; margin: 0 2px 10px; font: 720 20px/1.2 var(--cz-display); letter-spacing: -.028em; color: #fff; } .bq-coll h4 small { font: 500 14px/1 var(--cz-font); letter-spacing: 0; color: rgb(255 255 255 / .6); }
+.bq-pr { display: grid; grid-template-columns: 92px minmax(0, 1fr) 44px; align-items: center; gap: 12px; min-height: 34px; padding: 0 2px; font: 550 14.5px/1 var(--cz-font); } .bq-pr span { color: rgb(var(--r)); } .bq-pr i { height: 5px; border-radius: 3px; background: rgb(255 255 255 / .09); overflow: hidden; } .bq-pr em { display: block; height: 100%; border-radius: inherit; background: rgb(var(--r)); transform-origin: 0 50%; transition: transform .9s var(--glisse); } .bq-pr b { text-align: right; font: 600 14px/1 var(--cz-num); color: rgb(255 255 255 / .74); font-variant-numeric: tabular-nums; }
+.bq-aide { margin: 14px 2px 0; font: 450 13.5px/1.5 var(--cz-font); color: rgb(255 255 255 / .58); }
+
+/* ---------- pendant un essai ou l'ouverture du coffret ---------- */
+#boutique.essaie .bq-choix { flex: 0 0 0; opacity: 0; visibility: hidden; } #boutique.essaie .bq-scene { flex: 1 1 100%; } #boutique.essaie .bq-nuit { opacity: .55; }
+#boutique.essaie[data-scene="avion"] .bq-nuit, #boutique.essaie[data-scene="piece"] .bq-nuit { opacity: .4; } #boutique.essaie .bq-titre { bottom: 6px; } #boutique.essaie .bq-titre p { display: none; } #boutique.essaie .bq-titre h3 { font-size: 24px; margin: 1px 0 2px; }
+#boutique.essaie .bq-roue { inset: 12% 0 auto !important; height: 62% !important; } #boutique.essaie .bq-plinko { inset: 11% 6% 14% !important; width: 88%; height: 75%; } .bq-table { bottom: 0; } #boutique.essaie .bq-essayer { flex: 1 1 0; }
+#boutique.deballe .bq-choix, #boutique.deballe .bq-act { opacity: .16; pointer-events: none; transition: opacity .5s; } .bq-choix, .bq-act { transition: opacity .5s; }
+
+@media (max-height: 700px) and (max-width: 999px) { .bq-scene { flex-basis: 47dvh; } .bq-titre h3 { font-size: 26px; } .bq-titre p { font-size: 14px; } .bq-act { padding-top: 6px; } #boutique .bq-act .cz-btn { min-height: 50px; } }
+@media (min-width: 560px) and (max-width: 999px) { .bq-grille { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (min-width: 1000px) {
+  .bq { display: grid; grid-template-columns: minmax(0, 1fr) minmax(430px, 36vw); grid-template-rows: minmax(0, 1fr) auto; }
+  .bq-haut { right: auto; width: calc(100% - max(430px, 36vw)); padding: 24px 30px; gap: 14px; } .bq-haut h2 { font-size: 26px; }
+  .bq-scene { grid-area: 1 / 1 / 3 / 2; } .bq-nuit { background: linear-gradient(90deg, transparent 82%, rgb(11 9 9 / .5)), linear-gradient(0deg, rgb(11 9 9 / .96) 2%, rgb(11 9 9 / .62) 20%, transparent 46%), radial-gradient(50% 30% at 28% 104%, rgb(var(--r) / .22), transparent); }
+  .bq-titre { left: 44px; right: 44px; bottom: 126px; text-align: left; } .bq-titre h3 { font-size: 60px; margin: 6px 0 8px; } .bq-titre p { font-size: 18px; } .bq-rar { font-size: 16px; }
+  .bq-act { grid-area: 2 / 1; padding: 0 44px 44px; background: none; max-width: 620px; } #boutique .bq-act .cz-btn { min-height: 60px; }
+  .bq-choix { grid-area: 1 / 2 / 3 / 3; padding: 20px 0 0; border-left: 1px solid rgb(255 255 255 / .07); background: #100d0d; } .bq-cats { flex-wrap: wrap; padding: 0 22px 8px; -webkit-mask: none; mask: none; } .bq-liste { padding: 6px 26px 36px; } .bq-grille { gap: 22px 14px; } .bq-mot { font-size: 14.5px; margin-bottom: 16px; }
+  #boutique.essaie .bq-choix { opacity: .25; visibility: visible; pointer-events: none; } #boutique.essaie .bq-titre { bottom: 116px; } #boutique.essaie .bq-titre h3 { font-size: 34px; } #boutique.essaie .bq-plinko { inset: 9% 24% 20% !important; width: 52%; height: 71%; }
+  .bq-avion { height: 88% !important; } .bq-photo { top: 42%; } .bq-gain b { font-size: 96px; }
+}
+@media (min-width: 1500px) { .bq-grille { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (hover: hover) { #boutique .bq-it:hover .bq-vue img { transform: scale(1.05); } .bq-vue img { transition: transform .8s var(--glisse); } }
+@media (prefers-reduced-motion: reduce) { #boutique, #boutique * { animation-duration: .01s !important; transition-duration: .01s !important; } }
+html.leger #boutique :is(.bq-rond, .bq-solde) { -webkit-backdrop-filter: none; backdrop-filter: none; background: #1a1514; }
+
+/* ---------- entrées : accueil et profil (chargées avec skins.js, voir plus bas dans menu.css) ---------- */

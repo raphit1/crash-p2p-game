@@ -19,14 +19,14 @@
    ===================================================================== */
 const SKIN_CATS = [ // c, titre, singulier, objet de départ, phrase
   ['dos', 'Dos de cartes', 'Dos', 'bordeaux', 'Le verso de tes cartes, chez toi et chez les autres au poker'],
+  ['faces', 'Jeux de cartes', 'Cartes', 'classique', 'Le recto, celui que tu lis'],
   ['jetons', 'Séries de jetons', 'Jetons', 'maison', 'La couleur dit toujours la valeur, la matière dit qui joue'],
   ['avion', 'Avions du Crash', 'Avion', 'jet', 'Celui que tu pilotes ; il s\'affiche aussi à côté de ton nom'],
   ['piece', 'Pièces', 'Pièce', 'or', 'Pour Pile ou face et les duels'],
   ['feutre', 'Tapis de table', 'Tapis', 'salon', 'Posé sur tes tables de blackjack, de poker et de roulette'],
   ['bille', 'Billes de Plinko', 'Billes', 'resine', 'Ta couleur et ton motif restent les mêmes'],
   ['roulette', 'Roulettes', 'Roulette', 'acajou', 'Le cylindre, la cuve et la bille'],
-  ['effet', 'Effets de gain', 'Effet', 'pieces', 'Quand tu gagnes, et derrière ton avion'],
-  ['faces', 'Jeux de cartes', 'Cartes', 'classique', 'Le recto, celui que tu lis']
+  ['effet', 'Effets de gain', 'Effet', 'pieces', 'Quand tu gagnes, et derrière ton avion']
 ];
 const SKIN_RARETES = { classique: 'Classique', rare: 'Rare', epique: 'Épique', legendaire: 'Légendaire', secret: 'Secret' };
 const SKINS = [
@@ -110,7 +110,7 @@ const Skins = typeof document === 'undefined' ? null : (() => {
     + 'html[data-feutre] .rt{background:linear-gradient(rgb(0 0 0/.34) 0 0),var(--tissu) 0 0/300px;background-blend-mode:normal}'; document.head.append(st);
   let etat = null; S.skins = Object.assign({}, DEPART);
   const bon = (c, id) => PAR_ID[id] && PAR_ID[id].c === c;
-  const mien = c => S.skins[c];
+  let essai = null; const mien = c => (essai && essai[c]) || S.skins[c]; // essai = objet porté le temps d'une mini-scène de la boutique, chez soi seulement
   // ce que porte quelqu'un : rien = moi, un nom, ou un joueur de la room
   function de(j, c) {
     if (j === undefined || j === null) return mien(c);
@@ -141,8 +141,14 @@ const Skins = typeof document === 'undefined' ? null : (() => {
     }).catch(() => { peints.delete(cle); return src; });
     peints.set(cle, p); return p;
   }
+  // scripts chargés à la demande
+  const V = ((document.currentScript || {}).src || '').split('?')[1] || '', scripts = {}, script = f => scripts[f] || (scripts[f] = new Promise((ok, ko) => { const e = document.createElement('script'); e.src = f + (V ? '?' + V : ''); e.onload = ok; e.onerror = () => { delete scripts[f]; e.remove(); ko(new Error(f)); }; document.head.append(e); }));
+  const effets = () => script('/js/effets-gain.js').then(() => Effets);
+  const TRAINES = { braises: [1, .34, .08], petales: [1, .16, .30], plumes: [.42, .40, 1], cristal: [.62, .88, 1], etoiles: [.72, .46, 1] }, traine = () => TRAINES[mien('effet')] || null; // couleur de la traînée au Crash
   function porte(e) { const n = Object.assign({}, DEPART); for (const c in e) if (bon(c, e[c])) n[c] = e[c]; if (Object.keys(n).every(c => n[c] === S.skins[c])) return; S.skins = n; applique(); }
+  let boutP = null;
+  window.ouvreBoutique = (cat, id) => { const css = '/css/boutique.css'; if (!boutP) boutP = Promise.all([new Promise((ok, ko) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = css + (V ? '?' + V : ''); l.onload = ok; l.onerror = ko; document.head.append(l); }), script('/js/boutique.js')]).catch(e => { boutP = null; throw e; }); return boutP.then(() => Boutique.ouvre(cat, id)).catch(e => { console.error(e); czToast('La boutique n\'a pas pu s\'ouvrir. Réessaie.'); }); };
   socket.on('auth-ok', () => socket.emit('bout-get'));
   socket.on('bout-etat', d => { etat = d; porte(d.e); if (typeof Bus !== 'undefined') Bus.dit('bout', d); });
-  return { mien, de, dos, jetons, tapis, photo, porte, applique, IMG, DEPART, PAR_ID, get etat() { return etat; } };
+  return { essaie(o) { essai = o; applique(); }, mien, de, dos, jetons, tapis, photo, effets, traine, script, porte, applique, IMG, DEPART, PAR_ID, get etat() { return etat; } };
 })();
