@@ -288,7 +288,7 @@ const RlRoue = (() => {
     function rendu() { if (!P || !art || !art.pret) return; taille(); const e = dernier = etat(horloge()); art.dessine(e, w, h); sons(e); }
     function boucle(t) {
       if (!on) { raf = 0; return; } raf = requestAnimationFrame(boucle); if (document.hidden) return;
-      const u = P ? (horloge() - P.t0) / 1000 : 99, vif = P && u < P.D + 6; if (!vif && t - der < 31) return; // au repos le cylindre tourne lentement : 30 images/s suffisent
+      const u = P ? (horloge() - P.t0) / 1000 : 99, vif = P && u < P.D + 6; if (t - der < (vif ? 9 : 31)) return; // au repos le cylindre tourne lentement : 30 images/s suffisent
       const dt = t - der; der = t; if (vif && dt < 200) { lent = lent * .94 + dt * .06; if (lent > 30 && ech > .55 && art instanceof Peintre) { ech *= .85; lent = 18; } } // téléphone modeste : on baisse la finesse
       rendu();
     }

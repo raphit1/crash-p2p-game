@@ -59,22 +59,21 @@ const Glace = (() => {
 
   /* ---------- Ciel : aurore en rideaux, colonne par colonne, sur une petite toile qu'on agrandit (douce et légère) ---------- */
   const CL = 240, CH = 120, ciel = document.createElement('canvas'), eau = document.createElement('canvas'), eau2 = document.createElement('canvas'); eau.width = eau2.width = CL; eau.height = eau2.height = CH; let cc = null, bandes = null;
-  function rubans() {
-    return [['rgba(120,255,246,0)', 'rgba(96,238,236,.95)', 'rgba(44,170,214,.55)', 'rgba(96,74,214,.30)', 'rgba(120,50,190,0)'], ['rgba(110,226,255,0)', 'rgba(74,196,244,.85)', 'rgba(66,110,232,.5)', 'rgba(140,64,214,.30)', 'rgba(170,50,190,0)'], ['rgba(190,150,255,0)', 'rgba(140,110,250,.7)', 'rgba(150,70,226,.42)', 'rgba(190,60,190,.2)', 'rgba(190,60,170,0)']].map(c => {
-      const b = document.createElement('canvas'); b.width = 1; b.height = 96; const x = b.getContext('2d'), g = x.createLinearGradient(0, 96, 0, 0); [0, .10, .36, .68, 1].forEach((p, i) => g.addColorStop(p, c[i])); x.fillStyle = g; x.fillRect(0, 0, 1, 96); return b;
-    });
-  }
+  // couleurs d'un rideau, de haut en bas (déjà multipliées par leur transparence), et couleurs du ciel nu
+  const degrade = (n, L) => { const d = new Float32Array(n * 3); for (let y = 0; y < n; y++) { const u = (y + .5) / n; let k = 0; while (k < L.length - 2 && u > L[k + 1][0]) k++; const [p, ...a] = L[k], [q, ...b_] = L[k + 1], f = borne((u - p) / (q - p), 0, 1), m = a.map((v, i) => v + (b_[i] - v) * f); for (let i = 0; i < 3; i++) d[y * 3 + i] = m[i] * (m[3] == null ? 1 : m[3]); } return d; };
+  const rubans = () => [[[120, 255, 246, 0], [96, 238, 236, .95], [44, 170, 214, .55], [96, 74, 214, .30], [120, 50, 190, 0]], [[110, 226, 255, 0], [74, 196, 244, .85], [66, 110, 232, .5], [140, 64, 214, .30], [170, 50, 190, 0]], [[190, 150, 255, 0], [140, 110, 250, .7], [150, 70, 226, .42], [190, 60, 190, .2], [190, 60, 170, 0]]].map(c => degrade(96, c.map((q, i) => [1 - [0, .10, .36, .68, 1][i], ...q]).reverse()));
   const RID = [[.42, .13, 2.3, .11, .74, 1.15, 0], [.62, .12, 1.6, -.075, .66, .95, 1], [.80, .10, 3.1, .055, .50, .62, 2]]; // [hauteur, ampleur, fréquence, vitesse, taille, force, couleur]
-  function peintCiel() {
-    if (!ciel.width) { ciel.width = CL; ciel.height = CH; cc = ciel.getContext('2d', { willReadFrequently: true }); }
-    bandes = bandes || rubans(); const c = cc; c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; const g = c.createLinearGradient(0, 0, 0, CH); g.addColorStop(0, '#04060f'); g.addColorStop(.55, '#081327'); g.addColorStop(1, '#10304a'); c.fillStyle = g; c.fillRect(0, 0, CL, CH);
-    c.globalCompositeOperation = 'lighter'; const n = CL, l = 1, t = T;
-    for (const [b, am, fq, vi, ta, fo, co] of RID) for (let i = 0; i < n; i++) {
+  let nu = null, somme = null, pixels = null;
+  function peintCiel() { // calculé point par point (28 800 points) : dix fois moins cher que 720 petites images superposées
+    if (!ciel.width) { ciel.width = CL; ciel.height = CH; cc = ciel.getContext('2d', { willReadFrequently: true }); pixels = cc.createImageData(CL, CH); pixels.data.fill(255); somme = new Float32Array(CL * CH * 3); nu = degrade(CH, [[0, 4, 6, 15], [.55, 8, 19, 39], [1, 16, 48, 74]]); bandes = rubans(); }
+    const t = T, n = CL, S_ = somme; for (let y = 0, k = 0; y < CH; y++) { const r = nu[y * 3], v = nu[y * 3 + 1], b = nu[y * 3 + 2]; for (let x = 0; x < CL; x++) { S_[k++] = r; S_[k++] = v; S_[k++] = b; } }
+    for (const [b, am, fq, vi, ta, fo, co] of RID) { const B = bandes[co]; for (let i = 0; i < n; i++) {
       const u = i / n, a = u * 6.28 * fq * .5 + t * vi * 2 + co * 2.1, y = b + am * Math.sin(a) + am * .45 * Math.sin(a * 2.3 + t * vi * 3.1 + co);
       const ray = .5 + .30 * Math.sin(u * 27 + 5 * Math.sin(u * 7 + t * .22 + co) + t * .5) + .20 * Math.sin(u * 74 + 9 * Math.sin(u * 11 - t * .17 + co * 2) - t * .4), env = Math.pow(Math.max(0, Math.sin(u * 3.0 + .15 + .5 * Math.sin(t * .05 + co * 2))), .7) * (.62 + .38 * Math.sin(u * 5.3 + t * .16 + co * 4)), I = fo * env * (.42 + .58 * ray);
-      if (I < .02) continue; const h = CH * ta * (.62 + .5 * ray); c.globalAlpha = Math.min(1, I * .66); c.drawImage(bandes[co], 0, 0, 1, 96, i * l - .8, CH * (1 - b * .62) - (y - b) * CH * .8 - h + 20, 2.6, h);
-    }
-    c.globalAlpha = 1;
+      if (!(I >= .02)) continue; const h = CH * ta * (.62 + .5 * ray), haut = CH * (1 - b * .62) - (y - b) * CH * .8 - h + 20, al = Math.min(1, I * .66) * .92, y1 = Math.min(CH, Math.ceil(haut + h)), pas = 96 / h; // chaque rideau déborde un peu sur ses voisins (2,6 points de large)
+      for (let q = Math.max(0, Math.floor(haut)); q < y1; q++) { let e = (q + .5 - haut) * pas | 0; if (e < 0 || e > 95) continue; e *= 3; const r = B[e] * al, v = B[e + 1] * al, bl = B[e + 2] * al; let k = (q * CL + i - 1) * 3; if (i > 0) { S_[k] += r; S_[k + 1] += v; S_[k + 2] += bl; } k += 3; S_[k] += r; S_[k + 1] += v; S_[k + 2] += bl; if (i < CL - 1) { k += 3; S_[k] += r; S_[k + 1] += v; S_[k + 2] += bl; } }
+    } }
+    const D = pixels.data; for (let k = 0, j = 0; k < S_.length; k += 3, j += 4) { D[j] = S_[k]; D[j + 1] = S_[k + 1]; D[j + 2] = S_[k + 2]; } cc.putImageData(pixels, 0, 0);
   }
 
   /* ---------- Dessin ---------- */
@@ -156,7 +155,7 @@ const Glace = (() => {
   const anime = (ms, f) => new Promise(ok => { const a = { d: T, ms: ms / 1000, f, ok, g: S.iceGen }; anims.add(a); relance(); });
   const vivant = () => anims.size || eclats.length || gouttes.length || ondes.length || Math.abs(cam.r - cam.but) > .002 || Math.abs(cam.s - cam.sBut) > .002 || cam.secousse > 0 || rangs.some(l => l.some(c => c.e === 'casse' || Math.abs(c.vb) + Math.abs(c.b) > .0008 || T - c.t < .5));
   function tour(ts) {
-    raf = 0; if (S.view !== 'ice') { ouvert = false; return; } const dt = Math.min(.05, (ts - t0) / 1000 || .016); t0 = ts; T += dt;
+    raf = 0; if (S.view !== 'ice') { ouvert = false; return; } if (ts - t0 < 9) return relance(); const dt = Math.min(.05, (ts - t0) / 1000 || .016); t0 = ts; T += dt;
     if (!document.hidden && (visible || anims.size)) {
       for (const a of [...anims]) { if (a.g !== S.iceGen) { anims.delete(a); a.ok(false); continue; } const k = Math.min(1, (T - a.d) / a.ms); a.f(k); if (k >= 1) { anims.delete(a); a.ok(true); } }
       const e = 1 - Math.exp(-dt * 7.5); cam.r += (cam.but - cam.r) * e; cam.s += (cam.sBut - cam.s) * (1 - Math.exp(-dt * 3.6)); cam.x += (yeti.x * .16 - cam.x) * (1 - Math.exp(-dt * 4)); cam.secousse = Math.max(0, cam.secousse - dt * 1.7);

@@ -29,7 +29,9 @@
     });
   };
   let queued = false;
-  const later = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; scan(); }); } };
+  // seuls comptent les changements dans une barre d'action ou sur un de ses parents (écran ouvert, panneau caché) : le reste (chiffres qui défilent, animations) est ignoré
+  const barres = document.getElementsByClassName('cz-cta'), concerne = n => { if (n.nodeType !== 1) return false; if (n.id === 'betPanels' || n.id === 'hlBtns') return true; for (let i = 0; i < barres.length; i++) if (barres[i].contains(n) || n.contains(barres[i])) return true; return !!(n.closest && n.closest('#betPanels,#hlBtns')); };
+  const later = l => { if (queued) return; let vu = null; for (const m of l) { if (m.target === vu || (m.type === 'childList' && m.target.closest && m.target.closest('button'))) continue; vu = m.target; if (concerne(vu)) { queued = true; requestAnimationFrame(() => { queued = false; scan(); }); return; } } };
   new MutationObserver(later).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'disabled'] });
 
   document.addEventListener('click', e => {

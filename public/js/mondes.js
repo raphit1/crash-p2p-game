@@ -83,6 +83,10 @@
   const versJeu = switchGame, versHub = returnToHub;
   switchGame = function (nom) {
     startAudio(); // tout de suite, dans le clic : sinon le navigateur bloque le son
+    if (!Jeux.pret(nom)) { // réseau très lent : le moteur de ce jeu n'est pas encore arrivé
+      const m = setTimeout(() => czToast('Installation de la table…', 'ok', 2500), 300);
+      return Jeux.moteurs(Jeux.parNom(nom).id).then(() => { clearTimeout(m); if (S.view === 'hub') switchGame(nom); }, () => { clearTimeout(m); czToast('Ce jeu n\'a pas pu se charger. Réessaie.'); });
+    }
     dernierJeu = nom; const t = tuile(nom), ic = t && t.offsetParent ? t.querySelector('.app-icon') : null;
     passer(() => { versJeu(nom); monde(); scrollTo(0, 0); }, ic, scene);
   };

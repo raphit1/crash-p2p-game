@@ -133,7 +133,7 @@
   socket.on('du-hasard', d => { if (ouvert) czToast(`Temps écoulé : ${NOMS[d.c].toLowerCase()} choisi au hasard.`, 'ok', 2600); });
   socket.on('du-revanche', d => { if (D && D.id === d.id) { revanche = d; if (d.de !== S.myName) Sons.joue('invitation'); if (D.phase === 'fin') fin(false, moiI()); } });
   socket.on('connect', () => { if (ouvert) setTimeout(() => { if (ouvert) envoie('du-entre'); }, 700); });
-  Bus.sur('leger', () => { if (ouvert) { lanceArene(); if (D) peint(false); } });
+  Bus.sur('leger', () => { if (ouvert) { lanceArene(); if (D) peint(false); } }); Bus.sur('toile-perdue', () => { if (ouvert) lanceArene(); });
 
   Jeux.monte('du', {
     html,

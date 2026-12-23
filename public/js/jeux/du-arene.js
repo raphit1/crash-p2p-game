@@ -56,7 +56,7 @@ const DuArene = (() => {
   const F = { eclat: gerbe(5, 90, { v: 3.4, t: .5, r: .013, vie: .75, f: 3.2, g: 1.5, tr: .035, al: 1.1, c: BRAISE }), etin: gerbe(9, 130, { v: 6.4, t: .06, r: .0125, vie: .85, f: 1.9, g: 6, tr: .030, al: 1.5, c: FER, h0: -.3 }), pous: gerbe(12, 34, { v: 1.7, t: .35, r: .16, vie: 1.5, f: 3.6, g: -.10, tr: .001, al: .20, c: POUS, sombre: 1, gonfle: 2.4, h0: -.15, h1: .5 }), sol: gerbe(15, 46, { v: 3.0, t: .3, r: .15, vie: 1.7, f: 3.4, g: -.12, tr: .001, al: .17, c: POUS, sombre: 1, gonfle: 2.6, h0: 0, h1: .22 }), gravier: gerbe(18, 60, { v: 3.6, t: .3, r: .014, vie: 1.1, f: 1.1, g: 7, tr: .012, al: 1, c: [[.16, .14, .125], [.10, .09, .085]], sombre: 1, h0: .1 }), fibre: gerbe(22, 46, { v: 1.5, t: .5, r: .0075, vie: 1.6, f: 2.4, g: .9, tr: .010, al: .9, c: FIBRE }) };
 
   function monte(cv, o = {}) {
-    const R = Rendu3D.possible() ? Rendu3D.cree(cv, DECOR) : null; if (!R) return null;
+    if (cv.dataset.perdue) cv = toileNeuve(cv); const R = Rendu3D.possible() ? Rendu3D.cree(cv, DECOR) : null; if (!R) return null;
     let m = null, pap = null, tx = null, on = false, raf = 0, der = 0, lent = 16, nb = 0, E = { mode: 'vitrine', jeu: 'pfc' }, tE = 0, choixVu = [0, 0], ondes = [], camA = null, passe = null, sombre = 0, pf = null, jeuVu = null, tJeu = 0, faceA = 0, lacA = 0;
     const charge = Promise.all([charge1(), R.image('/img/du/t-pierre.webp'), R.image('/img/du/t-feuille.webp'), Piece3D.textures(R)]).then(([d, a, b, c]) => { tx = [a, b, c]; m = { pierre: boule(R, d.pierre.g, k => d.pierre.d[k] / 65535 * d.pierre.e), orbe: boule(R, 40, () => 1), cis: ciseau(R, d), piece: Piece3D.maille(R) }; pap = papier(R, d); });
 
@@ -158,7 +158,7 @@ const DuArene = (() => {
       R.rend(v);
     }
     function boucle() {
-      if (!on) return; raf = requestAnimationFrame(boucle); if (document.hidden || !m) return; const now = performance.now(), dt = now - der, vif = E.mode === 'duel' && E.phase === 'revele'; if (!vif && dt < 30) return; der = now;
+      if (!on) return; raf = requestAnimationFrame(boucle); if (document.hidden || !m) return; const now = performance.now(), dt = now - der, vif = E.mode === 'duel' && E.phase === 'revele'; if (dt < (vif ? 9 : 30)) return; der = now;
       nb++; if (nb > 8 && dt < 400) { lent = lent * .92 + dt * .08; if (nb % 40 === 0 && lent > (vif ? 27 : 46) && R.finesse_ > .42) { R.finesse(R.finesse_ * .82); lent = vif ? 18 : 33; } } dessine(now);
     }
     return {

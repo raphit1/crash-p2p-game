@@ -149,7 +149,7 @@ const Skins = typeof document === 'undefined' ? null : (() => {
   const TRAINES = { braises: [1, .34, .08], petales: [1, .16, .30], plumes: [.42, .40, 1], cristal: [.62, .88, 1], etoiles: [.72, .46, 1] }, traine = () => TRAINES[mien('effet')] || null; // couleur de la traînée au Crash
   function porte(e) { const n = Object.assign({}, DEPART); for (const c in e) if (bon(c, e[c])) n[c] = e[c]; if (Object.keys(n).every(c => n[c] === S.skins[c])) return; S.skins = n; applique(); }
   let boutP = null;
-  window.ouvreBoutique = (cat, id) => { const css = '/css/boutique.css'; if (!boutP) boutP = Promise.all([new Promise((ok, ko) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = css + (V ? '?' + V : ''); l.onload = ok; l.onerror = ko; document.head.append(l); }), script('/js/boutique.js')]).catch(e => { boutP = null; throw e; }); return boutP.then(() => Boutique.ouvre(cat, id)).catch(e => { console.error(e); czToast('La boutique n\'a pas pu s\'ouvrir. Réessaie.'); }); };
+  window.ouvreBoutique = (cat, id) => { const css = '/css/boutique.css'; if (!boutP) boutP = Promise.all([new Promise((ok, ko) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = css + (V ? '?' + V : ''); l.onload = ok; l.onerror = ko; document.head.append(l); }), Jeux.moteurs('boutique'), script('/js/boutique.js')]).catch(e => { boutP = null; throw e; }); return boutP.then(() => Boutique.ouvre(cat, id)).catch(e => { console.error(e); czToast('La boutique n\'a pas pu s\'ouvrir. Réessaie.'); }); };
   socket.on('auth-ok', () => socket.emit('bout-get'));
   socket.on('bout-etat', d => { etat = d; porte(d.e); entree(); if (typeof Bus !== 'undefined') Bus.dit('bout', d); });
   // entrées de la boutique : accueil et profil

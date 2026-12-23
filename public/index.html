@@ -14,22 +14,36 @@
     <title>Crash P2P Arena</title>
     <meta name="description" content="Le casino privé entre amis. Jetons fictifs.">
     <link rel="stylesheet" href="/style.css?v=1">
+    <!-- media="print" puis « all » : feuilles des jeux, chargées sans retarder l'accueil (l'ordre des lignes compte toujours) -->
     <link rel="stylesheet" href="/css/casino.css?v=1">
+    <link rel="stylesheet" href="/css/jeux-a.css?v=1" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="/css/jeux-b.css?v=1" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="/css/jeux-c.css?v=1" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="/css/machine.css?v=1" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="/css/jeux-a.css?v=1">
     <link rel="stylesheet" href="/css/jeux-c.css?v=1">
     <link rel="stylesheet" href="/css/machine.css?v=1">
     <link rel="stylesheet" href="/css/epice.css?v=1">
-    <link rel="stylesheet" href="/css/phenix.css?v=1">
+    <link rel="stylesheet" href="/css/phenix.css?v=1" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="/css/amis.css?v=1">
     <link rel="stylesheet" href="/css/mondes.css?v=1">
     <link rel="stylesheet" href="/css/kit.css?v=1">
     <link rel="stylesheet" href="/css/shell.css?v=1">
     <link rel="stylesheet" href="/css/accueil.css?v=1">
     <link rel="stylesheet" href="/css/menu.css?v=1">
-    <link rel="stylesheet" href="/css/table-cartes.css?v=1">
-    <link rel="stylesheet" href="/css/final.css?v=1">
-    <link rel="stylesheet" href="/css/tuto.css?v=1">
+    <link rel="stylesheet" href="/css/table-cartes.css?v=1" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="/css/final.css?v=1" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="/css/tuto.css?v=1" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="/css/leger.css?v=1">
+    <link rel="stylesheet" href="/css/roulette.css?v=1" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="/css/plinko.css?v=1" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="/css/crash.css?v=1" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="/css/glace.css?v=1" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="/css/poulet.css?v=1" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="/css/mines.css?v=1" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="/css/des.css?v=1" media="print" onload="this.media='all'">
+    <link rel="preload" href="/img/salon/salon-v.webp" as="image" media="(orientation: portrait) and (max-width: 999px), (max-width: 699px)">
+    <link rel="preload" href="/img/salon/salon-h.webp" as="image" media="(min-width: 1000px), (orientation: landscape) and (min-width: 700px)">
     <link rel="stylesheet" href="/css/roulette.css?v=1">
     <link rel="stylesheet" href="/css/plinko.css?v=1">
     <link rel="stylesheet" href="/css/crash.css?v=1">
@@ -92,7 +106,7 @@
         <div id="lobby" class="hidden">
             <div class="sa-table">
                 <button type="button" class="sa-code" id="saCode" aria-label="Copier le code de la partie"><small>Code de la table</small><b id="displayCode"></b><em id="saCopie">Toucher pour copier</em></button>
-                <div class="sa-scene"><img class="sa-img" src="/img/salon/table.webp" width="880" height="818" alt="">
+                <div class="sa-scene"><img class="sa-img" loading="lazy" src="/img/salon/table.webp" width="880" height="818" alt="">
                     <div class="sa-pot" id="saPot"></div>
                     <ul id="playersList"></ul>
                     <p class="sa-total"><small>Pot</small><b id="potTotal">0 €</b></p>
@@ -344,7 +358,7 @@
             </div>
             <div class="ph-box cz-stage" id="phBox">
                 <canvas class="ph-soleil" id="phSoleil" aria-hidden="true"></canvas>
-                <h3 class="ph-titre"><img src="/img/phenix/t-supernova.webp" alt="Supernova"></h3>
+                <h3 class="ph-titre"><img data-src="/img/phenix/t-supernova.webp" alt="Supernova"></h3>
                 <div class="ph-jps" id="phJps"></div>
                 <div class="ph-cadre" id="phCadre"><div class="ph-grid" id="phGrid"></div></div>
                 <div class="ph-bas">
@@ -356,8 +370,8 @@
             </div>
             <div class="ph-double hidden" id="phDouble">
                 <div class="ph-d-txt"><small>Gain en attente</small><b id="phDpend">0</b></div>
-                <button type="button" onclick="phDoubler('soleil')"><img src="/img/phenix/s9.webp" alt=""><span>Soleil<small>doubler</small></span></button>
-                <button type="button" onclick="phDoubler('lune')"><img src="/img/phenix/s8.webp" alt=""><span>Lune<small>doubler</small></span></button>
+                <button type="button" onclick="phDoubler('soleil')"><img data-src="/img/phenix/s9.webp" alt=""><span>Soleil<small>doubler</small></span></button>
+                <button type="button" onclick="phDoubler('lune')"><img data-src="/img/phenix/s8.webp" alt=""><span>Lune<small>doubler</small></span></button>
                 <button type="button" class="ph-d-ok" onclick="phEncaisser()">Encaisser</button>
             </div>
             <div class="cz-controls">
@@ -371,7 +385,7 @@
                     </div>
                     <span class="cz-label">Intensité</span>
                     <div class="cz-seg ja-seg" id="phVol"><button type="button" data-v="1">Calme<small>gains réguliers</small></button><button type="button" data-v="2" class="on">Vive<small>équilibrée</small></button><button type="button" data-v="3">Brûlante<small>gros coups</small></button></div>
-                    <button type="button" class="cz-btn ph-acheter" onclick="phAchat()"><img src="/img/phenix/s11.webp" alt=""><span>Acheter la Fusion</span></button>
+                    <button type="button" class="cz-btn ph-acheter" onclick="phAchat()"><img data-src="/img/phenix/s11.webp" alt=""><span>Acheter la Fusion</span></button>
                 </div>
             </div>
             <div class="cz-cta ph-cta">
@@ -616,22 +630,17 @@
         <div id="feedList"><div class="feed-empty">Aucun pari pour l'instant…</div></div>
     </div>
 
-    <script src="/socket.io/socket.io.js"></script>
-    <script src="/plinko-tables.js"></script>
-    <script src="/js/plinko-moteur.js?v=1"></script>
+    <script src="/js/socket.io.min.js?v=1"></script>
+    <script src="/plinko-tables.js?v=1"></script>
     <script src="/js/leger.js?v=1"></script>
     <script src="/js/core.js?v=1"></script>
     <script src="/js/sons.js?v=1"></script>
     <script src="/js/kit.js?v=1"></script>
     <script src="/js/skins.js?v=1"></script>
-    <script src="/js/table-cartes.js?v=1"></script>
     <script src="/js/catalogue.js?v=1"></script>
     <script src="/js/jeux.js?v=1"></script>
-    <script src="/js/piece3d.js?v=1"></script>
     <script src="/js/duel-appel.js?v=1"></script>
     <script src="/shared-constants.js?v=1"></script>
-    <script src="/js/roulette-roue.js?v=1"></script>
-    <script src="/js/roulette-tapis.js?v=1"></script>
     <script src="/js/app.js?v=1"></script>
     <script src="/js/skins-crash.js?v=1"></script>
     <script src="/js/crash.js?v=1"></script>
@@ -649,14 +658,7 @@
     <script src="/js/moi.js?v=1"></script>
     <script src="/js/cadres.js?v=1"></script>
     <script src="/js/cadres-extra.js?v=1"></script>
-    <script src="/js/sons-slot.js?v=1"></script>
-    <script src="/js/symboles.js?v=1"></script>
-    <script src="/js/machine.js?v=1"></script>
     <script src="/js/garde-tap.js?v=1"></script>
-    <script src="/js/phenix-soleil.js?v=1"></script>
-    <script src="/js/phenix-astres.js?v=1"></script>
-    <script src="/js/phenix-sons.js?v=1"></script>
-    <script src="/js/phenix.js?v=1"></script>
     <script src="/js/mondes.js?v=1"></script>
     <script>window.IMAGES_JEUX = /*IMAGES*/null;</script>
     <script src="/js/hub.js?v=1"></script>

@@ -4,12 +4,14 @@
    Léger = classe « leger » sur <html> : plus de WebGL, de particules, de flou ni d'animations de fond ;
    les jeux gardent leurs images. Le reste du code demande : Leger.actif()
    Automatique : on compte les vraies images par seconde pendant 3 s (dans le menu, puis dans les premiers
-   jeux ouverts) ; deux mesures de suite sous 40 i/s et on passe en Léger, avec un petit message.
+   jeux ouverts) ; deux mesures de suite sous 40 i/s et on passe en Léger, avec un petit message. Un téléphone bridé à 30 i/s bien
+   réguliers (économie d'énergie de l'iPhone) n'est pas un téléphone lent. Le verdict est oublié au bout de deux semaines.
    Réglage gardé sur l'appareil. Changement en direct annoncé par Bus.dit('leger', vrai/faux).
    ===================================================================== */
 const Leger = (() => {
-  const H = document.documentElement, CLE = 'graphismes', SEUIL = 40; let e = { choix: 'auto', lent: false }, enCours = false, mesures = 0; const vus = new Set();
+  const H = document.documentElement, CLE = 'graphismes', SEUIL = 40, OUBLI = 14 * 864e5; let e = { choix: 'auto', lent: false }, enCours = false, mesures = 0; const vus = new Set();
   try { const v = JSON.parse(localStorage.getItem(CLE)); if (v) e = Object.assign(e, v); else if (JSON.parse(localStorage.getItem('cfgV1') || '{}').rm) e.choix = 'leger'; } catch (x) {} // « animations réduites » (ancien réglage) devient Léger
+  if (e.lent && !(Date.now() - (e.quand || 0) < OUBLI)) e.lent = false;
   const actif = () => e.choix === 'leger' || (e.choix === 'auto' && e.lent);
   function applique() {
     const a = actif(), avant = H.classList.contains('leger'); H.classList.toggle('leger', a);
@@ -20,12 +22,15 @@ const Leger = (() => {
   function regle(choix) { if (!['auto', 'complet', 'leger'].includes(choix)) return; e = { choix, lent: false }; mesures = 0; vus.clear(); garde(); applique(); if (choix === 'auto') setTimeout(controle, 800); }
   /* ----- mesure ----- */
   const mesurer = (ms = 3000) => new Promise(ok => { // images par seconde réelles ; null si l'onglet a été caché
-    let n = 0, t0 = 0; const f = t => { if (document.hidden) return ok(null); if (!t0) t0 = t; else n++; if (t - t0 >= ms) return ok(n * 1000 / (t - t0)); requestAnimationFrame(f); }; requestAnimationFrame(f);
+    let n = 0, t0 = 0, der = 0, pile = 0; const f = t => {
+      if (document.hidden) return ok(null); if (!t0) t0 = t; else { n++; if (Math.abs(t - der - 33.3) < 4) pile++; } der = t;
+      if (t - t0 >= ms) { const i = n * 1000 / (t - t0); return ok(i > 28 && pile > n * .9 ? 60 : i); } requestAnimationFrame(f); // presque toutes les images à 33 ms pile : c'est un bridage, pas une peine
+    }; requestAnimationFrame(f);
   });
   async function controle() {
     if (enCours || e.choix !== 'auto' || e.lent || navigator.webdriver) return; enCours = true;
     let i = await mesurer(); if (i !== null && i < SEUIL) i = await mesurer(); enCours = false; if (i === null || i >= SEUIL || e.choix !== 'auto') return; // une seule mesure basse peut venir d'un chargement
-    e.lent = true; garde(); applique(); if (typeof czToast === 'function') czToast('Mode léger activé : ton appareil avait du mal à suivre. Tu peux changer ça dans les réglages, « Qualité graphique ».', 'ok', 7000);
+    e.lent = true; e.quand = Date.now(); garde(); applique(); if (typeof czToast === 'function') czToast('Mode léger activé : ton appareil avait du mal à suivre. Tu peux changer ça dans les réglages, « Qualité graphique ».', 'ok', 7000);
   }
   addEventListener('load', () => {
     setTimeout(controle, 3500); if (typeof Bus !== 'undefined') Bus.sur('vue', id => { if (id === 'hub' || vus.has(id) || mesures >= 4) return; vus.add(id); mesures++; setTimeout(() => { if (typeof S !== 'undefined' && S.view === id) controle(); }, 2600); });
