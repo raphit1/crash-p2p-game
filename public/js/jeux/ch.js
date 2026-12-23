@@ -90,7 +90,7 @@
         void main(){ float h=(gl_FragCoord.y-uB)/uM, z=h*uK.y/(uK.x*uK.y-h), s=uK.y/(uK.y+z); if(z>70.||z<-20.){o=vec4(.05,.07,.06,1.);return;}
           float X=uCx+(gl_FragCoord.x-uE.x*.5)/(uM*s); float j=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)-.5; vec3 c=vec3(0.); float tonte=0.,li=0.; float lod=log2(max(1.,620./(uM*s*3.2)));
           for(int i=0;i<8;i++){ float x=X+(float(i)-3.5+j)/8.*uFl; vec3 g=textureLod(t,vec2(x/4.,-z/6.),lod+uFl*.6).rgb; float b=smoothstep(-.12,.12,sin(x*.6283)); c+=g; tonte+=b; li+=step(abs(x-uLa),.11)+step(abs(x-uLa-.42),.035); }
-          c/=8.;tonte/=8.;li/=8.; c*=mix(.87,1.11,tonte); vec3 lp=vec3(1.10,1.02,.86); float fl=.62+.46*(.5+.5*cos((X-3.)*.2244))*exp(-pow((z-4.)/9.,2.)); c*=fl*lp; c=mix(c,vec3(.86,.85,.80)*fl,clamp(li,0.,1.)*.92*smoothstep(12.8,12.2,z)*smoothstep(-4.,-3.4,z));
+          c/=8.;tonte/=8.;li/=8.; c*=mix(.87,1.11,tonte); vec3 lp=vec3(1.10,1.02,.86); float fl=.62+.46*(.5+.5*cos((X-3.)*.2244))*exp(-pow((z-4.)/9.,2.)); c*=fl*lp*1.14; c=mix(c,vec3(.86,.85,.80)*fl,clamp(li,0.,1.)*.92*smoothstep(12.8,12.2,z)*smoothstep(-4.,-3.4,z));
           c=mix(c,vec3(.115,.105,.13),smoothstep(6.,40.,z)*.75); c*=mix(.42,1.,smoothstep(-5.2,-.4,z)); o=vec4(c,1.); }`),
       cheval: prog(VS, T + `uniform sampler2D tS,tG,t1,t2; uniform vec4 uC; uniform vec2 uTa; uniform float uM2,uLu,uRe,uGr,uBr; uniform vec3 uCo[7]; uniform vec4 uB; uniform vec2 uMo; uniform vec3 uPa,uBl;
         void main(){ vec2 k=vec2(v.x,1.-v.y)*uTa, a=uC.xy+k, b=uC.zw+k; vec4 S=texture(tS,a); if(uM2>0.)S=mix(S,texture(tS,b),uM2); if(S.a<.004){discard;} vec3 G=texture(tG,a).rgb,A=texture(t1,a).rgb,B=texture(t2,a).rgb; if(uM2>0.){G=mix(G,texture(tG,b).rgb,uM2);A=mix(A,texture(t1,b).rgb,uM2);B=mix(B,texture(t2,b).rgb,uM2);}
@@ -162,7 +162,7 @@
           if (ox < -l || ox > W + l) return;
           use(P.ombre); unite('tS', X.s, 0); gl.uniform4f(cur.u.uC, ...cel(c.f0), 0, 0); gl.uniform2f(cur.u.uTa, 1 / COL, -1 / COL); gl.uniform4f(cur.u.uC, cel(c.f0)[0], cel(c.f0)[1] + 1 / COL, 0, 0);
           for (const [k, sk, a] of [[.21, .30, .50], [.17, -.36, .30]]) { f1('uA', a); const hh = h * k, y1 = oy + (1 - G.sol[1]) * hh; place(ox - G.sol[0] * l - sk * (1 - G.sol[1]) * h * .5, y1, l, 0, sk * h * .5, -hh); }
-          const lum = 1.14 + .28 * Math.cos((c.x - 3) * .2244); cheval(c, ox, oy, e, { lu: lum * (c.pale ? .8 : 1), re: .8 + .5 * lum, brume: .015 * (5 - c.voie) });
+          const lum = 1.24 + .30 * Math.cos((c.x - 3) * .2244); cheval(c, ox, oy, e, { lu: lum * (c.pale ? .8 : 1), re: .8 + .5 * lum, brume: .015 * (5 - c.voie) });
         });
         cloison(-1); if (part) particules(part.P.filter(p => p.k !== 2 && p.z <= VOIES(5) - .1), v, m, base);
       },
@@ -311,7 +311,7 @@
     if (piste.perdu()) { recree(); return; }
     const phase = E.phase, s = course ? (heure() - E.course.t0) / 1000 : 0, t = course ? course.temps(s) : 0, portrait = scene.clientWidth < 560, L = course ? course.L : 0; let vue, chevaux, vit = 0;
     if (!course) { // aux boîtes : la caméra glisse lentement
-      chevaux = E.partants.map((p, i) => ({ p, no: i, voie: i, x: .12, f0: NF, mix: 0 })); const k = ts / 1000; vue = { cx: -.55 + Math.sin(k * .21) * .35, large: (portrait ? 6.6 : 9.4) + Math.sin(k * .16) * .25, base: portrait ? .72 : .8, boites: 0, porte: 0, L: 9999, fl: 0, eclat: 0 };
+      chevaux = E.partants.map((p, i) => ({ p, no: i, voie: i, x: .12, f0: NF, mix: 0 })); const k = ts / 1000; vue = { cx: (portrait ? -1.0 : -1.3) + Math.sin(k * .21) * .35, large: (portrait ? 6.6 : 9.4) + Math.sin(k * .16) * .25, base: portrait ? .72 : .8, boites: 0, porte: 0, L: 9999, fl: 0, eclat: 0 };
       q2chrono();
     } else {
       sonsCourse(s, t); vit = course.vitesse(t); const lent = course.lent(s), enVie = t > .02;
@@ -347,7 +347,7 @@
   }
   function photoFinish(g) { // la photo : chaque cheval à l'écart exact de son passage sur la ligne
     faits.photo = 1; const c = q('.ch-ph'), l = c.width, h = c.height, W = cv.width, H = cv.height; piste.taille(l, h);
-    piste.photo({ large: 5.6, base: .42, ligne: .74, chevaux: E.partants.map((p, i) => { const ti = course.passage(i), f = Math.floor((((course.phase(i, g[0][0]) % 1) + 1) % 1) * NF) % NF; return { p, no: i, voie: i, x: -(ti - g[0][0]) * 17, f0: f, mix: 0 }; }) });
+    piste.photo({ large: 7.3, base: .22, ligne: .8, chevaux: E.partants.map((p, i) => { const ti = course.passage(i), f = Math.floor((((course.phase(i, g[0][0]) % 1) + 1) % 1) * NF) % NF; return { p, no: i, voie: i, x: -(ti - g[0][0]) * 17, f0: f, mix: 0 }; }) });
     c.getContext('2d').drawImage(cv, 0, 0); piste.taille(W, H); q('.ch-ph-e').textContent = 'Écart : ' + ((g[1][0] - g[0][0])).toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' s'; q('.ch-arrivee').classList.add('vu', 'photo'); Sons.joue('roulement_tambour', { v: .5 });
   }
 
@@ -403,7 +403,7 @@
       <div class="ch-tetes" aria-hidden="true"></div><div class="ch-cris" aria-hidden="true"></div>
       <div class="ch-haut"><div class="ch-etat" role="status"><b>La piste se prépare</b><span></span></div><div class="ch-chrono" aria-label="Temps restant pour parier"><b>–</b><small>s</small><i></i></div></div>
       <div class="ch-bas"><div class="ch-parcours" aria-hidden="true"></div><div class="ch-rang" aria-hidden="true"></div></div>
-      <div class="ch-arrivee"><figure class="ch-photo-finish"><canvas class="ch-ph" width="840" height="400"></canvas><i></i><figcaption><b>Photo-finish</b><span class="ch-ph-e"></span></figcaption></figure><div class="ch-tableau"></div><div class="ch-net" role="status"></div></div>
+      <div class="ch-arrivee"><figure class="ch-photo-finish"><canvas class="ch-ph" width="840" height="450"></canvas><i></i><figcaption><b>Photo-finish</b><span class="ch-ph-e"></span></figcaption></figure><div class="ch-tableau"></div><div class="ch-net" role="status"></div></div>
     </div>
     <section class="cz-panel ch-carte" data-mode="simple"><div class="cz-seg ch-modes" role="group" aria-label="Type de pari"><button type="button" class="active" data-mode="simple" aria-pressed="true" data-son="">Gagnant ou placé</button><button type="button" data-mode="couple" aria-pressed="false" data-son="">Couplé</button></div>
       <ul class="ch-partants"></ul>
@@ -425,5 +425,5 @@
     ferme() { ouvert = false; cancelAnimationFrame(boucle); rienNeSuit(); coupeSons(); Jeux.envoie('ch-sort'); },
     sync(m, room) { visages = {}; room.players.forEach(p => { visages[p.name.toLowerCase()] = p.cos; }); if (E && ouvert && !(m.x.ch && m.x.ch.la) && Date.now() - dernierEntre > 2500) entre(); if (pisteLegere !== null && pisteLegere !== leger() && piste) recree(); }
   });
-  window._ch = { etat: () => E, course: () => course, Course, piste: () => piste, vue: () => cam, fige: s => { fige = s; cam = null; } }; // pour les tests
+  window._ch = { etat: () => E, course: () => course, Course, piste: () => piste, vue: () => cam, fige: s => { fige = s; cam = null; }, photo: () => photoFinish(faits.ordreFin) }; // pour les tests
 })();
