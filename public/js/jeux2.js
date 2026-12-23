@@ -195,7 +195,7 @@ let pkLastSnd = 0;
 const pkSnd = (name, note) => { const t = performance.now(); if (t - pkLastSnd < 16 && name === 'pkpeg') return; pkLastSnd = t; S.pkNote = note == null ? Math.random() : note; sound(name); };
 
 function pkDrawStatic() {
-  const n = S.pkRows, g = S.pkGeo = pkGeo(n), mults = PKT.multipliers(n, S.pkRisk), cv = $('pkCanvas'), dpr = Math.min(2, window.devicePixelRatio || 1);
+  const n = S.pkRows, g = S.pkGeo = pkGeo(n), mults = PKT.multipliers(n, S.pkRisk), cv = $('pkCanvas'), dpr = Leger.actif() ? 1 : Math.min(2, window.devicePixelRatio || 1);
   cv.width = g.W * dpr; cv.height = g.H * dpr; cv.style.aspectRatio = g.W + ' / ' + g.H;
   const off = S.pkStatic = document.createElement('canvas'); off.width = cv.width; off.height = cv.height;
   const c = off.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -235,7 +235,7 @@ function pkPaintFrame(now) {
   }
   for (const b of S.pkBalls || []) { // billes
     if (b.pos && b.vis) { const gr = c.createRadialGradient(b.pos.x - g.br * .35, b.pos.y - g.br * .35, 1, b.pos.x, b.pos.y, g.br);
-      gr.addColorStop(0, '#fff'); gr.addColorStop(.35, b.col); gr.addColorStop(1, '#7a0f2a'); c.beginPath(); c.arc(b.pos.x, b.pos.y, g.br, 0, 7); c.fillStyle = gr; c.shadowColor = b.col; c.shadowBlur = 8; c.fill(); c.shadowBlur = 0; }
+      gr.addColorStop(0, '#fff'); gr.addColorStop(.35, b.col); gr.addColorStop(1, '#7a0f2a'); c.beginPath(); c.arc(b.pos.x, b.pos.y, g.br, 0, 7); c.fillStyle = gr; if (!Leger.actif()) { c.shadowColor = b.col; c.shadowBlur = 8; } c.fill(); c.shadowBlur = 0; }
   }
 }
 function pkBallPos(b, now) { // position de la bille (ou null) + événements (touche un piton / tombe dans une case)

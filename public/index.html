@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#150d22">
+    <meta name="theme-color" content="#0d0a09">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Crash P2P">
@@ -11,208 +11,105 @@
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="icon" href="/icons/icon-192.png">
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-    <title>Crash P2P - Aviator Pro Ultimate</title>
+    <title>Crash P2P Arena</title>
+    <meta name="description" content="Le casino privé entre amis. Jetons fictifs.">
     <link rel="stylesheet" href="/style.css?v=1">
     <link rel="stylesheet" href="/css/casino.css?v=1">
-    <link rel="stylesheet" href="/css/shell.css?v=1">
     <link rel="stylesheet" href="/css/jeux-a.css?v=1">
     <link rel="stylesheet" href="/css/jeux-b.css?v=1">
     <link rel="stylesheet" href="/css/jeux-c.css?v=1">
     <link rel="stylesheet" href="/css/machine.css?v=1">
     <link rel="stylesheet" href="/css/epice.css?v=1">
     <link rel="stylesheet" href="/css/phenix.css?v=1">
+    <link rel="stylesheet" href="/css/amis.css?v=1">
     <link rel="stylesheet" href="/css/mondes.css?v=1">
     <link rel="stylesheet" href="/css/kit.css?v=1">
+    <link rel="stylesheet" href="/css/shell.css?v=1">
+    <link rel="stylesheet" href="/css/accueil.css?v=1">
+    <link rel="stylesheet" href="/css/menu.css?v=1">
+    <link rel="stylesheet" href="/css/table-cartes.css?v=1">
+    <link rel="stylesheet" href="/css/final.css?v=1">
+    <link rel="stylesheet" href="/css/tuto.css?v=1">
+    <link rel="stylesheet" href="/css/leger.css?v=1">
+    <link rel="stylesheet" href="/css/roulette.css?v=1">
     <link rel="preload" href="/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
     <div class="container">
-        <h1 class="sh-logo"><span class="sh-logo-t">Crash P2P Arena</span><span class="sh-logo-s">Casino entre amis</span></h1>
+        <h1 class="ac-logo"><img src="/img/salon/logo.webp" width="820" height="485" alt="Crash P2P Arena"></h1>
 
-        <!-- 1. AUTH SCREEN -->
+        <!-- 1. CONNEXION ET ACCUEIL (js/accueil.js · css/accueil.css) -->
         <div id="auth-screen">
-            <div class="sh-vip" id="loginCard">
-                <div class="sh-vip-top"><span class="sh-vip-emv" aria-hidden="true"></span><span class="sh-vip-brand">Carte membre<b>VIP</b></span></div>
-                <h3 class="sh-vip-title">Connexion</h3>
-                <p class="sh-note">Ton compte garde ta partie : tu peux rafraîchir la page sans rien perdre.</p>
-                <label class="sh-field"><span class="cz-label">Pseudo</span>
-                    <input type="text" id="authUser" placeholder="Ton pseudo" maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
-                <label class="sh-field"><span class="cz-label">Mot de passe</span>
-                    <input type="password" id="authPass" placeholder="6 caractères minimum" maxlength="100" autocomplete="current-password" onkeydown="if(event.key==='Enter')authSubmit('login')"></label>
-                <button class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block" onclick="authSubmit('login')">Se connecter</button>
-                <div class="sh-or"><span>pas encore membre ?</span></div>
-                <button class="cz-btn cz-btn--ghost cz-btn--block" onclick="authSubmit('register')">Créer un compte</button>
-                <div class="sh-vip-suits" aria-hidden="true">♠ ♥ ♣ ♦</div>
-            </div>
+            <form id="loginCard" class="ac-bloc ac-connexion" data-mode="login" onsubmit="authSubmit(this.dataset.mode);return false">
+                <h2 id="acTitre">Entre au salon</h2>
+                <label class="ac-champ"><span>Pseudo</span>
+                    <input type="text" id="authUser" maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false" enterkeyhint="next"></label>
+                <label class="ac-champ"><span>Mot de passe</span>
+                    <input type="password" id="authPass" maxlength="100" autocomplete="current-password" enterkeyhint="go">
+                    <button type="button" class="ac-oeil" id="acOeil" aria-label="Afficher le mot de passe" aria-pressed="false"></button></label>
+                <button type="submit" id="acEntrer" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block">Entrer</button>
+                <p class="ac-bascule"><span id="acQuestion">Première visite ?</span> <button type="button" id="acMode">Créer un compte</button></p>
+            </form>
             <div id="roomCards" class="hidden">
-            <div class="sh-user">
-                <span class="sh-user-hi"><span class="cz-label">Connecté</span><b id="whoami"></b></span>
-                <button class="cz-btn cz-btn--ghost" onclick="openMe()">👤 Profil</button>
-                <button class="cz-btn cz-btn--ghost sh-user-out" onclick="logout()">Déconnexion</button>
-            </div>
-            <section class="cz-panel sh-card sh-stake">
-                <h3 class="sh-h">Ta mise d'entrée</h3>
-                <p class="sh-note">Tu entres dans la room avec cette somme, que les autres joueurs voient. Elle est convertie en jetons, et à la fin le pot est redistribué selon la performance de chacun.</p>
-                <div class="sh-stake-chips"><button class="cz-chip cz-chip--50" data-v="5" onclick="setStake(5)">5 €</button><button class="cz-chip cz-chip--10" data-v="10" onclick="setStake(10)">10 €</button><button class="cz-chip cz-chip--100" data-v="20" onclick="setStake(20)">20 €</button><button class="cz-chip cz-chip--500" data-v="50" onclick="setStake(50)">50 €</button></div>
-                <label class="sh-stake-in"><span class="cz-label">Autre montant</span><input type="number" id="stakeInput" value="10" min="0.1" step="0.1" inputmode="decimal" oninput="onStakeInput()" placeholder="Montant en €"><i aria-hidden="true">€</i></label>
-                <p id="stakeInfo" class="sh-stake-info"></p>
-            </section>
-            <section class="cz-panel sh-card sh-create">
-                <h3 class="sh-h">Créer une room</h3>
-                <span class="cz-label">Durée de la session</span>
-                <div class="cz-seg sh-dur" role="group" aria-label="Durée de la session"><button type="button" data-v="1" onclick="setDuration(1)">1<small>min</small></button><button type="button" data-v="3" onclick="setDuration(3)">3<small>min</small></button><button type="button" data-v="5" class="on" onclick="setDuration(5)">5<small>min</small></button><button type="button" data-v="10" onclick="setDuration(10)">10<small>min</small></button><button type="button" data-v="15" onclick="setDuration(15)">15<small>min</small></button></div>
-                <input type="hidden" id="duration" value="5">
-                <button class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block" onclick="createRoom()">Créer la partie</button>
-            </section>
-            <div class="sh-or"><span>ou</span></div>
-            <section class="cz-panel sh-card sh-join">
-                <h3 class="sh-h">Rejoindre une room</h3>
-                <input type="text" id="roomCodeInput" class="sh-code-in" placeholder="CODE" aria-label="Code de la room (4 caractères)" maxlength="10" autocapitalize="characters" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')joinRoom()">
-                <button class="cz-btn cz-btn--green cz-btn--xl cz-btn--block" onclick="joinRoom()">Rejoindre</button>
-            </section>
+                <button type="button" class="ac-moi" onclick="openMe()" aria-label="Mon profil"><span id="acMoiAv"></span><span class="ac-moi-t"><b id="whoami"></b><small id="acMoiNiv"></small></span></button>
+                <div id="amisAccueil"></div>
+                <div class="ac-actions">
+                    <button type="button" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block" data-ac="creer">Créer une partie</button>
+                    <button type="button" class="cz-btn cz-btn--ghost cz-btn--xl cz-btn--block" data-ac="rejoindre">J'ai un code</button>
+                </div>
+                <!-- Réglages de la partie : feuille qui monte sur téléphone, toujours visible sur ordinateur -->
+                <div id="acFeuille" class="ac-feuille" data-mode="creer">
+                    <div class="ac-voile" data-ac="ferme"></div>
+                    <div class="ac-carte" role="dialog" aria-label="Nouvelle partie">
+                        <div class="cz-seg ac-onglets" role="group" aria-label="Que veux-tu faire ?"><button type="button" class="on" data-ac="creer">Créer</button><button type="button" data-ac="rejoindre">Rejoindre</button></div>
+                        <div class="ac-tete"><h2 id="acFTitre">Nouvelle partie</h2><button type="button" class="ac-fermer" data-ac="ferme" aria-label="Fermer"></button></div>
+                        <label class="ac-code pour-rejoindre"><span class="ac-lab">Code de la partie</span>
+                            <input type="text" id="roomCodeInput" maxlength="10" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-label="Code de la partie, 4 caractères" onkeydown="if(event.key==='Enter')joinRoom()"><span class="ac-cases" aria-hidden="true"><i></i><i></i><i></i><i></i></span></label>
+                        <div class="ac-mise">
+                            <div class="ac-mise-h"><span class="ac-lab">Ta mise</span><p id="stakeInfo"></p></div>
+                            <label class="ac-montant"><input type="number" id="stakeInput" value="10" min="0.1" step="0.1" inputmode="decimal" oninput="onStakeInput()" aria-label="Ta mise en euros"><i aria-hidden="true">€</i></label>
+                            <div class="sh-stake-chips" id="acJetons"></div>
+                        </div>
+                        <div class="pour-creer"><span class="ac-lab">Durée</span>
+                            <div class="cz-seg sh-dur" role="group" aria-label="Durée de la partie"><button type="button" data-v="1" onclick="setDuration(1)">1 min</button><button type="button" data-v="3" onclick="setDuration(3)">3</button><button type="button" data-v="5" class="on" onclick="setDuration(5)">5</button><button type="button" data-v="10" onclick="setDuration(10)">10</button><button type="button" data-v="15" onclick="setDuration(15)">15</button></div>
+                            <input type="hidden" id="duration" value="5"></div>
+                        <button type="button" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block pour-creer" onclick="createRoom()">Ouvrir la table</button>
+                        <button type="button" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block pour-rejoindre" onclick="joinRoom()">Rejoindre la table</button>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <!-- 2. LOBBY PRINCIPAL -->
+        <!-- 2. SALON D'ATTENTE : la table, les fauteuils, le pot (dessinés par js/accueil.js) -->
         <div id="lobby" class="hidden">
-            <div class="sh-table cz-felt">
-                <span class="cz-label">Salon d'attente</span>
-                <div class="sh-table-code"><small>Code de la room</small><b id="displayCode"></b></div>
-                <div class="sh-pot"><span class="sh-pot-chips" aria-hidden="true"><i></i><i></i><i></i></span><small>Pot total</small><b id="potTotal">0 €</b></div>
+            <div class="sa-table">
+                <button type="button" class="sa-code" id="saCode" aria-label="Copier le code de la partie"><small>Code de la table</small><b id="displayCode"></b><em id="saCopie">Toucher pour copier</em></button>
+                <div class="sa-scene"><img class="sa-img" src="/img/salon/table.webp" width="880" height="818" alt="">
+                    <div class="sa-pot" id="saPot"></div>
+                    <ul id="playersList"></ul>
+                    <p class="sa-total"><small>Pot</small><b id="potTotal">0 €</b></p>
+                </div>
             </div>
-            <section class="cz-panel sh-card sh-seats">
-                <h4 class="sh-h">Joueurs à la table</h4>
-                <ul id="playersList"></ul>
-            </section>
-
-            <div id="adminControls" class="hidden">
-                <p class="sh-note sh-center">Tu es l'hôte : lance la session quand tout le monde est là.</p>
-                <button class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block" onclick="launchGame()">🎰 Lancer la session</button>
+            <div class="sa-cote">
+                <div id="adminControls" class="hidden">
+                    <button class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block" onclick="launchGame()">Lancer la partie</button>
+                </div>
+                <div id="playerWaitingGame" class="hidden"><p><span class="sh-dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="saAttente">L'hôte va lancer la partie</span></p></div>
+                <section id="salonInviter" class="cz-panel"></section>
+                <button class="cz-btn cz-btn--ghost cz-btn--block sh-leave" onclick="leaveRoom()">Quitter la table</button>
             </div>
-
-            <div id="playerWaitingGame" class="hidden">
-                <p><span class="sh-dots" aria-hidden="true"><i></i><i></i><i></i></span>L'hôte va bientôt lancer la session…</p>
-            </div>
-            <button class="cz-btn cz-btn--ghost cz-btn--block sh-leave" onclick="leaveRoom()">Quitter la room</button>
         </div>
 
-        <!-- 3. HUB CENTRAL DE SÉLECTION DES JEUX -->
+        <!-- 3. MENU DES JEUX : construit par js/hub.js à partir de js/catalogue.js -->
         <div id="game-hub" class="hidden">
             <div class="cz-topbar">
                 <span class="cz-tb-timer">⏳ <span class="sessionTimerDisplay">--:--</span></span>
+                <button type="button" class="mj-code" onclick="copyRoomCode()" aria-label="Copier le code de la partie"><small>Code</small><b class="codePartie"></b></button>
                 <span class="cz-tb-bal"><span class="playerBalance">1000</span> 🪙</span>
                 <button class="musicBtn cz-btn cz-btn--ghost cz-btn--icon" onclick="toggleMusic()" title="Musique on/off" aria-label="Musique on/off">🎵</button>
             </div>
-            <div class="sh-hub-head"><h2>Choisis ta table</h2><p class="sh-note">Tous les jeux comptent pour la compétition commune.</p></div>
-            <div class="app-grid">
-                <div class="app-tile" role="button" tabindex="0" onclick="switchGame('Crash Out')" onkeydown="if(event.key==='Enter'||event.key===' ')switchGame('Crash Out')" title="Crash Out — style Aviator, RTP 98,5 %">
-                    <div class="app-icon"><svg viewBox="0 0 120 120"><defs><linearGradient id="gC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1147"/><stop offset=".55" stop-color="#7a2a6a"/><stop offset="1" stop-color="#ff8a3c"/></linearGradient><linearGradient id="gCt" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ffb347" stop-opacity="0"/><stop offset="1" stop-color="#ffd27a"/></linearGradient><radialGradient id="gCs" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff3c4"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs>
-<rect width="120" height="120" fill="url(#gC)"/><circle cx="22" cy="100" r="26" fill="url(#gCs)" opacity=".7"/>
-<g fill="#fff" opacity=".8"><circle cx="18" cy="16" r="1"/><circle cx="46" cy="10" r="1.2"/><circle cx="96" cy="22" r="1"/><circle cx="74" cy="8" r=".8"/><circle cx="108" cy="50" r=".9"/><circle cx="12" cy="44" r=".8"/></g>
-<path d="M8 104 C 34 102, 58 90, 78 62 S 96 34, 104 24" fill="none" stroke="url(#gCt)" stroke-width="5" stroke-linecap="round" opacity=".9"/>
-<path d="M8 104 L 104 104" stroke="#fff" stroke-opacity=".15"/>
-<g class="app-plane" transform="translate(88 34) rotate(-38)"><path d="M-22 -3 L-6 -3 L6 -14 L11 -14 L5 -3 L20 -3 C26 -3 27 3 20 3 L5 3 L11 14 L6 14 L-6 3 L-22 3 L-26 9 L-29 9 L-26 0 L-29 -9 L-26 -9 Z" fill="#fff"/><path d="M-6 -3 L6 -14 L11 -14 L5 -3 Z" fill="#ff4d6d"/><circle cx="12" cy="0" r="2" fill="#38bdf8"/></g>
-<g font-family="system-ui,sans-serif" font-weight="900"><rect x="10" y="10" width="42" height="19" rx="9" fill="#000" opacity=".35"/><text x="31" y="24" text-anchor="middle" font-size="14" fill="#7CFFB2">x12.4</text></g></svg></div><span class="app-name">Crash</span>
-                </div>
-                <div class="app-tile" role="button" tabindex="0" onclick="switchGame('Icefield')" onkeydown="if(event.key==='Enter'||event.key===' ')switchGame('Icefield')" title="Icefield — traversée du Yéti, RTP 98,5 %">
-                    <div class="app-icon"><svg viewBox="0 0 120 120"><defs><linearGradient id="gI" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe9ff"/><stop offset=".5" stop-color="#3ea8f0"/><stop offset="1" stop-color="#0b3d91"/></linearGradient><linearGradient id="gIt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8f8ff"/><stop offset="1" stop-color="#7cc7f5"/></linearGradient></defs>
-<rect width="120" height="120" fill="url(#gI)"/>
-<path d="M0 70 L24 38 L38 56 L58 24 L84 62 L98 46 L120 72 L120 120 L0 120Z" fill="#e9f7ff" opacity=".85"/><path d="M58 24 L50 40 L58 36 L64 44 Z" fill="#fff"/>
-<g stroke="#0b3d91" stroke-opacity=".35" stroke-width="1.2"><rect x="6" y="78" width="26" height="22" rx="5" fill="url(#gIt)"/><rect x="36" y="78" width="26" height="22" rx="5" fill="url(#gIt)"/><rect x="66" y="78" width="26" height="22" rx="5" fill="#0b2a63" stroke="#7cc7f5"/><rect x="96" y="78" width="20" height="22" rx="5" fill="url(#gIt)"/><rect x="6" y="104" width="26" height="14" rx="5" fill="url(#gIt)"/><rect x="36" y="104" width="26" height="14" rx="5" fill="url(#gIt)"/><rect x="66" y="104" width="26" height="14" rx="5" fill="url(#gIt)"/></g>
-<path d="M70 82 L76 90 L72 94 L80 99" fill="none" stroke="#7cc7f5" stroke-width="1.6"/>
-<g class="app-yeti"><ellipse cx="46" cy="62" rx="22" ry="21" fill="#fff"/><path d="M26 56 C 22 46, 30 40, 36 46 M66 56 C 70 46, 62 40, 56 46" fill="#fff"/><ellipse cx="46" cy="64" rx="14" ry="12" fill="#dff3ff"/><circle cx="39" cy="58" r="3.4" fill="#0b2a63"/><circle cx="53" cy="58" r="3.4" fill="#0b2a63"/><circle cx="40" cy="57" r="1" fill="#fff"/><circle cx="54" cy="57" r="1" fill="#fff"/><path d="M40 68 Q46 74 52 68" fill="#0b2a63"/><path d="M42 69 L44 72 L46 69 Z M46 69 L48 72 L50 69Z" fill="#fff"/></g></svg></div><span class="app-name">Icefield</span>
-                </div>
-                <div class="app-tile" role="button" tabindex="0" onclick="switchGame('Just mixed')" onkeydown="if(event.key==='Enter'||event.key===' ')switchGame('Just mixed')" title="Just Mixed — 3 gobelets, RTP 98,5 %">
-                    <div class="app-icon"><svg viewBox="0 0 120 120"><defs><radialGradient id="gJ" cx=".5" cy=".35" r=".9"><stop offset="0" stop-color="#22a869"/><stop offset="1" stop-color="#064e3b"/></radialGradient><linearGradient id="gJc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b91c1c"/><stop offset=".45" stop-color="#ff5a4d"/><stop offset="1" stop-color="#8f1414"/></linearGradient></defs>
-<rect width="120" height="120" fill="url(#gJ)"/><ellipse cx="60" cy="96" rx="52" ry="10" fill="#000" opacity=".2"/>
-<g><ellipse cx="22" cy="92" rx="17" ry="4" fill="#000" opacity=".3"/><path d="M8 52 L36 52 L32 90 L12 90 Z" fill="url(#gJc)"/><ellipse cx="22" cy="52" rx="14" ry="4" fill="#ff8a7d"/><path d="M12 64 L32 64" stroke="#fff" stroke-opacity=".4" stroke-width="3"/></g>
-<g><ellipse cx="98" cy="92" rx="17" ry="4" fill="#000" opacity=".3"/><path d="M84 52 L112 52 L108 90 L88 90 Z" fill="url(#gJc)"/><ellipse cx="98" cy="52" rx="14" ry="4" fill="#ff8a7d"/><path d="M88 64 L108 64" stroke="#fff" stroke-opacity=".4" stroke-width="3"/></g>
-<g class="app-cup"><ellipse cx="60" cy="94" rx="17" ry="4" fill="#000" opacity=".3"/><circle cx="60" cy="86" r="7" fill="#ffd45c"/><circle cx="58" cy="84" r="2.4" fill="#fff" opacity=".7"/><g transform="translate(0 -26) rotate(-12 60 50)"><path d="M46 38 L74 38 L70 76 L50 76 Z" fill="url(#gJc)"/><ellipse cx="60" cy="38" rx="14" ry="4" fill="#ff8a7d"/><path d="M50 50 L70 50" stroke="#fff" stroke-opacity=".4" stroke-width="3"/></g></g>
-<g fill="#ffd45c" font-family="system-ui" font-weight="900" font-size="15" opacity=".95"><text x="58" y="20">?</text></g></svg></div><span class="app-name">Just Mixed</span>
-                </div>
-                <div class="app-tile" role="button" tabindex="0" onclick="switchGame('Chicken Road')" onkeydown="if(event.key==='Enter'||event.key===' ')switchGame('Chicken Road')" title="Chicken Road — 3 modes, RTP 98,5 %">
-                    <div class="app-icon"><svg viewBox="0 0 120 120"><defs><linearGradient id="gH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5cbf5e"/><stop offset="1" stop-color="#2e7d32"/></linearGradient></defs>
-<rect width="120" height="120" fill="#3b3f4c"/><rect width="120" height="28" fill="url(#gH)"/><rect y="92" width="120" height="28" fill="url(#gH)"/>
-<g fill="#fff" opacity=".75"><rect x="8" y="58" width="18" height="4" rx="2"/><rect x="38" y="58" width="18" height="4" rx="2"/><rect x="68" y="58" width="18" height="4" rx="2"/><rect x="98" y="58" width="18" height="4" rx="2"/></g>
-<g fill="#ffe066"><rect x="0" y="27" width="120" height="3"/><rect x="0" y="90" width="120" height="3"/></g>
-<g transform="translate(14 38)"><rect width="44" height="20" rx="8" fill="#ff6a00"/><path d="M10 0 L16 -9 L32 -9 L38 0Z" fill="#ff8c3a"/><path d="M16 -7 L22 -7 L22 0 L14 0Z M25 -7 L31 -7 L35 0 L25 0Z" fill="#bfe9ff"/><circle cx="10" cy="21" r="6" fill="#111"/><circle cx="34" cy="21" r="6" fill="#111"/><circle cx="10" cy="21" r="2.4" fill="#bbb"/><circle cx="34" cy="21" r="2.4" fill="#bbb"/><rect x="40" y="8" width="6" height="5" rx="2" fill="#fff59d"/></g>
-<g class="app-chick" transform="translate(70 66)"><ellipse cx="14" cy="26" rx="14" ry="3" fill="#000" opacity=".25"/><ellipse cx="14" cy="14" rx="13" ry="12" fill="#fff"/><circle cx="21" cy="6" r="8" fill="#fff"/><path d="M19 -3 C 18 -9, 24 -9, 23 -3 C 26 -8, 30 -4, 26 0Z" fill="#e53935"/><path d="M27 7 L34 9 L27 11Z" fill="#ffb300"/><circle cx="23" cy="5" r="1.8" fill="#111"/><path d="M1 12 C -3 14, -2 20, 4 20Z" fill="#e9e9e9"/><path d="M10 25 L8 31 M18 25 L20 31" stroke="#ffb300" stroke-width="2.2" stroke-linecap="round"/></g></svg></div><span class="app-name">Chicken Road</span>
-                </div>
-                <div class="app-tile" role="button" tabindex="0" onclick="switchGame('Arrows X')" onkeydown="if(event.key==='Enter'||event.key===' ')switchGame('Arrows X')" title="Arrows X — fléchettes sur cible, RTP 98,5 %">
-                    <div class="app-icon"><svg viewBox="0 0 120 120"><defs><radialGradient id="gA" cx=".5" cy=".4" r=".85"><stop offset="0" stop-color="#7e2bc7"/><stop offset="1" stop-color="#241046"/></radialGradient></defs>
-<rect width="120" height="120" fill="url(#gA)"/><ellipse cx="54" cy="104" rx="40" ry="6" fill="#000" opacity=".3"/>
-<g transform="translate(54 56)"><circle r="40" fill="#f5f5f5"/><circle r="40" fill="none" stroke="#ffd45c" stroke-width="3"/><circle r="32" fill="#e53950"/><circle r="24" fill="#f5f5f5"/><circle r="17" fill="#e53950"/><circle r="10" fill="#f5f5f5"/><circle r="5" fill="#ffc400"/></g>
-<g class="app-arrow" transform="translate(58 58) rotate(-38)"><rect x="0" y="-2" width="58" height="4" rx="2" fill="#d7a76a"/><path d="M0 0 L-8 -4 L-8 4Z" fill="#cfd8dc"/><path d="M50 -2 L66 -12 L62 -2Z M50 2 L66 12 L62 2Z M42 -2 L56 -9 L54 -2Z M42 2 L56 9 L54 2Z" fill="#38bdf8"/></g>
-<g fill="#ffd45c" opacity=".9"><path d="M98 14 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z"/><circle cx="14" cy="20" r="1.6"/><circle cx="104" cy="96" r="1.4"/></g></svg></div><span class="app-name">Arrows X</span>
-                </div>
-                <div class="app-tile" role="button" tabindex="0" onclick="switchGame('Roulette')" onkeydown="if(event.key==='Enter'||event.key===' ')switchGame('Roulette')" title="Roulette européenne — roue réelle, edge 2,70 %">
-                    <div class="app-icon"><svg viewBox="0 0 120 120"><defs><radialGradient id="gR" cx=".5" cy=".4" r=".9"><stop offset="0" stop-color="#7a1020"/><stop offset="1" stop-color="#26050b"/></radialGradient><radialGradient id="gRh" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#b8862b"/></radialGradient></defs>
-<rect width="120" height="120" fill="url(#gR)"/><ellipse cx="60" cy="108" rx="40" ry="5" fill="#000" opacity=".3"/>
-<circle cx="60" cy="60" r="52" fill="url(#gRh)"/><circle cx="60" cy="60" r="47" fill="#2b1608"/>
-<g class="app-wheel"><path d="M60.0 16.0 A44 44 0 0 1 82.0 21.9 L69.0 44.4 A18 18 0 0 0 60.0 42.0Z" fill="#0f8a4a" stroke="#d4a24c" stroke-width=".8"/><path d="M82.0 21.9 A44 44 0 0 1 98.1 38.0 L75.6 51.0 A18 18 0 0 0 69.0 44.4Z" fill="#0b0b10" stroke="#d4a24c" stroke-width=".8"/><path d="M98.1 38.0 A44 44 0 0 1 104.0 60.0 L78.0 60.0 A18 18 0 0 0 75.6 51.0Z" fill="#d2152e" stroke="#d4a24c" stroke-width=".8"/><path d="M104.0 60.0 A44 44 0 0 1 98.1 82.0 L75.6 69.0 A18 18 0 0 0 78.0 60.0Z" fill="#0b0b10" stroke="#d4a24c" stroke-width=".8"/><path d="M98.1 82.0 A44 44 0 0 1 82.0 98.1 L69.0 75.6 A18 18 0 0 0 75.6 69.0Z" fill="#d2152e" stroke="#d4a24c" stroke-width=".8"/><path d="M82.0 98.1 A44 44 0 0 1 60.0 104.0 L60.0 78.0 A18 18 0 0 0 69.0 75.6Z" fill="#0b0b10" stroke="#d4a24c" stroke-width=".8"/><path d="M60.0 104.0 A44 44 0 0 1 38.0 98.1 L51.0 75.6 A18 18 0 0 0 60.0 78.0Z" fill="#d2152e" stroke="#d4a24c" stroke-width=".8"/><path d="M38.0 98.1 A44 44 0 0 1 21.9 82.0 L44.4 69.0 A18 18 0 0 0 51.0 75.6Z" fill="#0b0b10" stroke="#d4a24c" stroke-width=".8"/><path d="M21.9 82.0 A44 44 0 0 1 16.0 60.0 L42.0 60.0 A18 18 0 0 0 44.4 69.0Z" fill="#d2152e" stroke="#d4a24c" stroke-width=".8"/><path d="M16.0 60.0 A44 44 0 0 1 21.9 38.0 L44.4 51.0 A18 18 0 0 0 42.0 60.0Z" fill="#0b0b10" stroke="#d4a24c" stroke-width=".8"/><path d="M21.9 38.0 A44 44 0 0 1 38.0 21.9 L51.0 44.4 A18 18 0 0 0 44.4 51.0Z" fill="#d2152e" stroke="#d4a24c" stroke-width=".8"/><path d="M38.0 21.9 A44 44 0 0 1 60.0 16.0 L60.0 42.0 A18 18 0 0 0 51.0 44.4Z" fill="#0b0b10" stroke="#d4a24c" stroke-width=".8"/><circle cx="60" cy="60" r="16" fill="url(#gRh)"/><circle cx="60" cy="60" r="4" fill="#5a3a0a"/><path d="M60 46 L60 74 M46 60 L74 60" stroke="#8a5f14" stroke-width="2.5" stroke-linecap="round"/></g>
-<circle cx="86" cy="38" r="4.6" fill="#fff"/><circle cx="85" cy="37" r="1.6" fill="#fff" opacity=".9"/><circle cx="86" cy="38" r="4.6" fill="none" stroke="#000" stroke-opacity=".25"/></svg></div><span class="app-name">Roulette</span>
-                </div>
-                <div class="app-tile" role="button" tabindex="0" onclick="switchGame('Blackjack')" onkeydown="if(event.key==='Enter'||event.key===' ')switchGame('Blackjack')" title="Blackjack — règles classiques, blackjack payé 3:2">
-                    <div class="app-icon"><svg viewBox="0 0 120 120"><defs><radialGradient id="gB" cx=".5" cy=".3" r=".95"><stop offset="0" stop-color="#1f9d5c"/><stop offset="1" stop-color="#053b22"/></radialGradient></defs>
-<rect width="120" height="120" fill="url(#gB)"/><ellipse cx="60" cy="100" rx="44" ry="6" fill="#000" opacity=".25"/>
-<g transform="translate(36 60) rotate(-16)"><rect x="-22" y="-34" width="44" height="64" rx="6" fill="#fff"/><rect x="-22" y="-34" width="44" height="64" rx="6" fill="none" stroke="#ddd"/><text x="-16" y="-17" font-family="Georgia,serif" font-weight="900" font-size="17" fill="#111">A</text><path d="M0 -6 C -16 8, -10 20, 0 14 C 10 20, 16 8, 0 -6Z M0 10 L-4 22 L4 22Z" fill="#111"/></g>
-<g transform="translate(78 60) rotate(14)"><rect x="-22" y="-34" width="44" height="64" rx="6" fill="#fff"/><rect x="-22" y="-34" width="44" height="64" rx="6" fill="none" stroke="#ddd"/><text x="-16" y="-17" font-family="Georgia,serif" font-weight="900" font-size="17" fill="#d2152e">K</text><path d="M0 22 C -18 6, -8 -8, 0 2 C 8 -8, 18 6, 0 22Z" fill="#d2152e"/></g>
-<g><circle cx="22" cy="96" r="11" fill="#d2152e"/><circle cx="22" cy="96" r="11" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 4"/><circle cx="22" cy="96" r="6" fill="#a30f22"/><circle cx="96" cy="98" r="10" fill="#1d4ed8"/><circle cx="96" cy="98" r="10" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 4"/><circle cx="96" cy="98" r="5" fill="#1636a3"/></g>
-<text x="60" y="16" text-anchor="middle" font-family="system-ui" font-weight="900" font-size="12" fill="#ffd45c" letter-spacing="1">21</text></svg></div><span class="app-name">Blackjack</span>
-                </div>
-                <div class="app-tile" role="button" tabindex="0" onclick="switchGame('Mines')" onkeydown="if(event.key==='Enter'||event.key===' ')switchGame('Mines')" title="Mines — grille 5×5, 1 à 24 mines, RTP 98,5 %">
-                    <div class="app-icon"><svg viewBox="0 0 120 120"><defs><linearGradient id="gM" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0c4a6e"/><stop offset="1" stop-color="#0b1f3a"/></linearGradient><linearGradient id="gMt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4a6a"/><stop offset="1" stop-color="#1e293f"/></linearGradient><linearGradient id="gMg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ff5ff"/><stop offset="1" stop-color="#1fb6e8"/></linearGradient></defs>
-<rect width="120" height="120" fill="url(#gM)"/>
-<g stroke="#7aa0d8" stroke-opacity=".35"><rect x="10" y="14" width="30" height="30" rx="7" fill="#175a3e" stroke="#4ade80"/><rect x="45" y="14" width="30" height="30" rx="7" fill="url(#gMt)"/><rect x="80" y="14" width="30" height="30" rx="7" fill="url(#gMt)"/><rect x="10" y="49" width="30" height="30" rx="7" fill="url(#gMt)"/><rect x="45" y="49" width="30" height="30" rx="7" fill="#175a3e" stroke="#4ade80"/><rect x="80" y="49" width="30" height="30" rx="7" fill="url(#gMt)"/><rect x="10" y="84" width="30" height="26" rx="7" fill="url(#gMt)"/><rect x="45" y="84" width="30" height="26" rx="7" fill="url(#gMt)"/><rect x="80" y="84" width="30" height="26" rx="7" fill="#5b1620" stroke="#ff6b6b"/></g>
-<g fill="url(#gMg)" stroke="#fff" stroke-opacity=".7" stroke-width="1"><path d="M25 21 L33 27 L25 38 L17 27Z"/><path d="M60 56 L68 62 L60 73 L52 62Z"/></g><path d="M17 27 H33 M25 21 L25 38" stroke="#fff" stroke-opacity=".5"/><path d="M52 62 H68" stroke="#fff" stroke-opacity=".5"/>
-<g class="app-bomb"><circle cx="95" cy="99" r="11" fill="#14161c"/><circle cx="91" cy="95" r="3" fill="#fff" opacity=".35"/><rect x="92" y="85" width="7" height="5" rx="1.5" fill="#7b7f8a"/><path d="M96 85 C 98 80, 104 82, 104 77" fill="none" stroke="#d6a45c" stroke-width="2"/><g class="app-spark"><circle cx="104" cy="76" r="3.4" fill="#ffd45c"/><path d="M104 69 V73 M110 76 H106 M98 76 H102 M108 71 L105 74 M100 71 L103 74" stroke="#ff9d2e" stroke-width="1.6" stroke-linecap="round"/></g></g></svg></div><span class="app-name">Mines</span>
-                </div>
-                <div class="app-tile" role="button" tabindex="0" onclick="switchGame('Plinko')" onkeydown="if(event.key==='Enter'||event.key===' ')switchGame('Plinko')" title="Plinko — 8 à 16 rangées, 4 risques, multi-billes">
-                    <div class="app-icon"><svg viewBox="0 0 120 120"><defs><linearGradient id="gP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e1b4b"/><stop offset=".6" stop-color="#4338ca"/><stop offset="1" stop-color="#ec4899"/></linearGradient><radialGradient id="gPb" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#ff4d6d"/><stop offset="1" stop-color="#7a0f2a"/></radialGradient></defs>
-<rect width="120" height="120" fill="url(#gP)"/><g fill="#e6ecff"><circle cx="43.0" cy="34" r="2.3"/><circle cx="60.0" cy="34" r="2.3"/><circle cx="77.0" cy="34" r="2.3"/><circle cx="34.5" cy="49" r="2.3"/><circle cx="51.5" cy="49" r="2.3"/><circle cx="68.5" cy="49" r="2.3"/><circle cx="85.5" cy="49" r="2.3"/><circle cx="26.0" cy="64" r="2.3"/><circle cx="43.0" cy="64" r="2.3"/><circle cx="60.0" cy="64" r="2.3"/><circle cx="77.0" cy="64" r="2.3"/><circle cx="94.0" cy="64" r="2.3"/><circle cx="17.5" cy="79" r="2.3"/><circle cx="34.5" cy="79" r="2.3"/><circle cx="51.5" cy="79" r="2.3"/><circle cx="68.5" cy="79" r="2.3"/><circle cx="85.5" cy="79" r="2.3"/><circle cx="102.5" cy="79" r="2.3"/><circle cx="9.0" cy="94" r="2.3"/><circle cx="26.0" cy="94" r="2.3"/><circle cx="43.0" cy="94" r="2.3"/><circle cx="60.0" cy="94" r="2.3"/><circle cx="77.0" cy="94" r="2.3"/><circle cx="94.0" cy="94" r="2.3"/><circle cx="111.0" cy="94" r="2.3"/></g><rect x="8.0" y="102" width="13.6" height="10" rx="3" fill="#ff2b45"/><rect x="23.4" y="102" width="13.6" height="10" rx="3" fill="#ff7a2a"/><rect x="38.8" y="102" width="13.6" height="10" rx="3" fill="#ffc233"/><rect x="54.2" y="102" width="13.6" height="10" rx="3" fill="#ffe14a"/><rect x="69.6" y="102" width="13.6" height="10" rx="3" fill="#ffc233"/><rect x="85.0" y="102" width="13.6" height="10" rx="3" fill="#ff7a2a"/><rect x="100.4" y="102" width="13.6" height="10" rx="3" fill="#ff2b45"/>
-<path d="M60 8 C 60 14, 66 18, 68 26 S 62 38, 66 50" fill="none" stroke="#ff9aa9" stroke-width="3" stroke-linecap="round" opacity=".35"/>
-<g class="app-ball"><circle cx="66" cy="56" r="7.5" fill="url(#gPb)"/></g></svg></div><span class="app-name">Plinko</span>
-                </div>
-                <div class="app-tile" role="button" tabindex="0" onclick="switchGame('Dés')" onkeydown="if(event.key==='Enter'||event.key===' ')switchGame('Dés')" title="Dés — chance réglable de 0,01 % à 98 %, RTP 98,5 %">
-                    <div class="app-icon"><svg viewBox="0 0 120 120"><defs><linearGradient id="gD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f766e"/><stop offset="1" stop-color="#042f2e"/></linearGradient><linearGradient id="gDd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d9dee8"/></linearGradient></defs>
-<rect width="120" height="120" fill="url(#gD)"/><ellipse cx="60" cy="100" rx="46" ry="7" fill="#000" opacity=".3"/>
-<g transform="translate(40 60) rotate(-14)"><g class="app-dice1"><rect x="-27" y="-27" width="54" height="54" rx="11" fill="url(#gDd)" stroke="#b7bfce"/><circle cx="-14" cy="-14" r="3.1" fill="#d2152e"/><circle cx="14" cy="-14" r="3.1" fill="#d2152e"/><circle cx="0" cy="0" r="3.1" fill="#d2152e"/><circle cx="-14" cy="14" r="3.1" fill="#d2152e"/><circle cx="14" cy="14" r="3.1" fill="#d2152e"/></g></g>
-<g transform="translate(82 74) rotate(16)"><g class="app-dice2"><rect x="-21" y="-21" width="42" height="42" rx="9" fill="url(#gDd)" stroke="#b7bfce"/><circle cx="-11" cy="-11" r="2.4" fill="#111"/><circle cx="11" cy="11" r="2.4" fill="#111"/><circle cx="0" cy="0" r="2.4" fill="#111"/></g></g>
-<g fill="#ffd45c" opacity=".9"><path d="M96 18 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z"/><circle cx="16" cy="22" r="1.6"/></g></svg></div><span class="app-name">Dés</span>
-                </div>
-                <div class="app-tile" role="button" tabindex="0" onclick="switchGame('Hi-Lo')" onkeydown="if(event.key==='Enter'||event.key===' ')switchGame('Hi-Lo')" title="Hi-Lo — plus haut ou plus bas, série et encaissement, RTP 98,5 %">
-                    <div class="app-icon"><svg viewBox="0 0 120 120"><defs><linearGradient id="gL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e3a8a"/><stop offset="1" stop-color="#0b1437"/></linearGradient></defs>
-<rect width="120" height="120" fill="url(#gL)"/>
-<g transform="translate(60 62) rotate(-6)"><rect x="-27" y="-38" width="54" height="76" rx="8" fill="#fff"/><text x="-20" y="-18" font-family="Georgia,serif" font-weight="900" font-size="19" fill="#d2152e">Q</text><path d="M0 -4 C -14 8, -9 20, 0 15 C 9 20, 14 8, 0 -4Z M0 12 L-4 22 L4 22Z" fill="#d2152e" transform="translate(0 4)"/></g>
-<g class="app-up"><path d="M100 40 L112 54 L104 54 L104 66 L96 66 L96 54 L88 54Z" fill="#34d27a" stroke="#0b6b3a"/></g>
-<g class="app-down"><path d="M18 80 L26 80 L26 92 L34 92 L22 106 L10 92 L18 92Z" fill="#f87171" stroke="#8f1414"/></g>
-<g fill="#fff" opacity=".7"><circle cx="16" cy="18" r="1.4"/><circle cx="102" cy="16" r="1.2"/><circle cx="96" cy="104" r="1.2"/></g></svg></div><span class="app-name">Hi-Lo</span>
-                </div>
-                <div class="app-tile" role="button" tabindex="0" onclick="switchGame('Pile ou Face')" onkeydown="if(event.key==='Enter'||event.key===' ')switchGame('Pile ou Face')" title="Pile ou Face — 50/50, gain x1,97">
-                    <div class="app-icon"><svg viewBox="0 0 120 120"><defs><linearGradient id="gF" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c2d92"/><stop offset="1" stop-color="#2a0f3d"/></linearGradient><radialGradient id="gFc" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#fff1b5"/><stop offset=".55" stop-color="#f2b632"/><stop offset="1" stop-color="#b8741a"/></radialGradient></defs>
-<rect width="120" height="120" fill="url(#gF)"/><ellipse cx="60" cy="102" rx="30" ry="6" fill="#000" opacity=".35"/>
-<g class="app-coin"><ellipse cx="60" cy="58" rx="38" ry="38" fill="#b8741a"/><circle cx="60" cy="54" r="38" fill="url(#gFc)" stroke="#8a5410" stroke-width="3"/><circle cx="60" cy="54" r="29" fill="none" stroke="#fff3c4" stroke-opacity=".8" stroke-width="2" stroke-dasharray="3 4"/><text x="60" y="68" text-anchor="middle" font-family="Georgia,serif" font-weight="900" font-size="42" fill="#7a4b00">€</text><path d="M30 38 C 36 24, 52 18, 64 20" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/></g>
-<g fill="#ffd45c" opacity=".9"><path d="M100 22 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z"/><circle cx="16" cy="26" r="1.6"/><circle cx="104" cy="92" r="1.3"/></g></svg></div><span class="app-name">Pile ou Face</span>
-                </div>
-                <div class="app-tile" role="button" tabindex="0" onclick="switchGame('Supernova')" onkeydown="if(event.key==='Enter'||event.key===' ')switchGame('Supernova')" title="Supernova, machine à sous 4×4, vortex et jackpots">
-                    <div class="app-icon ph-vignette"><picture><source media="(max-width: 559px)" srcset="/img/phenix/banniere.webp"><img src="/img/phenix/tuile.webp" alt=""></picture></div><span class="app-name">Supernova</span>
-                </div>
-                <div class="app-tile" role="button" tabindex="0" onclick="switchGame('Machine à sous')" onkeydown="if(event.key==='Enter'||event.key===' ')switchGame('Machine à sous')" title="La Nuit du Loup — machine à sous, bonus et jackpots">
-                    <div class="app-icon"><svg viewBox="0 0 120 120"><defs><linearGradient id="gS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c0830"/><stop offset=".6" stop-color="#4a1346"/><stop offset="1" stop-color="#0a0410"/></linearGradient><radialGradient id="gSm" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#fffbe0"/><stop offset=".6" stop-color="#f4d98a"/><stop offset="1" stop-color="#b89440"/></radialGradient><radialGradient id="gSh" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe9a0" stop-opacity=".55"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient><radialGradient id="gSl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffb347" stop-opacity=".9"/><stop offset="1" stop-color="#ff7a00" stop-opacity="0"/></radialGradient></defs>
-<rect width="120" height="120" fill="url(#gS)"/>
-<g class="app-halo"><circle cx="74" cy="40" r="42" fill="url(#gSh)"/></g>
-<circle cx="74" cy="40" r="25" fill="url(#gSm)"/><circle cx="66" cy="34" r="5" fill="#d9bf74" opacity=".55"/><circle cx="83" cy="48" r="3.5" fill="#d9bf74" opacity=".5"/><circle cx="80" cy="30" r="2.2" fill="#d9bf74" opacity=".45"/>
-<g fill="#fff"><circle class="app-tw" cx="14" cy="16" r="1.3"/><circle class="app-tw tw2" cx="38" cy="10" r="1"/><circle class="app-tw" cx="108" cy="12" r="1.2"/><circle class="app-tw tw2" cx="22" cy="42" r=".9"/><circle class="app-tw" cx="112" cy="58" r=".9"/></g>
-<path d="M0 104 L0 90 C16 84 26 90 40 86 C54 82 64 90 80 86 C96 82 108 88 120 92 L120 120 L0 120Z" fill="#06030c"/>
-<path d="M30 100 L34 84 L44 80 L50 70 L54 56 L50 46 L56 50 L60 44 L64 52 C70 56 72 62 70 70 C76 74 82 76 90 74 L98 70 L96 80 C92 90 84 94 76 94 L72 100Z" fill="#0b0614" stroke="#7c2d92" stroke-width="1"/>
-<path d="M54 56 L50 46 L56 50 L60 44 L64 52" fill="#0b0614" stroke="#a855f7" stroke-width=".8"/>
-<circle cx="60" cy="52" r="1.6" fill="#ff3b3b"/>
-<g class="app-bulb"><line x1="18" y1="64" x2="18" y2="78" stroke="#6b3a12" stroke-width="1.2"/><circle cx="18" cy="86" r="11" fill="url(#gSl)"/><path d="M12 80 h12 l2 5 q-1 8 -8 9 q-7 -1 -8 -9z" fill="#ff9a2a" stroke="#7a3b00" stroke-width="1"/><rect x="14" y="78" width="8" height="2.5" rx="1" fill="#6b3a12"/></g>
-<g class="app-bulb b2"><line x1="104" y1="70" x2="104" y2="84" stroke="#6b3a12" stroke-width="1"/><circle cx="104" cy="90" r="9" fill="url(#gSl)"/><path d="M99 85 h10 l1.6 4 q-1 6.5 -6.6 7.5 q-5.600 -1 -6.600 -7.500z" fill="#ffb347" stroke="#7a3b00" stroke-width=".8"/></g>
-<g font-family="system-ui,sans-serif" font-weight="900"><rect x="8" y="8" width="46" height="19" rx="9" fill="#000" opacity=".4"/><text x="31" y="22" text-anchor="middle" font-size="12.5" fill="#fde68a">7500×</text></g></svg></div><span class="app-name">Machine à sous</span>
-                </div>
-            </div>
-            <div class="cz-panel rank-card sh-hub-rank"><h4>🏆 Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
+            <div class="mj" id="menuJeux"></div>
+            <div class="cz-panel rank-card sh-hub-rank"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div><button type="button" class="cz-btn cz-btn--ghost mj-inviter" data-ic="inviter" data-son="" onclick="Amis.ouvre()">Inviter des amis</button></div>
         </div>
 
         <!-- 4. ÉCRAN DE JEU AVIATOR PRO -->
@@ -777,7 +674,7 @@
             <div class="card rank-card czc-rank"><h4>🏆 Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
         </div>
 
-        <!-- 9. ÉCRAN ROULETTE -->
+        <!-- 9. ÉCRAN ROULETTE (solo) — roue : js/roulette-roue.js · tapis : js/roulette-tapis.js -->
         <div id="rl-screen" class="hidden cz-game">
             <div class="cz-topbar">
                 <button class="cz-btn cz-btn--ghost cz-btn--icon cz-back" onclick="returnToHub()" aria-label="Retour aux jeux">‹</button>
@@ -785,55 +682,24 @@
                 <span class="cz-tb-bal"><span class="playerBalance">1000</span> 🪙</span>
                 <button class="musicBtn cz-btn cz-btn--ghost cz-btn--icon" onclick="toggleMusic()" title="Musique on/off">🎵</button>
             </div>
-            <div class="cz-stage cz-felt czc-rl-stage">
-                <div class="rl-wheel-wrap czc-rl-wheelrow">
-                    <div id="rlWheelBox" class="czc-rl-wheel">
-                        <svg id="rlWheelSvg" viewBox="0 0 100 100" width="230" height="230"></svg>
-                    </div>
-                    <div class="czc-rl-side">
-                        <div class="czc-rl-name">Roulette<small>européenne</small></div>
-                        <div class="rl-res" id="rlRes">?</div>
-                        <div class="cz-label czc-rl-side-lbl">Résultat</div>
-                    </div>
+            <div class="cz-stage rr-scene" id="rlScene" data-plan="mises">
+                <div class="rr-sur">
+                    <div class="rr-ligne"><div class="rr-dit" id="rlStatus" aria-live="polite"><b>Ta table privée</b><span>Pose tes jetons et lance quand tu veux</span></div></div>
+                    <div class="rr-ligne"><div class="rr-hist" id="rlHist" aria-label="Derniers numéros"></div><div class="rr-gagne" id="rlRes" aria-live="assertive"></div></div>
                 </div>
-                <div class="czc-rl-histrow"><span class="cz-label">Derniers</span><div class="history-bar" id="rlHist"></div></div>
-                <p id="rlStatus" class="czc-status czc-status--felt">Roue classique 0-36, un seul zéro. Touche une case du tapis pour y poser ton jeton. Simple chance x2, douzaine/colonne x3, plein x36.</p>
+                <div class="rr-annonce" id="rlAnnonce"></div>
             </div>
-            <div class="rl-total czc-stats czc-stats--rl">
-                <div class="cz-stat"><small>Sur la table</small><b><span id="rlTotalVal">0</span> 🪙</b></div>
-                <div class="cz-stat"><small>Paris</small><b id="rlBetsCount">0 pari</b></div>
-                <button class="cz-btn cz-btn--ghost czc-repeat" onclick="rlRepeat()" title="Rejouer les mêmes paris que le tour précédent">↻ Rejouer</button>
-            </div>
+            <div class="rr-tapis" id="rlTable"></div>
             <div class="cz-controls">
-                <div class="cz-panel czc-bet">
-                    <div class="czc-bet-head"><label class="cz-label" for="rlBetAmount">Valeur du jeton</label><span class="czc-total">Touche une case pour miser</span></div>
-                    <div class="czc-quick" id="rlQuick">
-                        <div class="czc-amt">
-                            <input type="number" id="rlBetAmount" value="25" min="1" inputmode="numeric">
-                            <button class="cz-btn cz-btn--ghost" data-f=".5">÷2</button><button class="cz-btn cz-btn--ghost" data-f="2">×2</button><button class="cz-btn cz-btn--ghost" data-f="max">Max</button>
-                        </div>
-                        <div class="czc-chips">
-                            <button class="cz-chip cz-chip--10" data-a="10">10</button><button class="cz-chip czc-chip--25" data-a="25">25</button><button class="cz-chip cz-chip--50" data-a="50">50</button><button class="cz-chip cz-chip--100" data-a="100">100</button>
-                        </div>
-                    </div>
-                </div>
-                <div class="rl-felt cz-felt czc-rl-felt">
-                    <div class="rl-scroll" id="rlScroll">
-                        <div id="rlTable"></div>
-                        <div id="rlOut"></div>
-                    </div>
-                </div>
+                <div class="cz-panel rr-panneau"><h4>Derniers numéros</h4><div id="rlStats"></div></div>
+                <div class="cz-panel rr-panneau"><h4>Ce que ça paie</h4><div id="rlPaie" class="rl-paie"></div></div>
+                <details class="rr-equite"><summary id="rlEquite">Tirage vérifiable</summary><div>Empreinte publiée avant que la bille tombe : <code id="rlHash">—</code><p id="rlProof"></p></div></details>
+                <div class="card rank-card"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
             </div>
-            <div class="cz-cta czc-cta-row">
-                <button id="rlUndoBtn" class="cz-btn cz-btn--ghost czc-cta-side" onclick="rlUndo()" title="Annuler le dernier jeton posé" aria-label="Annuler le dernier jeton"><span>↩︎</span><small>Annuler</small></button>
-                <button id="rlSpinBtn" class="cz-btn cz-btn--gold cz-btn--xl czc-cta-main" onclick="rlSpin()">Tourner 🎡</button>
-                <button class="cz-btn cz-btn--ghost czc-cta-side" onclick="rlClear()" title="Retirer tous les jetons" aria-label="Effacer tous les jetons"><span>✕</span><small>Effacer</small></button>
+            <div class="cz-cta rr-cta">
+                <div class="rr-rail" id="rlQuick"></div>
+                <div class="rr-actions" id="rlActions"></div>
             </div>
-            <details class="czc-fold">
-                <summary>🔒 Équité du tirage (hash)</summary>
-                <div class="provably-fair-box"><b>Hash :</b> <span id="rlHash" class="czc-hash">—</span><br><span id="rlProof"></span></div>
-            </details>
-            <div class="card rank-card czc-rank"><h4>🏆 Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
         </div>
 
         <!-- 10. ÉCRAN BLACKJACK -->
@@ -899,14 +765,15 @@
         </div>
     </div>
 
-    <div id="stopBar" class="hidden"><span id="stopMsg"></span><button id="stopBtn" onclick="voteStop()">🛑 Arrêter</button></div>
+    <div id="enseigne" aria-hidden="true"><img src="/img/salon/mot.svg" alt=""></div>
+    <div id="stopBar" class="hidden"><span id="stopMsg"></span><button id="stopBtn" onclick="voteStop()" aria-label="Arrêter la partie"></button></div>
 
     <!-- MODALE HISTORIQUE COMPLET -->
     <div id="historyModal" class="modal-overlay hidden sh-modal">
         <div class="modal-content sh-modal-box">
             <div class="sh-modal-body">
-                <h3 class="sh-h">📜 Historique des tours</h3>
-                <p class="sh-note">Touche une pastille pour voir la preuve Provably Fair.</p>
+                <h3 class="sh-h">Historique des tours</h3>
+                <p class="sh-note">Touche un tour pour voir la preuve de son tirage.</p>
                 <div class="full-history-grid" id="fullHistoryGrid"></div>
                 <div id="hmProof" class="sh-proof-box hidden"></div>
             </div>
@@ -918,60 +785,68 @@
     <div id="gameOverModal" class="modal-overlay hidden sh-modal">
         <div class="modal-content sh-modal-box sh-end" id="endBox">
             <div class="sh-modal-body">
-                <h2 class="sh-end-title">Fin de la session</h2>
-                <div class="sh-end-pot"><small>Le temps est écoulé. Pot total à redistribuer</small><b id="finalPot"></b></div>
-                <div id="finalCharts"></div>
-                <h4 class="sh-h">🏆 Classement final</h4>
+                <div class="fi-tete"><h2 id="endTitre">Fin de la partie</h2><div id="endMoi"></div><div id="endXp"></div></div>
+                <div class="fi-cols"><div>
+                <button type="button" class="fi-recap" onclick="Fin.Bilan.ouvre(S.fin)"><span><b>Le récap de la soirée</b><small>Plus gros gain, plus grosse perte, courbes… et une image à partager</small></span></button>
+                <h4 class="sh-h">Classement final</h4>
                 <div id="finalLeaderboardList"></div>
-                <h4 class="sh-h">💸 Qui paie qui</h4>
+                </div><div>
+                <div class="sh-end-pot"><small>Pot total à redistribuer</small><b id="finalPot"></b><div id="finalPart"></div></div>
+                <h4 class="sh-h">Qui doit combien à qui</h4>
                 <div id="finalTransfers"></div>
                 <div id="endBadges"></div>
+                <div id="finalCharts"></div>
+                </div></div>
             </div>
             <div class="sh-modal-foot">
                 <div id="rematchInfo"></div>
-                <button id="rematchBtn" class="cz-btn cz-btn--gold cz-btn--block" onclick="rematch()">🔁 Continuer : nouvelle partie avec les mêmes joueurs</button>
-                <button class="cz-btn cz-btn--ghost cz-btn--block" onclick="leaveRoom()">Retour à l'accueil</button>
+                <button id="rematchBtn" class="cz-btn cz-btn--gold cz-btn--block" onclick="rematch()"><span><b>Continuer</b><small>Nouvelle partie avec les mêmes joueurs</small></span></button>
+                <button class="cz-btn cz-btn--ghost cz-btn--block" onclick="leaveRoom()">Quitter</button>
             </div>
         </div>
     </div>
 
     <!-- PANNEAU LATÉRAL : HISTORIQUE DES PARIS EN DIRECT (rétractable) -->
-    <button id="admGear" onclick="admToggle()" aria-label="zone secrète">⚙️</button>
-<div id="admPanel"><div id="admLock"><div style="margin-bottom:6px">🔒 Zone secrète</div><input type="password" id="admCode" placeholder="Code" autocomplete="off" onkeydown="if(event.key==='Enter')admUnlock()"><div id="admErr" style="color:#f87171;margin-top:4px"></div></div><div id="admBody" style="display:none"></div></div>
-<div id="roomChip" role="button" tabindex="0" onclick="copyRoomCode()" onkeydown="if(event.key==='Enter')copyRoomCode()" title="Touche pour copier le code" aria-label="Code de la room, touche pour copier">🔑 <span class="rc-l">Code</span> <b id="roomChipCode">----</b></div>
-<div id="sideTabs" class="hidden"><button class="sb" data-t="charts" title="Graphiques des joueurs">📈</button><button class="sb" data-t="chat" title="Chat de la room">💬<b id="chatBadge" class="hidden">0</b></button><button class="sb" data-t="gen" title="Profils et classement général">🌍</button><button class="sb" data-t="set" title="Réglages">🎚️</button><button class="sb" id="meBtn" data-me="1" title="Mon profil, quêtes, niveau">👤<b id="meLv">1</b></button></div>
+    <button id="admGear" onclick="admToggle()" aria-label="zone secrète" data-ic="reglages"></button>
+<div id="admPanel"><div id="admLock"><div style="margin-bottom:6px">Zone secrète</div><input type="password" id="admCode" placeholder="Code" autocomplete="off" onkeydown="if(event.key==='Enter')admUnlock()"><div id="admErr" style="color:#f87171;margin-top:4px"></div></div><div id="admBody" style="display:none"></div></div>
+<div id="roomChip" role="button" tabindex="0" onclick="copyRoomCode()" onkeydown="if(event.key==='Enter')copyRoomCode()" title="Touche pour copier le code" aria-label="Code de la partie, touche pour copier"><span class="rc-l">Code</span> <b id="roomChipCode">----</b></div>
+<div id="sideTabs" class="hidden"><button class="sb" data-t="charts" data-ic="graphique" title="Graphiques des joueurs" aria-label="Graphiques des joueurs"></button><button class="sb" data-t="chat" data-ic="chat" title="Discussion de la partie" aria-label="Discussion de la partie"><b id="chatBadge" class="hidden">0</b></button><button class="sb" id="amisBtn" title="Amis" aria-label="Amis"></button><button class="sb" data-t="gen" data-ic="trophee" title="Classement général et profils" aria-label="Classement général et profils"></button><button class="sb" data-t="set" data-ic="reglages" title="Réglages" aria-label="Réglages"></button><button class="sb" id="meBtn" data-me="1" data-ic="profil" title="Mon profil, quêtes, niveau" aria-label="Mon profil"><b id="meLv">1</b></button></div>
 <div id="bdToast"></div>
 <div id="chartPanel" aria-hidden="true">
-  <div class="ch-tabs"><button data-t="charts">📈 Graphiques</button><button data-t="chat">💬 Chat</button><button data-t="gen">🌍 Général</button><button data-t="set" title="Réglages">🎚️</button><button class="ch-x" aria-label="Fermer" title="Fermer">✕</button></div>
-  <div class="ch-head" id="chHead"><button class="ch-back hidden" id="chBack" onclick="chartBack()">← Retour</button><span id="chTitle">📈 Graphiques</span></div>
+  <div class="ch-head" id="chHead"><button class="ch-back hidden" id="chBack" onclick="chartBack()" data-ic="retour" aria-label="Retour à tous les joueurs"></button><span id="chTitle">Graphiques</span></div>
+  <div class="ch-tabs"><button data-t="charts" data-ic="graphique"><span>Fortunes</span></button><button data-t="chat" data-ic="chat"><span>Discussion</span></button><button data-t="gen" data-ic="trophee"><span>Classement</span></button><button data-t="set" data-ic="reglages" title="Réglages"><span>Réglages</span></button><button class="ch-x" aria-label="Fermer" title="Fermer" data-ic="fermer"></button></div>
   <div id="chartBody" class="side-body"><div class="feed-empty">Chargement…</div></div>
-  <div id="chatBody" class="side-body hidden" style="display:flex;flex-direction:column;padding:0"><div id="chatList"></div><form id="chatForm" autocomplete="off"><input id="chatInput" maxlength="200" placeholder="Écris un message…" autocomplete="off"><button type="submit" aria-label="Envoyer">➤</button></form></div>
+  <div id="chatBody" class="side-body hidden" style="display:flex;flex-direction:column;padding:0"><div id="chatList"></div><form id="chatForm" autocomplete="off"><input id="chatInput" maxlength="200" placeholder="Écris un message…" autocomplete="off"><button type="submit" aria-label="Envoyer" data-ic="envoyer"></button></form></div>
   <div id="genBody" class="side-body hidden"></div>
   <div id="setBody" class="side-body hidden">
-    <div class="ch-sub" style="margin-top:2px">🎚️ Réglages</div>
-    <div class="st-row"><label>🎵 Musique <b id="stMV">100 %</b></label><input type="range" id="stMusic" min="0" max="100" value="100"></div>
-    <div class="st-row"><label>🔊 Effets sonores <b id="stSV">100 %</b></label><input type="range" id="stSfx" min="0" max="100" value="100"></div>
-    <div class="st-row"><label class="st-chk"><input type="checkbox" id="stRM"> 🎞️ Animations réduites <small>(moins de mouvement, utile si ça rame)</small></label></div>
-    <button id="stTest" style="margin-top:6px;background:#475569">🔔 Tester le son</button>
-    <div class="ch-note" style="margin-top:12px">Tes réglages sont gardés sur cet appareil.</div>
+    <div class="st-row"><label for="stMusic">Musique <b id="stMV">100 %</b></label><input type="range" id="stMusic" min="0" max="100" value="100"></div>
+    <div class="st-row"><label for="stSfx">Effets sonores <b id="stSV">100 %</b></label><input type="range" id="stSfx" min="0" max="100" value="100"></div>
+    <div class="st-row"><label class="lg-titre">Qualité graphique</label><div class="lg-reglage"></div></div>
+    <button id="stTest" data-ic="son">Tester le son</button>
+    <div class="ch-note">Tes réglages sont gardés sur cet appareil.</div>
   </div>
 </div>
 <div id="feedPanel" class="hidden">
         <div class="feed-head" role="button" tabindex="0" aria-label="Paris en direct (ouvrir / fermer)" onclick="toggleFeed()" onkeydown="if(event.key==='Enter'||event.key===' ')toggleFeed()">
-            <span class="feed-title"><span class="live-dot"></span>📡 <span class="feed-tl">Paris en direct</span></span>
-            <span class="feed-chev">▼</span>
+            <span class="feed-title"><span class="live-dot"></span><span class="feed-tl">Paris en direct</span></span>
+            <span class="feed-chev" data-ic="fermer"></span>
         </div>
-        <div class="feed-stats"><span id="feedCount">0 pari récent</span><span id="feedVol">volume : 0 🪙</span></div>
+        <div class="feed-stats"><span id="feedCount">0 pari récent</span><span id="feedVol"></span></div>
         <div id="feedList"><div class="feed-empty">Aucun pari pour l'instant…</div></div>
     </div>
 
     <script src="/socket.io/socket.io.js"></script>
     <script src="/plinko-tables.js"></script>
+    <script src="/js/leger.js?v=1"></script>
     <script src="/js/core.js?v=1"></script>
     <script src="/js/sons.js?v=1"></script>
     <script src="/js/kit.js?v=1"></script>
+    <script src="/js/table-cartes.js?v=1"></script>
     <script src="/js/catalogue.js?v=1"></script>
     <script src="/js/jeux.js?v=1"></script>
+    <script src="/shared-constants.js?v=1"></script>
+    <script src="/js/roulette-roue.js?v=1"></script>
+    <script src="/js/roulette-tapis.js?v=1"></script>
     <script src="/js/app.js?v=1"></script>
     <script src="/js/jeux1.js?v=1"></script>
     <script src="/js/jeux2.js?v=1"></script>
@@ -990,13 +865,21 @@
     <script src="/js/phenix-sons.js?v=1"></script>
     <script src="/js/phenix.js?v=1"></script>
     <script src="/js/mondes.js?v=1"></script>
+    <script>window.IMAGES_JEUX = /*IMAGES*/null;</script>
+    <script src="/js/hub.js?v=1"></script>
+    <script src="/js/accueil.js?v=1"></script>
+    <script src="/js/final.js?v=1"></script>
+    <script src="/js/tuto.js?v=1"></script>
     <script src="/js/epice.js?v=1"></script>
+    <script src="/js/qr.js?v=1"></script>
+    <script src="/js/amis.js?v=1"></script>
+    <script src="/js/reactions.js?v=1"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 let _ip = null; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); _ip = e; const b = document.getElementById('installApp'); if (b) b.classList.remove('hidden'); });
 function installApp() { if (!_ip) return; _ip.prompt(); _ip.userChoice.finally(() => { _ip = null; const b = document.getElementById('installApp'); if (b) b.classList.add('hidden'); }); }
 window.addEventListener('appinstalled', () => { const b = document.getElementById('installApp'); if (b) b.classList.add('hidden'); });
 </script>
-<button id="installApp" class="hidden cz-btn cz-btn--ghost" onclick="installApp()">📲 Installer l'appli</button>
+<button id="installApp" class="hidden cz-btn cz-btn--ghost" onclick="installApp()">Installer l'appli</button>
 </body>
 </html>

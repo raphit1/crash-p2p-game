@@ -114,7 +114,34 @@
     const RL_RED = new Set(RL_RED_ARR);
     const RL_ORDER = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26]; // ordre réel de la roue
     const rlColor = n => n === 0 ? 'green' : RL_RED.has(n) ? 'red' : 'black';
-    const RL_BETS = { red: 2, black: 2, odd: 2, even: 2, low: 2, high: 2, dozen: 3, column: 3, straight: 36 };
+    const RL_BETS = { red: 2, black: 2, odd: 2, even: 2, low: 2, high: 2, dozen: 3, column: 3, straight: 36, split: 18, street: 12, corner: 9, six: 6 };
+    // Paris « à cheval » sur plusieurs numéros : liste des numéros couverts, ou null si l'emplacement n'existe pas.
+    //   split  (cheval)       : sel = petit × 100 + grand (14-17 → 1417, 0-2 → 2)
+    //   street (transversale) : sel = 1er numéro de la rangée (1, 4, 7…) ; 12 = 0-1-2 et 23 = 0-2-3
+    //   corner (carré)        : sel = plus petit numéro du carré ; 0 = 0-1-2-3
+    //   six    (sixain)       : sel = 1er numéro de la 1re rangée
+    const rlNums = (kind, sel) => {
+        const n = Number(sel); if (!Number.isInteger(n) || n < 0) return null;
+        switch (kind) {
+            case 'split': { const a = Math.floor(n / 100), b = n % 100;
+                if (a === 0) return b >= 1 && b <= 3 ? [0, b] : null;
+                if (b > 36 || a >= b) return null;
+                return b === a + 3 || (b === a + 1 && a % 3 !== 0) ? [a, b] : null; }
+            case 'street': return n === 12 ? [0, 1, 2] : n === 23 ? [0, 2, 3] : n % 3 === 1 && n <= 34 ? [n, n + 1, n + 2] : null;
+            case 'corner': return n === 0 ? [0, 1, 2, 3] : n % 3 !== 0 && n <= 32 ? [n, n + 1, n + 3, n + 4] : null;
+            case 'six': return n % 3 === 1 && n <= 31 ? [n, n + 1, n + 2, n + 3, n + 4, n + 5] : null;
+            default: return null;
+        }
+    };
+    // Emplacement valide sur le tapis ? Renvoie le « sel » propre (0 pour les chances simples), ou null.
+    const rlPlace = (kind, sel) => {
+        if (!Object.prototype.hasOwnProperty.call(RL_BETS, kind)) return null;
+        const n = parseInt(sel, 10);
+        if (kind === 'straight') return n >= 0 && n <= 36 ? n : null;
+        if (kind === 'dozen' || kind === 'column') return n >= 1 && n <= 3 ? n : null;
+        if (RL_BETS[kind] === 2) return 0;
+        return rlNums(kind, n) ? n : null;
+    };
     // Le numéro sort-il gagnant pour ce type de pari ? (sel = numéro visé, ou groupe 1-12 / 1-3 selon le type)
     const rlWin = (kind, num, sel) => {
         switch (kind) {
@@ -127,7 +154,7 @@
             case 'high':  return num >= 19 && num <= 36;
             case 'dozen': return num !== 0 && Math.floor((num - 1) / 12) + 1 === sel;
             case 'column': return num !== 0 && ((num - 1) % 3) + 1 === sel;
-            default: return false;
+            default: { const l = rlNums(kind, sel); return !!l && l.includes(num); }
         }
     };
 
@@ -140,7 +167,7 @@
         JM_MULT,
         CR_MODES, crMultiplier,
         AR_MODES, arHit, arrowTable,
-        RL_RED, RL_RED_ARR, RL_ORDER, rlColor, RL_BETS, rlWin,
+        RL_RED, RL_RED_ARR, RL_ORDER, rlColor, RL_BETS, rlNums, rlPlace, rlWin,
         GAME_ICONS
     };
 });

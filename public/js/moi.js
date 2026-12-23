@@ -23,10 +23,10 @@ function xpToast(html, cls, ms) {
 }
 let myXp = null; // { level, into, need, xp }
 function setMeBadge(info) { myXp = info; const b = $('meLv'); if (b && info) b.textContent = info.level; }
-socket.on('q-done', list => { sound('tick'); list.slice(0, 3).forEach(q => xpToast(`<b>🎯 Quête terminée !</b><span>${esc(q.text)}</span><em>+${q.xp} XP · à récupérer dans 👤 Mon profil</em>`, 'quest')); if (list.length > 3) xpToast(`<b>🎯 +${list.length - 3} autres quêtes terminées</b>`, 'quest'); if (meOpen && meTab === 'q') socket.emit('q-get'); });
+socket.on('q-done', list => { sound('tick'); list.slice(0, 3).forEach(q => xpToast(`<b>Quête terminée</b><span>${esc(q.text)}</span><em>${q.xp} XP à récupérer dans ton profil</em>`, 'quest')); if (list.length > 3) xpToast(`<b>${list.length - 3} autres quêtes terminées</b>`, 'quest'); if (meOpen && meTab === 'q') socket.emit('q-get'); });
 socket.on('xp-gain', d => {
   setMeBadge(d.info);
-  if (d.info.level > d.from) { sound('win'); xpToast(`<b>⭐ NIVEAU ${d.info.level} !</b><span>+${d.gain} XP (${esc(d.why)})</span>`, 'lvl', 5200); }
+  if (d.info.level > d.from) { sound('win'); xpToast(`<b>Niveau ${d.info.level}</b><span>+${d.gain} XP (${esc(d.why)})</span>`, 'lvl', 5200); }
   else xpToast(`<b>+${d.gain} XP</b><span>${esc(d.why)}</span>`, 'xp', 2600);
   if (meOpen) socket.emit('me-get');
 });
@@ -48,13 +48,13 @@ function meHero() {
 }
 function meRender() {
   if (!meOpen) return;
-  const tabs = [['ov', '📊 Aperçu'], ['q', '🎯 Quêtes'], ['ap', '✨ Apparence'], ['pa', '⚙️ Paramètres']];
+  const tabs = [['ov', 'Aperçu'], ['q', 'Quêtes'], ['ap', 'Apparence'], ['pa', 'Paramètres']];
   const top = meEl.querySelector('.me-body') ? meEl.querySelector('.me-body').scrollTop : 0;
-  let h = `<div class="me-wrap"><div class="me-bar"><button class="me-x" data-a="close">✕ Fermer</button><span>👤 Mon profil</span></div>`;
+  let h = `<div class="me-wrap"><div class="me-bar"><span>Mon profil</span><button class="me-x" data-a="close" aria-label="Fermer">${Kit.icone('fermer', 22)}</button></div>`;
   if (!meD) h += '<div class="feed-empty">Chargement…</div>';
   else {
     h += meHero() + `<div class="me-tabs">${tabs.map(([k, n]) => `<button data-a="tab" data-t="${k}" class="${meTab === k ? 'on' : ''}">${n}${k === 'q' && qS ? claimable() ? ' <b class="dot">' + claimable() + '</b>' : '' : ''}</button>`).join('')}</div><div class="me-body">`;
-    if (meTab === 'ov') h += `<div class="ch-note" style="text-align:left;margin-bottom:6px">Membre depuis le ${new Date(meD.since).toLocaleDateString('fr-FR')}</div>` + profBody(meD.prof);
+    if (meTab === 'ov') h += `<div class="ch-note">Membre depuis le ${new Date(meD.since).toLocaleDateString('fr-FR')}</div>` + profBody(meD.prof);
     else if (meTab === 'q') h += '<div id="qBox"></div>';
     else if (meTab === 'ap') h += apRender();
     else h += paRender();
@@ -69,21 +69,21 @@ const claimable = () => qS ? [...qS.pools.flatMap(p => p.items), ...qS.life].fil
 /* ----- Quêtes ----- */
 function qItem(i) {
   const ok = i.p >= i.t, pct = Math.min(100, Math.round(i.p / i.t * 100));
-  return `<div class="qi${i.c ? ' cl' : ok ? ' ok' : ''}"><span class="qic">${i.ic}</span><div class="qt"><b>${esc(i.text)}</b><div class="qbar"><i style="width:${pct}%"></i></div><small>${fmtN(i.p)} / ${fmtN(i.t)}</small></div><div class="qr"><span>+${fmtN(i.xp)} XP</span>${i.c ? '<em>✔ Récupérée</em>' : ok ? `<button data-a="claim" data-id="${esc(i.id)}">Récupérer</button>` : ''}</div></div>`;
+  return `<div class="qi${i.c ? ' cl' : ok ? ' ok' : ''}"><span class="qic">${glyphe(i.ic, 22)}</span><div class="qt"><b>${esc(i.text)}</b><div class="qbar"><i style="width:${pct}%"></i></div><small>${fmtN(i.p)} / ${fmtN(i.t)}</small></div><div class="qr"><span>+${fmtN(i.xp)} XP</span>${i.c ? '<em>Récupérée</em>' : ok ? `<button data-a="claim" data-id="${esc(i.id)}">Récupérer</button>` : ''}</div></div>`;
 }
 let qLife = false;
 function qRender() {
   const box = $('qBox'); if (!box) return;
   if (!qS) { box.innerHTML = '<div class="feed-empty">Chargement…</div>'; return; }
   const n = claimable();
-  let h = `<div class="q-top"><div class="q-sw"><button data-a="qmode" data-m="0" class="${qLife ? '' : 'on'}">🔄 Renouvelables</button><button data-a="qmode" data-m="1" class="${qLife ? 'on' : ''}">♾️ Permanentes</button></div>${n ? `<button class="q-all" data-a="claimall">🎁 Tout récupérer (${n})</button>` : ''}</div>`;
+  let h = `<div class="q-top"><div class="q-sw"><button data-a="qmode" data-m="0" class="${qLife ? '' : 'on'}">À durée limitée</button><button data-a="qmode" data-m="1" class="${qLife ? 'on' : ''}">Permanentes</button></div>${n ? `<button class="q-all" data-a="claimall">Tout récupérer (${n})</button>` : ''}</div>`;
   if (!qLife) h += qS.pools.map(p => `<div class="q-sec"><div class="q-h"><b>${p.label}</b><span>Nouvelles dans <em class="qtime" data-ex="${qAt + p.left}">${fmtT(p.left)}</em></span></div>${p.items.map(qItem).join('')}</div>`).join('');
   else {
     const fams = []; qS.life.forEach(q => { let f = fams.find(x => x.f === q.f); if (!f) fams.push(f = { f: q.f, items: [] }); f.items.push(q); });
     // dans chaque famille : on montre les paliers récupérés (repliés) + le prochain
-    h += `<div class="q-sec"><div class="q-h"><b>♾️ Quêtes permanentes</b><span>${qS.life.filter(q => q.c).length} / ${qS.life.length} terminées</span></div>${fams.map(f => {
+    h += `<div class="q-sec"><div class="q-h"><b>Quêtes permanentes</b><span>${qS.life.filter(q => q.c).length} / ${qS.life.length} terminées</span></div>${fams.map(f => {
       const next = f.items.find(q => !q.c), done = f.items.filter(q => q.c).length;
-      return next ? qItem(next) + (done ? `<div class="q-fd">${done} palier${done > 1 ? 's' : ''} déjà récupéré${done > 1 ? 's' : ''}</div>` : '') : `<div class="qi cl"><span class="qic">${f.items[0].ic}</span><div class="qt"><b>${esc(f.items[f.items.length - 1].text)}</b><small>Tous les paliers terminés</small></div><div class="qr"><em>✔ Complet</em></div></div>`;
+      return next ? qItem(next) + (done ? `<div class="q-fd">${done} palier${done > 1 ? 's' : ''} déjà récupéré${done > 1 ? 's' : ''}</div>` : '') : `<div class="qi cl"><span class="qic">${glyphe(f.items[0].ic, 22)}</span><div class="qt"><b>${esc(f.items[f.items.length - 1].text)}</b><small>Tous les paliers terminés</small></div><div class="qr"><em>Complet</em></div></div>`;
     }).join('')}</div>`;
   }
   const sc = box.parentElement.scrollTop; box.innerHTML = h; box.parentElement.scrollTop = sc;
@@ -97,12 +97,12 @@ setInterval(() => {
 /* ----- Apparence : cadre + titre par rang ----- */
 function apRender() {
   const d = meD, curF = d.cos.fr, curT = d.cos.ti;
-  let h = `<div class="ch-note" style="text-align:left;margin-bottom:8px">Plus tu montes de niveau, plus tu débloques de rangs. Choisis le cadre et le titre que les autres voient.</div><div class="ap-grid">`;
+  let h = `<div class="ch-note">Plus tu montes de niveau, plus tu débloques de rangs. Choisis le cadre et le titre que les autres voient.</div><div class="ap-grid">`;
   h += TIERS.map((T, k) => {
     const lock = k > d.top, lv = d.tiers[k].lv;
-    if (k >= 9 && lock) return `<div class="ap-c lock sec${k > 9 ? ' s' + k : ''}"><div class="ap-av"><div class="sec-q">?</div></div><b>${k > 9 ? T.n.replace(/./g, '?') : 'SECRET ???'}</b><small>???</small><em>🔒 ???</em></div>`;
+    if (k >= 9 && lock) return `<div class="ap-c lock sec${k > 9 ? ' s' + k : ''}"><div class="ap-av"><div class="sec-q">?</div></div><b>${k > 9 ? T.n.replace(/./g, '?') : 'SECRET ???'}</b><small>???</small><em>${Kit.icone('cadenas', 14)} ???</em></div>`;
     return `<div class="ap-c${lock ? ' lock' : ''}${curF === k ? ' selF' : ''}${curT === k ? ' selT' : ''}"><div class="ap-av">${avHTML(d.name, { lv: lock ? lv : d.cos.lv, fr: k, ti: k, av: d.cos.av }, k >= 9 ? 52 : k >= 6 ? 60 : 76)}</div><b style="color:${T.c}">${esc(T.n)}</b><small>${esc(T.t)}</small>
-      ${lock ? `<em>🔒 Niveau ${lv}</em>` : `<div class="ap-b"><button data-a="fr" data-k="${k}" class="${curF === k ? 'on' : ''}">${curF === k ? '✔ ' : ''}Cadre</button><button data-a="ti" data-k="${k}" class="${curT === k ? 'on' : ''}">${curT === k ? '✔ ' : ''}Titre</button></div>`}</div>`;
+      ${lock ? `<em>${Kit.icone('cadenas', 14)} Niveau ${lv}</em>` : `<div class="ap-b"><button data-a="fr" data-k="${k}" class="${curF === k ? 'on' : ''}">Cadre</button><button data-a="ti" data-k="${k}" class="${curT === k ? 'on' : ''}">Titre</button></div>`}</div>`;
   }).join('') + '</div>';
   return h;
 }
@@ -110,18 +110,19 @@ function apRender() {
 /* ----- Paramètres ----- */
 function paRender() {
   const d = meD;
-  return `<div class="pa-sec"><h4>📷 Photo de profil</h4><div class="pa-av">${avHTML(d.name, d.cos, 84)}<div><label class="pa-btn">Choisir une image<input type="file" id="avFile" accept="image/*" hidden></label>${d.cos.av ? '<button class="pa-btn ghost" data-a="avdel">Supprimer la photo</button>' : ''}<small>Elle est réduite automatiquement (petite image, très légère).</small></div></div></div>
-  <div class="pa-sec"><h4>🔑 Changer le mot de passe</h4><input type="password" id="pwOld" placeholder="Ancien mot de passe" autocomplete="current-password"><input type="password" id="pwNew" placeholder="Nouveau mot de passe (6 caractères min.)" autocomplete="new-password"><input type="password" id="pwNew2" placeholder="Répète le nouveau mot de passe" autocomplete="new-password"><button class="pa-btn" data-a="pw">Changer le mot de passe</button><small>Tes autres appareils seront déconnectés.</small></div>
-  <div class="pa-sec"><h4>🚪 Connexion</h4><button class="pa-btn ghost" data-a="logout">Se déconnecter</button><button class="pa-btn ghost" data-a="logoutall">Déconnecter tous mes appareils</button></div>
-  ${S.code ? '' : '<div class="pa-sec"><h4>🔒 Espace privé</h4><button class="pa-btn ghost" data-a="prive">Ouvrir</button></div>'}
-  <div class="pa-sec danger"><h4>⚠️ Supprimer mon compte</h4><small>Efface définitivement ton compte, tes stats, ton niveau et tes badges.</small><input type="password" id="delPw" placeholder="Ton mot de passe pour confirmer" autocomplete="current-password"><button class="pa-btn red" data-a="del">Supprimer définitivement mon compte</button></div>
+  return `<div class="pa-sec"><h4>Photo de profil</h4><div class="pa-av">${avHTML(d.name, d.cos, 84)}<div><label class="pa-btn">Choisir une image<input type="file" id="avFile" accept="image/*" hidden></label>${d.cos.av ? '<button class="pa-btn ghost" data-a="avdel">Supprimer la photo</button>' : ''}<small>Elle est recadrée en carré.</small></div></div></div>
+  <div class="pa-sec"><h4>Qualité graphique</h4><div class="lg-reglage">${Leger.reglage()}</div></div>
+  <div class="pa-sec"><h4>Changer le mot de passe</h4><input type="password" id="pwOld" placeholder="Ancien mot de passe" autocomplete="current-password"><input type="password" id="pwNew" placeholder="Nouveau mot de passe (6 caractères min.)" autocomplete="new-password"><input type="password" id="pwNew2" placeholder="Répète le nouveau mot de passe" autocomplete="new-password"><button class="pa-btn" data-a="pw">Changer le mot de passe</button><small>Tes autres appareils seront déconnectés.</small></div>
+  <div class="pa-sec"><h4>Connexion</h4><button class="pa-btn ghost" data-a="logout">Se déconnecter</button><button class="pa-btn ghost" data-a="logoutall">Déconnecter tous mes appareils</button></div>
+  ${S.code ? '' : '<div class="pa-sec"><h4>Espace privé</h4><button class="pa-btn ghost" data-a="prive">Ouvrir</button></div>'}
+  <div class="pa-sec danger"><h4>Supprimer mon compte</h4><small>Efface définitivement ton compte, tes stats, ton niveau et tes badges.</small><input type="password" id="delPw" placeholder="Ton mot de passe pour confirmer" autocomplete="current-password"><button class="pa-btn red" data-a="del">Supprimer définitivement mon compte</button></div>
   <div class="pa-msg" id="paMsg">${esc(meMsg)}</div>`;
 }
 const paMsg = (t, ok) => { meMsg = t; const e = $('paMsg'); if (e) { e.textContent = t; e.className = 'pa-msg ' + (ok ? 'ok' : 'bad'); } };
-socket.on('me-pass-res', r => { if (r.ok) { paMsg('✅ Mot de passe changé !', true); ['pwOld', 'pwNew', 'pwNew2'].forEach(i => { if ($(i)) $(i).value = ''; }); } else paMsg(r.error, false); });
-socket.on('me-avatar-res', r => paMsg(r.ok ? '✅ Photo enregistrée !' : r.error, !!r.ok));
+socket.on('me-pass-res', r => { if (r.ok) { paMsg('Mot de passe changé.', true); ['pwOld', 'pwNew', 'pwNew2'].forEach(i => { if ($(i)) $(i).value = ''; }); } else paMsg(r.error, false); });
+socket.on('me-avatar-res', r => paMsg(r.ok ? 'Photo enregistrée.' : r.error, !!r.ok));
 socket.on('me-delete-res', r => { if (r.ok) { setTok(null); location.reload(); } else paMsg(r.error, false); });
-socket.on('me-logout-all-ok', () => paMsg('✅ Tous tes autres appareils sont déconnectés à leur prochaine connexion.', true));
+socket.on('me-logout-all-ok', () => paMsg('Tous tes autres appareils sont déconnectés à leur prochaine connexion.', true));
 
 // Photo : recadrée en carré 128×128, JPEG
 function sendAvatar(file) {
@@ -158,7 +159,7 @@ meEl.addEventListener('click', e => {
   else if (a === 'del') { if (confirm('Supprimer DÉFINITIVEMENT ton compte ? Impossible d’annuler.')) socket.emit('me-delete', { pass: $('delPw').value }); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && meOpen) closeMe(); });
-// au chargement / à la connexion : récupère niveau et quêtes (pastille du bouton 👤)
+// au chargement / à la connexion : récupère niveau et quêtes (pastille du bouton profil)
 socket.on('auth-ok', () => { socket.emit('me-get'); socket.emit('q-get'); });
 Object.assign(window, { openMe, closeMe });
 // Carte d'en-tête d'un profil consulté depuis le classement
