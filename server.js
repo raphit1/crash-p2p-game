@@ -414,43 +414,19 @@ function settlePending(room, player) {
             if (player.ph && player.ph.active) phFinish(room, player, 'collect');
             if (player.sl && player.sl.active) slFinish(room, player, 'collect'); // un gain de machine à sous en attente est encaissé // règle les parties en cours d'un joueur qui part pour de bon
             pkSettle(room, player);
-            // les lignes "en cours" du panneau latéral se règlent proprement à la déconnexion (pas de ligne bloquée en pending)
-            if (player.cr && player.cr.active) {
-                if (player.cr.feedId) feedUpdate(room, player.cr.feedId, { status: 'lost', win: 0, net: -player.cr.bet });
-                player.cr.active = false;
-            }
-            if (player.hl && player.hl.active) {
-                if (player.hl.feedId) feedUpdate(room, player.hl.feedId, { status: 'lost', win: 0, net: -player.hl.bet });
-                player.hl.active = false;
-            }
-            if (player.mn && player.mn.active) {
-                if (player.mn.feedId) feedUpdate(room, player.mn.feedId, { status: 'lost', win: 0, net: -player.mn.bet });
-                player.mn.active = false;
-            }
-            if (player.ar && player.ar.active) {
-                if (player.ar.feedId) feedUpdate(room, player.ar.feedId, { status: 'lost', win: 0, net: -player.ar.bet });
-                player.ar.active = false;
-            }
-            if (player.jm && player.jm.active) {
-                if (player.jm.feedId) feedUpdate(room, player.jm.feedId, { status: 'lost', win: 0, net: -player.jm.bet });
-                player.jm.active = false;
-            }
-            if (player.iceState && player.iceState.active) {
-                if (player.iceState.feedId) feedUpdate(room, player.iceState.feedId, { status: 'lost', win: 0, net: -player.iceState.bet });
-                player.iceState.active = false;
-            }
-            if (player.rl && player.rl.active) {
-                if (player.rl.feedId) feedUpdate(room, player.rl.feedId, { status: 'lost', win: 0, net: -player.rl.total });
-                player.rl.active = false;
-            }
-            if (bjPending(player.bj)) {
-                if (player.bj.feedId) feedUpdate(room, player.bj.feedId, { status: 'lost', win: 0, net: -player.bj.round.bet });
-                player.bj.round.phase = 'done';
-            }
+            // parties commencées et abandonnées : mise perdue, comptée dans ses statistiques comme dans le flux des paris
+            const perdu = (jeu, mise) => {
+                player.stats.gamesPlayed++; player.stats.totalProfit -= mise;
+                if (jeu.feedId) feedUpdate(room, jeu.feedId, { status: 'lost', win: 0, net: -mise });
+            };
+            for (const jeu of [player.cr, player.hl, player.mn, player.ar, player.jm, player.iceState]) if (jeu && jeu.active) { jeu.active = false; perdu(jeu, jeu.bet); }
+            if (player.rl && player.rl.active) { const rl = player.rl, mise = rl.total; rl.active = false; rl.bets = []; rl.total = 0; perdu(rl, mise); }
+            if (bjPending(player.bj)) { const mise = player.bj.round.bet; player.bj.round.phase = 'done'; perdu(player.bj, mise); }
+            // Crash : une mise déjà en vol est réglée par la manche elle-même ; une mise prévue pour la suivante est rendue
             player.slots.forEach(sl => {
-                if (sl.bet > 0 && !sl.cashed && sl.feedId) feedUpdate(room, sl.feedId, { status: 'lost', win: 0, net: -sl.bet });
-                sl.feedId = null;
-                if (sl.next > 0 && sl.nextFeedId) feedUpdate(room, sl.nextFeedId, { status: 'void', net: 0, queued: false });
+                if (!(sl.next > 0)) return;
+                player.balance += sl.next; sl.next = 0; sl.nextAuto = 0;
+                if (sl.nextFeedId) feedUpdate(room, sl.nextFeedId, { status: 'void', net: 0, queued: false });
                 sl.nextFeedId = null;
             });
 }
@@ -459,7 +435,7 @@ function finalizeLeave(code, player) {
     const room = rooms[code];
     if (!room || player.connected) return;
     const idx = room.players.indexOf(player);
-    if (idx === -1) return;
+    if (idx === -1 || room.status === 'ended') return; // partie finie : tout est réglé, la room garde ses résultats (et la roue de l'Espace privé) jusqu'à sa date de fin
     settlePending(room, player);
     if (room.status === 'waiting' || room.status === 'choosing_game') room.players.splice(idx, 1);
     if (!room.players.some(p => p.connected)) return destroyRoom(code);
@@ -1926,7 +1902,7 @@ function endSession(room) {
         }).catch(e => console.error('profil :', e.message));
     });
 
-    setTimeout(() => destroyRoom(room.code), room.result.spicy ? 3 * 3600 * 1000 : ROOM_TTL_AFTER_END); // room épicée : le temps de faire le défi et de répondre
+    room.timers.fin = setTimeout(() => destroyRoom(room.code), room.result.spicy ? 3 * 3600 * 1000 : ROOM_TTL_AFTER_END); // room épicée : le temps de faire le défi et de répondre
 }
 
 function startCrashLoop(room) {
