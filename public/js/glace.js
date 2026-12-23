@@ -51,7 +51,7 @@ const Glace = (() => {
   function mesure() {
     const s = $id('glScene'); if (!s) return; const b = s.getBoundingClientRect(); if (!b.width) return; const r = Math.min(window.devicePixelRatio || 1, 2);
     if (Math.abs(b.width - W) < .5 && Math.abs(b.height - H) < .5 && r === R) return;
-    W = b.width; H = b.height; R = r; cv.width = Math.round(W * R); cv.height = Math.round(H * R); geometrie(); ciel.width = 0; sale = true;
+    W = b.width; H = b.height; R = r; cv.width = Math.round(W * R); cv.height = Math.round(H * R); geometrie(); ciel.width = 0; fond.eau = false; sale = true;
     const g = () => Math.random(); etoiles = Array.from({ length: Math.round(W * .22) }, () => [g() * W, g(), .35 + g() * .9, g() * 6.3]); neige = Array.from({ length: Math.round(borne(W * .16, 46, 120)) }, () => flocon(true));
     place();
   }
@@ -246,7 +246,7 @@ function iceClick(c, i) {
 }
 function startIcefieldGame() {
   const amount = parseInt($('iceBetAmount').value), cols = parseInt($('iceColsInput').value); if (!amount || amount <= 0) return czToast('Entre une mise valide !'); if (!(cols >= 2 && cols <= 10)) return czToast('Entre 2 et 10 dalles par rangée !');
-  iceReset(); if (Glace.n() !== cols) Glace.plateau(cols); S.iceMise = amount; sound('bet'); socket.emit('icefield-start-game', { roomCode: S.code, amount, cols }); if (typeof czcReveal === 'function' && innerWidth < 1000) { const t = $('glScene').getBoundingClientRect(); if (t.top < 60 || t.bottom > innerHeight) window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  iceReset(); S.iceState = null; if (Glace.n() !== cols) Glace.plateau(cols); S.iceMise = amount; sound('bet'); socket.emit('icefield-start-game', { roomCode: S.code, amount, cols }); if (typeof czcReveal === 'function' && innerWidth < 1000) { const t = $('glScene').getBoundingClientRect(); if (t.top < 60 || t.bottom > innerHeight) window.scrollTo({ top: 0, behavior: 'smooth' }); }
 }
 const cashoutIcefield = () => { if (!S.iceWait && S.iceState && S.iceState.active && S.iceCol > 0) socket.emit('icefield-cashout', { roomCode: S.code }); };
 const onColsChange = () => { if (!S.iceState || !S.iceState.active) { if (S.icePending) iceReset(); Glace.cam.sBut = 0; updateIce(); } };
@@ -265,4 +265,6 @@ socket.on('icefield-result', d => {
     fin(); iceChaine(async g => { await Glace.chute(c, X, p.c + 1); if (g !== S.iceGen) return; await Glace.plonge(c, X, p.c + 1, g); if (g !== S.iceGen) return; Glace.resultat(`<b>La glace a cédé</b><small>${Glace.ent(mise)} ${Kit.icone('jeton')} perdus</small>`, 'mal'); await Glace.dors(260); if (g === S.iceGen) await Glace.devoile(g, p.c + 1); });
   }
 });
-Bus.sur('vue', v => { if (v !== 'ice') return; if (!Glace.mise) { Glace.mise = Kit.mise($('glMise'), { id: 'iceBetAmount', defaut: 50, etiquette: 'Ta mise' }); Glace.prepare(); } Glace.commandes(); });
+Bus.sur('vue', v => { // on quitte l'écran en pleine animation : la file est vidée, l'état du serveur fera foi au retour
+  if (v !== 'ice') { if (S.icePending) { S.iceGen++; S.icePending = 0; S.yetiP = Promise.resolve(); Glace.vide(); } return; }
+  if (!Glace.mise) { Glace.mise = Kit.mise($('glMise'), { id: 'iceBetAmount', defaut: 50, etiquette: 'Ta mise' }); Glace.prepare(); } Glace.commandes(); });

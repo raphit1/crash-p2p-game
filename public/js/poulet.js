@@ -172,9 +172,9 @@ function crReset() { S.crGen++; S.crPending = 0; S.crP = Promise.resolve(); S.cr
 function crHistPush(win, t) { S.crHist.unshift({ win, t }); S.crHist.length = Math.min(S.crHist.length, 12); setH($('crHist'), S.crHist.map(h => `<span class="rt-p ${h.win ? 'bon' : ''}">${h.t}</span>`).join('')); }
 function crInit() {
   if (!Route.mise) { Route.mise = Kit.mise($('rtMise'), { id: 'crBetAmount', defaut: 50, etiquette: 'Ta mise' }); $('crModes').innerHTML = Object.entries(CR_MODES).map(([id, m]) => `<button type="button" data-m="${id}"><b>${m.name}</b><small>${Math.round(m.p * 100)} % par voie</small></button>`).join(''); $('crModes').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || (S.crState && S.crState.active)) return; crReset(); S.crMode = b.dataset.m; crBuild(S.crMode); crInfo(); crControls(); }); }
-  Route.prepare(); Route.mesure(); if (S.crBuilt !== S.crMode) crBuild(S.crMode); Route.ouvre(); crInfo(); crSync(); crControls();
+  Route.prepare(); Route.mesure(); if (S.crBuilt !== S.crMode) crBuild(S.crMode); Route.ouvre(); if (!(S.crState && S.crState.active)) { S.crStep = 0; S.crDead = false; Route.pose(0); } crInfo(); crSync(); crControls();
 }
-const crStop = () => { Route.ferme(); };
+const crStop = () => { S.crGen++; S.crPending = 0; S.crP = Promise.resolve(); Route.vide(); Route.ferme(); }; // la file est vidée : au retour, l'état du serveur fait foi
 function crStart() {
   const amount = parseInt($('crBetAmount').value); if (!amount || amount <= 0) return czToast('Entre une mise valide !'); if (S.crState && S.crState.active) return; if (S.crStarting && Date.now() - S.crStarting < 3000) return; // départ déjà demandé
   S.crStarting = Date.now(); crReset(); S.crBet = amount; sound('bet'); socket.emit('cr-start', { roomCode: S.code, amount, mode: S.crMode }); if (innerWidth < 1000) { const t = $('crStage').getBoundingClientRect(); if (t.top < 60 || t.bottom > innerHeight) window.scrollTo({ top: 0, behavior: 'smooth' }); }
