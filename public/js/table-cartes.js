@@ -18,13 +18,13 @@
               fond: '/img/ba/table-v.webp',          // sans fond : feutre du kit teinté par --f1 / --f2
               devant: [{ img: '/img/ba/sabot-v.webp', x: 62, y: 3, l: 30 }],   // images posées DEVANT les cartes (sabot…) en % de l'image
               carte: .5, jeton: .26,                 // largeur d'une carte, diamètre d'un jeton (unités)
-              sabot: [1.1, 1.2, 210],                // sortie du sabot : x, y, direction de sortie (0 = vers le fond, 90 = droite, 180 = vers nous)
+              sabot: [1.1, 1.2, 210],                // départ des cartes, bien caché sous l'image du sabot : x, y, direction de sortie (0 = vers le fond, 90 = droite, 180 = vers nous)
               defausse: [-1.2, 1.2], banque: [0, 1.4],
               zones: { joueur: { x: 0, y: -.8 }, banque: { x: 0, y: .6, pas: [.5, 0] } },   // ou zones: nom => ({…}) si ça bouge
               mises: { joueur: { x: .7, y: -.8 } } } }   // emplacements de jetons ; ou une fonction
      });
      Zone : { x, y, angle: 0, taille: 1, pas: [.36, 0] (décalage entre cartes, en largeurs de carte), serre: 5 (au-delà, les cartes se resserrent),
-              eventail: 0 (degrés d'écart entre deux cartes), centre: true, total: [dx, dy] (place de la pastille, en largeurs de carte) }
+              eventail: 0 (degrés d'écart entre deux cartes), centre: true, niveau: 0 (1, 2… = par-dessus les autres mains), total: [dx, dy] (place de la pastille, en largeurs de carte) }
 
    CARTES (tout renvoie une Promise résolue quand c'est posé ; sons compris)
      t.distribue([{ zone: 'joueur', r: 0, c: 1 }, { zone: 'banque' }], { pas: 320 })
@@ -32,7 +32,8 @@
      t.revele('banque', 1, r, c)          retourne sur place la carte n° 1
      t.regarde('banque', 1)               le croupier soulève un coin
      t.glisse('joueur', 1, 'joueur2')     déplace une carte d'une main à l'autre (séparer)
-     t.range('joueur')                    remet la main à sa place (si la fonction zones a changé d'avis)
+     t.range('joueur')                    remet la main à sa place (si la fonction zones a changé d'avis) ; t.replace() : idem, tout de suite, pour jetons et pastilles
+     t.renomme('m1', 'm2')                change le nom d'une main, avec ses jetons et sa pastille
      t.ramasse(['joueur', 'banque'])      tout part à la défausse (sans argument : tout le tapis)
      t.fixe('joueur', [{ r, c }, null])   pose tout de suite, sans animation (retour en cours de partie)
      t.cartes('joueur')                   → [{ r, c } | null, …] ce qui est affiché
@@ -40,7 +41,8 @@
      t.mise('joueur', 150, { de: 'joueur' | 'banque' | [x, y] })     pose ou complète la pile (le montant est le NOUVEAU total)
      t.paie('joueur', 150)                le croupier pose le gain à côté, puis t.encaisse('joueur') fait partir tout vers le joueur
      t.prend('joueur')                    le croupier ramasse la mise
-     t.fixeMise('joueur', 150)            sans animation (0 = enlève)
+     t.fixeMise('joueur', 150)            sans animation (0 = enlève) ;  t.montant('joueur') → montant affiché ;  t.tas() → noms des piles posées
+     Emplacement de jetons : { x, y, rayon (halo et anneau de temps), depart: [x, y] (d'où viennent et où repartent les jetons du joueur) }
    HABILLAGE
      t.pastille('joueur', '18', 'actif')  total de la main ; état : '' actif gagne perd egal fort ; null = enlève
      t.halo('joueur', true)               lumière au sol sur un emplacement de mise ;  t.chrono('joueur', resteMs, totalMs) anneau qui se vide ; t.chrono('joueur', 0) l'enlève
@@ -51,6 +53,7 @@
    ORDRE
      t.file(async () => { … })            met à la suite : idéal pour enchaîner les messages du serveur. t.presse(true) = tout instantané (retard à rattraper)
      t.vide()  t.detruit()  t.vue → 'v' | 'h'
+   PETITS ÉCRANS : TableCartes.rapide(el, mise) remplit <div class="tc-rapide"> de jetons sous le pouce ; visible si l'écran du jeu a la classe « a-miser ».
    Mode léger / animations réduites : géré tout seul (glissés courts, pas de vol ni de retournement).
    ===================================================================== */
 const TableCartes = (() => {
@@ -96,8 +99,9 @@ const TableCartes = (() => {
     const main = nom => { let m = mains.get(nom); if (!m) mains.set(nom, m = []); return m; };
     function place(nom, i, n, k) {
       const z = zone(nom), w = V.carte * (z.taille || 1), p = z.pas || [.36, 0], m = z.serre || 5, f = n > m ? (m - 1) / (n - 1) : 1, d = (z.centre === false ? i : i - (n - 1) / 2) * f, a = (z.angle || 0) * RAD;
-      const dx = d * p[0] * w, dy = d * p[1] * w - (z.eventail ? d * d * z.eventail * .011 * w : 0);
-      return { x: z.x + dx * Math.cos(a) + dy * Math.sin(a), y: z.y - dx * Math.sin(a) + dy * Math.cos(a), a: (z.angle || 0) + d * (z.eventail || 0) + (k ? k.jeu : 0) + (k && k.travers ? 90 : 0), t: z.taille || 1, z: 1 + i * .7 };
+      let dx = d * p[0] * w, dy = d * p[1] * w - (z.eventail ? d * d * z.eventail * .011 * w : 0);
+      if (k && k.travers) { dx += .17 * w; dy -= .2 * w; } // posée en travers sans cacher les autres
+      return { x: z.x + dx * Math.cos(a) + dy * Math.sin(a), y: z.y - dx * Math.sin(a) + dy * Math.cos(a), a: (z.angle || 0) + d * (z.eventail || 0) + (k ? k.jeu : 0) + (k && k.travers ? 90 : 0), t: z.taille || 1, z: 1 + i * .7 + (z.niveau || 0) * 5 };
     }
     const tr = (x, y, z, a, t) => `translate3d(${(x * u).toFixed(2)}px,${(-y * u).toFixed(2)}px,${z.toFixed(2)}px) rotateZ(${a.toFixed(2)}deg)${t === 1 ? '' : ` scale(${t.toFixed(3)})`}`;
     function pose(k, p) { k.p = p; k.el.style.transform = tr(p.x, p.y, p.z, p.a, p.t); }
@@ -113,8 +117,8 @@ const TableCartes = (() => {
     function joue(k, f, duree, delai = 0, N = 26) {
       const A = [], B = [], C = [], D = [], w = V.carte * u;
       for (let i = 0; i <= N; i++) {
-        const q = f(i / N), h = q.z / w, off = i / N, op = q.op === undefined ? 1 : q.op, c = Math.abs(Math.cos((q.ry || 0) * RAD));
-        A.push({ offset: off, transform: tr(q.x, q.y, q.z, q.a, q.t), opacity: op });
+        const q = f(i / N), h = q.z / w, off = i / N, c = Math.abs(Math.cos((q.ry || 0) * RAD));
+        A.push(Object.assign({ offset: off, transform: tr(q.x, q.y, q.z, q.a, q.t) }, q.op === undefined ? null : { opacity: q.op })); // opacité seulement si besoin : elle aplatit la 3D
         B.push({ offset: off, transform: `rotateX(${(q.rx || 0).toFixed(2)}deg) rotateY(${(q.ry || 0).toFixed(2)}deg)` });
         C.push({ offset: off, transform: `translate3d(${(h * w * .10).toFixed(1)}px,${(h * w * .34).toFixed(1)}px,${(-q.z + .4).toFixed(1)}px) scale(${(mele(.16, 1, c) + h * .22).toFixed(3)},${(1 + h * .16).toFixed(3)})`, opacity: (.85 / (1 + h * 2.6)).toFixed(3) });
         D.push({ offset: off, opacity: q.ry === undefined ? 0 : (Math.exp(-Math.pow(((q.ry > 90 ? 180 - q.ry : q.ry) - 34) / 20, 2)) * .75).toFixed(3) });
@@ -140,17 +144,17 @@ const TableCartes = (() => {
         k.p = but; pose(k, but);
         if (vite) { if (presse || document.hidden) return; k.el.animate([{ transform: tr(mele(but.x, S0.x, .35), mele(but.y, S0.y, .35), but.z, but.a, but.t), opacity: 0 }, { transform: tr(but.x, but.y, but.z, but.a, but.t), opacity: 1 }], { duration: duree, delay: delai, fill: 'backwards', easing: 'ease-out' }); son('carte_glisse', { delai: delai / 1000, v: .7 }); return; }
         if (tourne) k.v.classList.add('tc-dessous'); glace(k); k.el.classList.add('tc-vole');
-        const cx = S0.x + S0.dx * w * 1.9, cy = S0.y + S0.dy * w * 1.9, wp = w * u * but.t; let a0 = S0.a - 180; while (a0 - but.a > 90) a0 -= 180; while (a0 - but.a < -90) a0 += 180;
+        const cx = S0.x + S0.dx * w * 2.5, cy = S0.y + S0.dy * w * 2.5, wp = w * u * but.t; let a0 = S0.a - 180; while (a0 - but.a > 90) a0 -= 180; while (a0 - but.a < -90) a0 += 180;
         const spin = (n % 2 ? 1 : -1) * (5 + Math.random() * 7);
         joue(k, q => {
           const e = 1 - Math.pow(1 - q, 2.35), e1 = 1 - e, x = e1 * e1 * S0.x + 2 * e1 * e * cx + e * e * but.x, y = e1 * e1 * S0.y + 2 * e1 * e * cy + e * e * but.y;
           const r = tourne ? doux((q - .36) / .50) : 1, ry = tourne ? 180 * (1 - r) : 180, leve = tourne ? Math.sin(ry * RAD) * wp * .56 : 0;
-          return { x, y, z: mele(2.5, but.z, doux((q - .8) / .2)) + leve, a: mele(a0, but.a, e) + spin * Math.sin(e * Math.PI), t: but.t, ry, rx: tourne ? -7 * Math.sin(ry * RAD) : 0, op: q < .001 ? 0 : 1 };
-        }, duree, delai);
+          return { x, y, z: mele(2.5, but.z, doux((q - .8) / .2)) + leve, a: mele(a0, but.a, e) + spin * Math.sin(e * Math.PI), t: but.t, ry, rx: tourne ? -7 * Math.sin(ry * RAD) : 0};
+        }, duree, delai); if (delai) { k.el.style.visibility = 'hidden'; setTimeout(() => { k.el.style.visibility = ''; }, delai + 8); }
         const d = delai / 1000, px = pan(but.x); son('carte_glisse', { delai: d + .01, pan: pan(S0.x), v: .8 }); if (tourne) son('carte_retourne', { delai: d + duree * .00052, pan: px, v: .55 }); son('carte_pose', { delai: d + duree * .00082, pan: px, v: tourne ? .55 : .4 });
-        setTimeout(() => { k.ouverte = tourne; if (tourne) k.v.classList.remove('tc-dessous'); allege(k); if (c.quand) c.quand(); }, delai + duree);
+        setTimeout(() => { k.ouverte = tourne; if (tourne) k.v.classList.remove('tc-dessous'); allege(k); if (c.quand) c.quand(); }, delai + duree + 24);
       });
-      await attends(t + (vite ? 0 : 30));
+      await attends(t + (vite ? 0 : 40));
     }
     async function revele(nom, i, r, c, opt = {}) {
       const k = main(nom)[i]; if (!k || k.ouverte) return; const vite = calme();
@@ -225,7 +229,7 @@ const TableCartes = (() => {
     async function prend(nom) {
       const p = piles.get(nom); if (!p) return; piles.delete(nom); const m = lieuMise(nom); if (calme()) return p.el.remove(); bouge(p, p.q, point('banque', m), 640, { fondu: -1, arc: .12 }); setTimeout(() => p.el.remove(), 640); son('jetons_ramasse', { pan: pan(m.x) * .5, v: .55 }); await attends(600);
     }
-    function fixeMise(nom, montant) { const a = piles.get(nom); if (a) a.el.remove(); piles.delete(nom); if (montant > 0) { const p = pile(nom, montant); piles.set(nom, p); if (V) placePile(p, nom); } }
+    function fixeMise(nom, montant) { for (const n of [nom, nom + '+']) { const a = piles.get(n); if (a) a.el.remove(); piles.delete(n); } if (montant > 0) { const p = pile(nom, montant); piles.set(nom, p); if (V) placePile(p, nom); } }
 
     /* ---------- habillage : pastilles, halos, minuterie, ancres ---------- */
     function pastille(nom, texte, etat = '') {
@@ -247,6 +251,9 @@ const TableCartes = (() => {
     function placeSol(a) { a.el.style.transform = `translate3d(${a.x * u}px,${-a.y * u}px,.3px) rotateZ(${a.a}deg) translate(-50%,-50%)`; a.el.style.setProperty('--u', u + 'px'); }
     function sol(el, x, y, angle = 0) { let a = [...sols].find(b => b.el === el); if (!a) { a = { el }; sols.add(a); el.classList.add('tc-sol'); plan.append(el); } Object.assign(a, { x, y, a: angle }); if (V) placeSol(a); return el; }
 
+    function renomme(de, vers) { for (const [M, s] of [[mains, ''], [piles, ''], [piles, '+'], [pastilles, '']]) if (M.has(de + s)) { M.set(vers + s, M.get(de + s)); M.delete(de + s); } }
+    function replace() { if (!V) return; piles.forEach(placePile); pastilles.forEach(placePastille); ancres.forEach(placeAncre); halos.forEach((e, n) => placeRond(e, n)); chronos.forEach((e, n) => placeRond(e.el, n)); }
+
     /* ---------- mouvement de caméra ---------- */
     function visee(ms) {
       let t = 'none'; if (oeil) { const w = racine.clientWidth, h = racine.clientHeight, z = oeil.zoom, q = projette(oeil.x, oeil.y), tx = borne(w / 2 - cam.dx - q.x * z, w - cam.dx - L * z, -cam.dx), ty = borne(h * (oeil.haut || .5) - cam.dy - q.y * z, h - cam.dy - HH * z, -cam.dy); t = `translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px) scale(${z})`; }
@@ -258,8 +265,13 @@ const TableCartes = (() => {
     function vide() { mains.forEach(m => m.forEach(k => k.el.remove())); mains.clear(); piles.forEach(p => p.el.remove()); piles.clear(); [...pastilles.keys()].forEach(n => pastille(n, null)); [...halos.keys()].forEach(n => halo(n, false)); [...chronos.keys()].forEach(n => chrono(n, 0)); }
     const file = f => (queue = queue.then(() => mort ? null : f()).catch(e => console.error('table', e)));
     const obs = new ResizeObserver(mesure); obs.observe(racine); mesure(); Kit.precharge('cartes');
-    return { el: racine, html, get vue() { return vue; }, get V() { return V; }, projette, mesure, distribue, revele, regarde, glisse, range, ramasse, fixe, cartes: n => (mains.get(n) || []).map(k => k.ouverte || k.r !== null ? { r: k.r, c: k.c } : null), zones: () => [...mains.keys()],
-      mise, paie, encaisse, prend, fixeMise, montant: n => piles.has(n) ? piles.get(n).montant : 0, pastille, halo, chrono, ancre, detache, sol, camera, file, attends, presse(v) { presse = !!v; }, vide, detruit() { mort = true; obs.disconnect(); vide(); racine.textContent = ''; racine.classList.remove('tc'); } };
+    return { el: racine, html, get vue() { return vue; }, get V() { return V; }, projette, mesure, distribue, revele, regarde, glisse, range, renomme, replace, ramasse, fixe, cartes: n => (mains.get(n) || []).map(k => k.ouverte || k.r !== null ? { r: k.r, c: k.c } : null), zones: () => [...mains.keys()],
+      mise, paie, encaisse, prend, fixeMise, montant: n => piles.has(n) ? piles.get(n).montant : 0, tas: () => [...piles.keys()], pastille, halo, chrono, ancre, detache, sol, camera, file, attends, presse(v) { presse = !!v; }, vide, detruit() { mort = true; obs.disconnect(); vide(); racine.textContent = ''; racine.classList.remove('tc'); } };
   }
-  return { cree, attends };
+  // rangée de jetons sous le pouce, dans la barre du bas (petits écrans) : el = <div class="tc-rapide">, m = contrôle Kit.mise
+  function rapide(el, m) {
+    el.innerHTML = [10, 50, 100, 500].map(v => `<button type="button" data-v="${v}" aria-label="Miser ${v}">${Kit.jeton(v, 44)}</button>`).join('') + '<button type="button" class="tc-b" data-f=".5" aria-label="Diviser la mise par deux">÷2</button><button type="button" class="tc-b" data-f="2" aria-label="Doubler la mise">×2</button>';
+    el.addEventListener('click', e => { const b = e.target.closest('button'); if (b) m.fixe(b.dataset.v ? +b.dataset.v : Math.max(1, Math.min(Math.max(1, S.balance), Math.floor(m.valeur() * b.dataset.f)))); });
+  }
+  return { cree, attends, rapide };
 })();
