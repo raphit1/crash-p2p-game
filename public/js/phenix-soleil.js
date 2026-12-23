@@ -54,7 +54,8 @@ const PhSoleil = (() => {
     const dt = t - der; der = t; nb++; if (nb > 10 && dt < 500) { lent = lent * .92 + dt * .08; if (nb % 45 === 0 && lent > 46 && ech > .26) ech *= .78; }
     dessine(t);
   }
-  return { init, etat: e, go() { if (on || !gl) return; on = true; der = 0; lent = 33; nb = 0; if (matchMedia('(prefers-reduced-motion: reduce)').matches) { on = false; dessine(t0 + 9000); return; } raf = requestAnimationFrame(boucle); }, stop() { on = false; cancelAnimationFrame(raf); } };
+  return { init, etat: e, go() { if (on || !gl || Leger.actif()) return; // mode léger : image fixe posée par leger.css
+    on = true; der = 0; lent = 33; nb = 0; if (matchMedia('(prefers-reduced-motion: reduce)').matches) { on = false; dessine(t0 + 9000); return; } raf = requestAnimationFrame(boucle); }, stop() { on = false; cancelAnimationFrame(raf); } };
 })();
 
 /* ---------- Particules : étincelles, pièces, ondes, traînées ---------- */
@@ -87,7 +88,7 @@ const PhFx = (() => {
   const R = (a, b) => a + Math.random() * (b - a);
   const place = el => { taille(); const a = cv.getBoundingClientRect(), b = el.getBoundingClientRect(); return { x: b.left - a.left + b.width / 2, y: b.top - a.top + b.height / 2, r: b.width / 2 }; };
   const add = p => { if (P.length < 900) P.push(Object.assign({ a: 0, d: 0 }, p)); };
-  const doux = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const doux = () => Leger.actif() || matchMedia('(prefers-reduced-motion: reduce)').matches;
   return { init, taille, place,
     gerbe(o, n = 24, c = '#ffb040', v = 260) { if (doux()) return; for (let i = 0; i < n; i++) { const a = R(0, 6.283), s = R(.25, 1) * v; add({ t: 'e', x: o.x, y: o.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - v * .2, g: 320, f: 1.6, r: R(3, 9), c, l: R(.45, 1.1) }); } go(); },
     onde(o, r = 90, c = '#ffd890', l = .6) { add({ t: 'o', x: o.x, y: o.y, r, c, l }); go(); },

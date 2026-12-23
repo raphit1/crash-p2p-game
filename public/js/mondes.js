@@ -66,6 +66,7 @@
   const taille = () => { W = innerWidth; H = innerHeight; cv.width = W; cv.height = H; };
   const semer = () => { pts = Array.from({ length: Math.round(P.n * (W < 700 ? .6 : 1)) }, () => neuf(true)); };
   function image(t) {
+    if (Leger.actif()) { tourne = false; return; } // mode léger : décor fixe, plus aucune boucle
     requestAnimationFrame(image);
     if (t - dernier < 32 || document.hidden || calme.matches) return;
     dernier = t; cx.clearRect(0, 0, W, H); cx.fillStyle = P.c;
@@ -77,7 +78,8 @@
     }
   }
   addEventListener('resize', () => { taille(); semer(); });
-  taille(); requestAnimationFrame(image);
+  let tourne = false; const lance = () => { if (!tourne && !Leger.actif()) { tourne = true; requestAnimationFrame(image); } };
+  taille(); lance(); Bus.sur('leger', lance);
 
   let pose = '';
   function decor() {
@@ -94,7 +96,7 @@
   root.classList.toggle('vt', vt);
   let enCours = null;
   function passer(change, avant, apres) {
-    if (!vt || calme.matches || document.hidden) return change();
+    if (!vt || calme.matches || document.hidden || Leger.actif()) return change();
     if (enCours) enCours.skipTransition();
     if (avant) avant.style.viewTransitionName = 'jeu';
     let cible = null;
@@ -136,7 +138,7 @@
   window.soldeVers = v => {
     if (v === but) return; const de = vu === null ? v : vu, d = v - (but === null ? v : but); but = v;
     cancelAnimationFrame(anim);
-    if (de === v || document.hidden || calme.matches) { vu = v; return ecrire(v); }
+    if (de === v || document.hidden || calme.matches || Leger.actif()) { vu = v; return ecrire(v); }
     const pill = document.querySelector('.cz-game:not(.hidden) .cz-tb-bal');
     if (pill && d) { const s = document.createElement('span'); s.className = 'mo-delta ' + (d > 0 ? 'plus' : 'moins'); s.textContent = (d > 0 ? '+' : '−') + Math.abs(Math.round(d * 100) / 100).toLocaleString('fr-FR'); pill.querySelectorAll('.mo-delta').forEach(x => x.remove()); pill.appendChild(s); s.onanimationend = () => s.remove();
       if (d > 0) { pill.classList.remove('saute'); void pill.offsetWidth; pill.classList.add('saute'); } }

@@ -3,7 +3,7 @@
    couronne, aura cosmique, étoiles en orbite… + effets autour du pseudo (voir nm() dans core.js).
    Remplace l'ancienne fonction avHTML().
    ============================================================ */
-const RM = (() => { try { return matchMedia('(prefers-reduced-motion:reduce)').matches || document.documentElement.classList.contains('rm'); } catch (e) { return false; } })();
+const RM = (() => { try { return matchMedia('(prefers-reduced-motion:reduce)').matches || document.documentElement.classList.contains('leger'); } catch (e) { return false; } })();
 const f1 = n => Math.round(n * 10) / 10;
 function _rnd(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const pol = (a, r) => [f1(Math.cos(a * Math.PI / 180) * r), f1(Math.sin(a * Math.PI / 180) * r)];

@@ -14,6 +14,8 @@
               gemme photo calendrier gain etincelles machine drapeau onde explosion avance infini baisse
             Kit.icone('jeton') est la monnaie du jeu (remplace l'ancien emoji) : dorée, pleine, et photo réelle dès 28 px.
             Kit.montant(1250)                → « 1 250 » suivi du jeton, insécable
+            Dans du texte simple (textContent), tu peux aussi laisser le caractère 🪙 : la police « KitIcones » (css/kit.css) l'affiche avec
+            notre jeton, et environ 80 autres émojis (⏳ 🎵 🔒 🏆 ✅…) avec nos icônes. Un nouveau jeu utilise quand même Kit.icone().
    JETONS   Kit.jeton(valeur, taille?, opts) → photo de jeton avec le montant net par-dessus. valeur libre : 75 prend la couleur du 50, 2400 affiche « 2,4k ».
                                                opts = { texte:'5 €', classe:'' }
             Kit.pile(montant, taille?, max?) → petite pile de jetons (vue du dessus) qui représente le montant, le total écrit sur celui du haut
@@ -32,6 +34,8 @@
             Kit.compte(el, de, vers, ms=700, {signe:false, suffixe:''}) → chiffres qui défilent (format français) ; relancer sur le même el remplace l'ancien
             Kit.calme()                      → true si le joueur veut peu d'animations (réglage du téléphone ou mode léger)
    OBJETS   Kit.image(nom, taille?, alt?)    → <img> : sabot coupe-or coupe-argent coupe-bronze couronne de donneur cadeau pieces piece-pile piece-face jeton-128
+            Feuilles de sprites : /img/kit/piece-tourne.webp (16 cases de 96 px, 8 par ligne, axe vertical) ;
+            /img/kit/piece-lancer.webp (24 cases de 200 px, 8 par ligne : pile = case 0, face = case 12, la pièce bascule en avant)
    MATIÈRES (CSS) .k-feutre .k-velours .k-bois .k-cuir .k-laiton .k-marbre .k-papier, .k-cadre-bois (bord de table en bois + filet de laiton)
             Teinte : --f1 / --f2 du monde pour feutre et velours, --ac pour les filets. Voir l'en-tête de css/kit.css.
    ===================================================================== */
@@ -234,5 +238,5 @@ const Kit = (() => {
   const image = (nom, taille, alt = '') => `<img class="k-img" src="${IMG}${nom}.webp" alt="${alt}"${taille ? ` style="width:${taille}px"` : ''} loading="lazy" draggable="false">`;
   const precharge = (...q) => Promise.all((q.length ? q : ['cartes', 'pieces']).map(x => x === 'pieces' ? chargePieces() : chargeCartes().then(() => { for (let c = 0; c < 4; c++) for (let r = 10; r < 13; r++) new Image().src = `${IMG}figure-${c}-${r}.webp`; new Image().src = IMG + 'dos-bordeaux.svg'; })));
 
-  return { icone, icones: ['jeton', ...Object.keys(I)], _traits: I, montant, jeton, pile, carte, dos, carte3d, revele, cache, nomCarte, mise, pieces, compte, calme, image, precharge };
+  return { icone, icones: ['jeton', ...Object.keys(I)], montant, jeton, pile, carte, dos, carte3d, revele, cache, nomCarte, mise, pieces, compte, calme, image, precharge };
 })();
