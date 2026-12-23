@@ -32,6 +32,6 @@ const CATALOGUE = [
   { id: 'ice', nom: 'Icefield', titre: 'Icefield', phrase: 'Traverse la glace sans tomber', famille: 'eclair', ecran: 'icefield-screen', pret: true },
   { id: 'cr', nom: 'Chicken Road', titre: 'Chicken Road', phrase: 'Traverse la route', famille: 'eclair', ecran: 'cr-screen', pret: true },
   { id: 'ar', nom: 'Arrows X', titre: 'Arrows X', phrase: 'Vise le centre de la cible', famille: 'eclair', ecran: 'ar-screen', pret: true },
-  { id: 'jm', nom: 'Just mixed', titre: 'Just Mixed', phrase: 'Suis la balle sous les gobelets', famille: 'eclair', ecran: 'jm-screen', pret: true }
+  { id: 'jm', nom: 'Just mixed', titre: 'Just Mixed', phrase: 'Trouve une perle sous les gobelets', famille: 'eclair', ecran: 'jm-screen', pret: true }
 ];
 if (typeof module !== 'undefined') module.exports = CATALOGUE; // lu aussi par le serveur (quêtes)

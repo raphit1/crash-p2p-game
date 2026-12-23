@@ -106,7 +106,7 @@ function sync(room) {
   if (!S.resumeChecked && me && S.view === 'hub') {
     S.resumeChecked = true;
     const g = me.slots.some(x => (x.bet > 0 && !x.cashed) || x.next > 0) ? 'Crash Out' : me.mn && me.mn.active ? 'Mines' : me.cr && me.cr.active ? 'Chicken Road' : me.hl && me.hl.active ? 'Hi-Lo'
-      : me.iceState && me.iceState.active ? 'Icefield' : me.bj && ['player', 'insurance'].includes(me.bj.phase) ? 'Blackjack'
+      : me.iceState && me.iceState.active ? 'Icefield' : me.jm && me.jm.active ? 'Just mixed' : me.ar && me.ar.active ? 'Arrows X' : me.bj && ['player', 'insurance'].includes(me.bj.phase) ? 'Blackjack'
       : me.rl && me.rl.bets && me.rl.bets.length ? 'Roulette' : (CATALOGUE.find(j => me.x && me.x[j.id] && me.x[j.id].reprise) || {}).nom || null; // x.<id>.reprise = ce jeu veut être rouvert
     if (g) { S.repris = true; switchGame(g); czToast('Partie en cours reprise : ' + ((Jeux.parNom(g) || {}).titre || g), 'ok'); }
   }

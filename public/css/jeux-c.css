@@ -1,139 +1,34 @@
 /* =====================================================================
-   jeux-c.css — Arrows X (#ar-screen), Roulette (#rl-screen), Blackjack (#bj-screen)
+   jeux-c.css — Roulette (#rl-screen) et Blackjack (#bj-screen) ; Arrows X est dans arc.css
    Voir DESIGN.md. S'appuie sur casino.css (tokens --cz-*, composants cz-*).
    Préfixe local des petits composants propres à cette partie : czc-
    ===================================================================== */
 
 /* ---------------------------------------------------------------------
-   COMMUN AUX TROIS ÉCRANS
+   COMMUN AUX DEUX ÉCRANS
    --------------------------------------------------------------------- */
-:is(#ar-screen, #rl-screen, #bj-screen) > .cz-topbar { margin: 0; }
-:is(#ar-screen, #rl-screen, #bj-screen) > * { margin-top: 0; margin-bottom: 0; }
+:is(#rl-screen, #bj-screen) > .cz-topbar { margin: 0; }
+:is(#rl-screen, #bj-screen) > * { margin-top: 0; margin-bottom: 0; }
 
 /* style.css donne à TOUS les boutons un halo vert au survol (et il reste collé après un appui sur
    téléphone) : on garde l'ombre propre à chaque variante. */
-:is(#ar-screen, #rl-screen, #bj-screen) .cz-btn:not(:disabled):hover { transform: none; }
-:is(#ar-screen, #rl-screen, #bj-screen) .cz-btn--gold:not(:disabled):hover { box-shadow: 0 10px 24px rgb(var(--ac) / .3), inset 0 1px 0 rgba(255, 255, 255, .7); }
-:is(#ar-screen, #rl-screen, #bj-screen) .cz-btn--green:not(:disabled):hover { box-shadow: 0 10px 24px rgba(31, 195, 122, .3), inset 0 1px 0 rgba(255, 255, 255, .45); }
-:is(#ar-screen, #rl-screen, #bj-screen) .cz-btn--ruby:not(:disabled):hover { box-shadow: 0 10px 24px rgba(209, 26, 67, .3), inset 0 1px 0 rgba(255, 255, 255, .35); }
-:is(#ar-screen, #rl-screen, #bj-screen) .cz-btn--ghost:not(:disabled):hover { box-shadow: none; border-color: var(--cz-line-strong); }
-:is(#ar-screen, #rl-screen, #bj-screen) .cz-btn:active:not(:disabled) { transform: translateY(2px); }
-:is(#ar-screen, #rl-screen, #bj-screen) .cz-chip:not(:disabled):hover { transform: translateY(-1px); box-shadow: inset 0 0 0 3px rgba(0, 0, 0, .25), 0 3px 0 rgba(0, 0, 0, .45), 0 6px 12px rgba(0, 0, 0, .35); }
-
-/* Ligne d'état (texte changé par le JS) */
-.czc-status { margin: 0; padding: 0 6px; font-size: 13px; line-height: 1.35; color: var(--cz-muted); text-align: center; min-height: 1.35em; }
-
-/* Tuiles chiffrées */
-:is(#ar-screen, #rl-screen) .czc-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; font-size: inherit; color: inherit; }
-:is(#ar-screen, #rl-screen) .czc-stats .cz-stat { min-width: 0; }
-:is(#ar-screen, #rl-screen) .czc-stats .cz-stat b { display: block; font-size: 17px; color: var(--cz-gold-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+:is(#rl-screen, #bj-screen) .cz-btn:not(:disabled):hover { transform: none; }
+:is(#rl-screen, #bj-screen) .cz-btn--gold:not(:disabled):hover { box-shadow: 0 10px 24px rgb(var(--ac) / .3), inset 0 1px 0 rgba(255, 255, 255, .7); }
+:is(#rl-screen, #bj-screen) .cz-btn--green:not(:disabled):hover { box-shadow: 0 10px 24px rgba(31, 195, 122, .3), inset 0 1px 0 rgba(255, 255, 255, .45); }
+:is(#rl-screen, #bj-screen) .cz-btn--ruby:not(:disabled):hover { box-shadow: 0 10px 24px rgba(209, 26, 67, .3), inset 0 1px 0 rgba(255, 255, 255, .35); }
+:is(#rl-screen, #bj-screen) .cz-btn--ghost:not(:disabled):hover { box-shadow: none; border-color: var(--cz-line-strong); }
+:is(#rl-screen, #bj-screen) .cz-btn:active:not(:disabled) { transform: translateY(2px); }
+:is(#rl-screen, #bj-screen) .cz-chip:not(:disabled):hover { transform: translateY(-1px); box-shadow: inset 0 0 0 3px rgba(0, 0, 0, .25), 0 3px 0 rgba(0, 0, 0, .45), 0 6px 12px rgba(0, 0, 0, .35); }
 
 /* La scène ramenée à l'écran (czcReveal) ne se cache pas sous la barre d'infos collante */
-:is(#ar-screen, #rl-screen, #bj-screen) > .cz-stage { scroll-margin-top: 74px; scroll-margin-bottom: 96px; }
-
-/* Historique en pastilles (caché tant qu'il est vide) */
-.czc-hist { padding: 2px 0; }
-.czc-hist:empty { display: none; }
-
-/* Boîte de mise : [montant ÷2 ×2 Max] puis jetons */
-.czc-bet { display: flex; flex-direction: column; gap: 10px; padding: 12px; text-align: left; transition: opacity .2s; }
-.czc-bet-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.czc-bet-head .cz-label { margin: 0; white-space: nowrap; }
-.czc-total { font-size: 12px; color: var(--cz-muted); text-align: right; line-height: 1.25; }
-.czc-quick { display: flex; flex-direction: column; gap: 10px; margin: 0; }
-:is(#ar-screen, #rl-screen, #bj-screen) .czc-quick { flex-wrap: nowrap; } /* style.css met #rlQuick en flex-wrap : en colonne, ça casserait la largeur */
-.czc-amt { display: flex; gap: 6px; align-items: stretch; }
-:is(#ar-screen, #rl-screen, #bj-screen) .czc-amt input,
-#ar-screen .czc-darts-row input {
-  flex: 1; width: auto; min-width: 0; height: 46px; margin: 0; padding: 0 14px;
-  border-radius: 12px; border: 1px solid var(--cz-line-strong); background: rgba(0, 0, 0, .5);
-  color: #fff; font: 800 18px/1 var(--cz-num); font-variant-numeric: tabular-nums;
-}
-:is(#ar-screen, #rl-screen, #bj-screen) .czc-amt input:focus,
-#ar-screen .czc-darts-row input:focus { transform: none; border-color: var(--cz-gold-2); box-shadow: 0 0 0 3px rgb(var(--ac) / .2); }
-.czc-amt .cz-btn { flex: none; min-width: 50px; min-height: 46px; padding: 0 10px; font-size: 14px; }
-.czc-chips { display: flex; justify-content: space-evenly; gap: 6px; padding: 0 2px; }
-.czc-chips .cz-chip { transition: transform .12s, box-shadow .15s; }
-:is(#ar-screen, #rl-screen, #bj-screen) .czc-chips .cz-chip.on {
-  transform: translateY(-3px);
-  box-shadow: 0 0 0 2px #1a0f1f, 0 0 0 4px var(--cz-gold-2), 0 0 18px rgb(var(--ac) / .55), 0 4px 0 rgba(0, 0, 0, .45);
-}
-.czc-chip--25 { --c: #0e8f74; }
-/* mise verrouillée pendant une partie */
-.czc-bet:has(input:disabled) { opacity: .5; }
-.czc-bet:has(input:disabled) .czc-quick { pointer-events: none; }
-
-/* Blocs repliables (équité, règles) */
-:is(#ar-screen, #rl-screen, #bj-screen) .czc-fold {
-  margin: 0; padding: 0; text-align: left; font-size: 13px; color: var(--cz-muted);
-  background: rgba(0, 0, 0, .3); border: 1px solid var(--cz-line); border-radius: var(--cz-r);
-}
-.czc-fold > summary {
-  display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 14px;
-  font-weight: 700; font-size: 13px; color: var(--cz-gold-1); cursor: pointer; list-style: none;
-}
-.czc-fold > summary::-webkit-details-marker { display: none; }
-.czc-fold > summary::after { content: "▾"; margin-left: auto; color: var(--cz-muted); transition: transform .2s; }
-.czc-fold[open] > summary::after { transform: rotate(180deg); }
-.czc-fold > :not(summary) { margin: 0 12px 12px; }
-.czc-fold .provably-fair-box { margin-bottom: 8px; }
-.czc-hash { color: var(--cz-sapphire); word-break: break-all; }
-.czc-note { font-size: 12px; line-height: 1.4; color: var(--cz-dim); }
+:is(#rl-screen, #bj-screen) > .cz-stage { scroll-margin-top: 74px; scroll-margin-bottom: 96px; }
 
 /* Classement en bas */
-:is(#ar-screen, #rl-screen, #bj-screen) .czc-rank { margin: 0; padding: 14px; }
-:is(#ar-screen, #rl-screen, #bj-screen) .czc-rank h4 { margin: 0 0 8px; font-family: var(--cz-display); color: var(--cz-gold-1); letter-spacing: .03em; }
+:is(#rl-screen, #bj-screen) .czc-rank { margin: 0; padding: 14px; }
+:is(#rl-screen, #bj-screen) .czc-rank h4 { margin: 0 0 8px; font-family: var(--cz-display); color: var(--cz-gold-1); letter-spacing: .03em; }
 
 /* Barre collante : rien ne dépasse */
-:is(#ar-screen, #rl-screen, #bj-screen) .cz-cta > button { margin: 0; }
-
-/* ---------------------------------------------------------------------
-   ARROWS X
-   --------------------------------------------------------------------- */
-#ar-screen .czc-ar-frame {
-  border: 2px solid var(--cz-gold-4);
-  box-shadow: 0 0 0 1px rgb(var(--ac) / .3), var(--cz-shadow);
-}
-/* Scène au ratio exact du dessin (640×320) : la cible occupe toute la largeur, sans bandes vides,
-   et les particules (calculées en largeur/640 × hauteur/320) tombent au bon endroit. */
-#ar-screen .ar-stage { height: auto; aspect-ratio: 2 / 1; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
-.czc-stage-title {
-  position: absolute; left: 12px; top: 9px; z-index: 5; pointer-events: none;
-  font: 900 15px/1 var(--cz-display); letter-spacing: 0; color: var(--cz-gold-1);
-  text-shadow: 0 2px 0 rgba(0, 0, 0, .75), 0 0 12px rgb(var(--ac) / .35);
-}
-#ar-screen .ar-pop .big { font-family: var(--cz-display); }
-
-#ar-screen .czc-darts { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid rgb(var(--ac) / .12); }
-#ar-screen .czc-darts .cz-label { margin: 0; text-align: left; }
-#ar-screen .czc-darts-row { display: flex; gap: 6px; align-items: center; }
-#ar-screen .czc-darts-row input { flex: none; width: 66px; height: 48px; padding: 0 6px; text-align: center; }
-#ar-screen .czc-sum { margin: -2px 0 0; padding: 8px 10px; border-radius: var(--cz-r-sm); background: rgba(0, 0, 0, .3); font-size: 12.5px; color: var(--cz-gold-1); text-align: center; }
-#ar-screen .czc-seg-n { flex: 1; min-width: 0; }
-#ar-screen .czc-seg-n > button { min-width: 0; min-height: 40px; padding: 0; font-size: 15px; border: 0; }
-#ar-screen .czc-seg-n > button:disabled { opacity: .45; }
-#ar-screen .czc-seg-n > button.on { background: var(--cz-gold-grad); color: var(--on-ac); }
-
-/* Choix du mode : segmenté Facile / Moyen / Difficile (boutons .cr-mode générés par le JS) */
-#ar-screen .czc-modes { margin: 0; }
-#ar-screen .czc-modes > .cr-mode {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  min-width: 0; min-height: 48px; padding: 4px 2px; border: 0; border-radius: 999px;
-  background: transparent; color: var(--cz-muted); font-size: 14px; line-height: 1.1;
-}
-#ar-screen .czc-modes > .cr-mode small { font-size: 10.5px; font-weight: 600; opacity: .85; }
-#ar-screen .czc-modes > .cr-mode.on { background: var(--cz-gold-grad); color: var(--on-ac); }
-#ar-screen .czc-modes > .cr-mode:disabled { opacity: .5; }
-#ar-screen .czc-info { margin: -4px 0 0; font-size: 11.5px; color: var(--cz-dim); }
-
-/* LANCER : la partie est armée, le bouton pulse doucement */
-#ar-screen .czc-hot { animation: czcPulse 1.1s ease-in-out infinite; }
-@keyframes czcPulse { 50% { filter: brightness(1.18); } }
-
-/* Barre d'action : [Annuler] [TOURNER] [Effacer] */
-.czc-cta-row { display: flex; align-items: stretch; gap: 6px; }
-.czc-cta-main { flex: 1; min-width: 0; padding: 0 10px; }
-.czc-cta-side small { font-size: 9px; font-weight: 700; letter-spacing: 0;  color: var(--cz-muted); }
+:is(#rl-screen, #bj-screen) .cz-cta > button { margin: 0; }
 
 /* ---------------------------------------------------------------------
    BLACKJACK
@@ -148,8 +43,4 @@ html[data-monde="bj"] { background: #0a0708; } html[data-monde="bj"] #ciel > svg
   html[data-monde="bj"] { --sh-w: min(1240px, calc(100vw - 84px)) !important; }
   #bj-screen .bj-scene { margin: 0; border-radius: 26px; -webkit-mask: none; mask: none; box-shadow: 0 30px 60px -24px rgb(0 0 0 / .9), inset 0 0 0 1px rgb(255 255 255 / .05); } #bj-screen .bj-table { height: auto; aspect-ratio: 1 / .70; }
   #bj-screen .cz-controls { order: 0; } #bj-screen .tc-carte { order: 2; }
-}
-
-@media (max-width: 380px) {
-  .czc-amt .cz-btn { min-width: 46px; padding: 0 8px; }
 }

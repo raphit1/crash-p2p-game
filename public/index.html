@@ -16,7 +16,6 @@
     <link rel="stylesheet" href="/style.css?v=1">
     <link rel="stylesheet" href="/css/casino.css?v=1">
     <link rel="stylesheet" href="/css/jeux-a.css?v=1">
-    <link rel="stylesheet" href="/css/jeux-b.css?v=1">
     <link rel="stylesheet" href="/css/jeux-c.css?v=1">
     <link rel="stylesheet" href="/css/machine.css?v=1">
     <link rel="stylesheet" href="/css/epice.css?v=1">
@@ -38,6 +37,8 @@
     <link rel="stylesheet" href="/css/poulet.css?v=1">
     <link rel="stylesheet" href="/css/mines.css?v=1">
     <link rel="stylesheet" href="/css/des.css?v=1">
+    <link rel="stylesheet" href="/css/gobelets.css?v=1">
+    <link rel="stylesheet" href="/css/arc.css?v=1">
     <link rel="preload" href="/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
@@ -175,49 +176,28 @@
         </div>
 
         <!-- 6. ÉCRAN JUST MIXED -->
-        <div id="jm-screen" class="hidden cz-game jb-game">
+        <div id="jm-screen" class="hidden cz-game jm-jeu">
             <div class="cz-topbar">
                 <button class="cz-btn cz-btn--ghost cz-btn--icon cz-back" onclick="returnToHub()" aria-label="Retour aux jeux">‹</button>
                 <span class="cz-tb-timer">⏳ <span class="sessionTimerDisplay">--:--</span></span>
                 <span class="cz-tb-bal"><span class="playerBalance">1000</span> 🪙</span>
                 <button class="musicBtn cz-btn cz-btn--ghost cz-btn--icon" onclick="toggleMusic()" title="Musique on/off">🎵</button>
             </div>
-            <div class="jb-head">
-                <h3 class="jb-title">🥤 Just mixed</h3>
-                <p id="jmStatus" class="jb-status">Mise, regarde le mélange, puis choisis le bon gobelet !</p>
-            </div>
-            <div class="jm-stage cz-stage cz-felt"><svg id="jmSvg" viewBox="90 26 420 238"><defs>
-<radialGradient id="jmFelt" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#1f7a4d"/><stop offset="1" stop-color="#0b3a26"/></radialGradient>
-<linearGradient id="jmCup" x1="0" x2="1"><stop offset="0" stop-color="#9f1239"/><stop offset=".45" stop-color="#f43f5e"/><stop offset="1" stop-color="#7f0f2e"/></linearGradient>
-<linearGradient id="jmRim" x1="0" x2="1"><stop offset="0" stop-color="#b8892f"/><stop offset=".5" stop-color="#f6dc9a"/><stop offset="1" stop-color="#b8892f"/></linearGradient>
-<radialGradient id="jmBall" cx="35%" cy="30%"><stop offset="0" stop-color="#fff7c2"/><stop offset=".5" stop-color="#f5b82e"/><stop offset="1" stop-color="#a1620c"/></radialGradient>
-<radialGradient id="jmLight" cx="50%" cy="0" r="80%"><stop offset="0" stop-color="#ffe6aa" stop-opacity=".38"/><stop offset="1" stop-color="#ffe6aa" stop-opacity="0"/></radialGradient>
-</defs><rect class="jm-bg" width="600" height="300" fill="#120a1c"/>
-<rect class="jm-bg" x="14" y="14" width="572" height="272" rx="26" fill="url(#jmFelt)" stroke="#8a5a1c" stroke-width="8"/>
-<rect x="14" y="14" width="572" height="272" rx="26" fill="url(#jmLight)"/>
-<path d="M60 262Q300 214 540 262" fill="none" stroke="rgba(246,220,154,.35)" stroke-width="2"/>
-<g id="jmBalls"></g><g id="jmCups"></g><g id="jmFx"></g></svg><div id="jmToast" class="ice-toast"></div></div>
-            <div class="jb-stats">
-                <div class="cz-stat"><small>Gain</small><b>x1.478</b></div>
-                <div class="cz-stat"><small>Chances</small><b>2 sur 3</b></div>
-                <div class="cz-stat"><small>RTP</small><b>98,5 %</b></div>
-            </div>
+            <section class="cz-stage jm-scene" id="jmScene">
+                <div class="jm-serie" id="jmSerie" aria-label="Dernières parties"></div>
+                <div class="jm-choix" id="jmChoix"></div>
+                <div class="jm-dit" id="jmStatus" role="status"></div>
+            </section>
             <div class="cz-controls">
-                <div class="cz-panel jb-panel" id="jmQuick">
-                    <div class="jb-panel-head"><span class="cz-label">Mise</span></div>
-                    <div class="jb-bet">
-                        <button type="button" class="cz-btn cz-btn--ghost" data-f=".5" aria-label="Diviser la mise par 2">÷2</button>
-                        <input type="number" id="jmBetAmount" value="50" min="1" inputmode="numeric" class="jb-amt" aria-label="Mise">
-                        <button type="button" class="cz-btn cz-btn--ghost" data-f="2" aria-label="Doubler la mise">×2</button>
-                        <button type="button" class="cz-btn cz-btn--ghost" data-f="max">Max</button>
-                    </div>
-                    <div class="jb-chips"><button type="button" class="cz-chip cz-chip--10" data-a="10">10</button><button type="button" class="cz-chip cz-chip--50" data-a="50">50</button><button type="button" class="cz-chip cz-chip--100" data-a="100">100</button><button type="button" class="cz-chip cz-chip--500" data-a="500">500</button></div>
+                <div class="cz-panel" id="jmMise"></div>
+                <div class="cz-panel jm-infos">
+                    <div><small>Chances de gagner</small><b>2 sur 3</b></div>
+                    <div><small>Gain</small><b>×1,478</b></div>
+                    <p>Le hasard désigne le gobelet vide au moment où tu choisis. Le mélange est là pour le spectacle : inutile de le suivre, tes chances sont toujours les mêmes.</p>
                 </div>
             </div>
-            <div class="card rank-card jb-rank"><h4>🏆 Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
-            <div class="cz-cta jb-cta" data-hint="Suis bien la bille des yeux…">
-                <button id="jmStartBtn" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block" onclick="startJm()">Jouer 🥤</button>
-            </div>
+            <div class="cz-cta"><button id="jmStartBtn" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block jm-lance" onclick="startJm()">Jouer</button></div>
+            <div class="card rank-card"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
         </div>
 
         <!-- ÉCRAN PLINKO (solo) — plateau et commandes : js/plinko-moteur.js -->
@@ -484,58 +464,32 @@
         </div>
 
         <!-- 8. ÉCRAN ARROWS X -->
-        <div id="ar-screen" class="hidden cz-game">
+        <div id="ar-screen" class="hidden cz-game ar-jeu">
             <div class="cz-topbar">
                 <button class="cz-btn cz-btn--ghost cz-btn--icon cz-back" onclick="returnToHub()" aria-label="Retour aux jeux">‹</button>
                 <span class="cz-tb-timer">⏳ <span class="sessionTimerDisplay">--:--</span></span>
                 <span class="cz-tb-bal"><span class="playerBalance">1000</span> 🪙</span>
                 <button class="musicBtn cz-btn cz-btn--ghost cz-btn--icon" onclick="toggleMusic()" title="Musique on/off">🎵</button>
             </div>
-            <div class="cz-stage czc-ar-frame">
-                <div class="czc-stage-title">🎯 Arrows X</div>
-                <div class="ar-stage" id="arStage"><svg id="arSvg" viewBox="0 0 640 320" preserveAspectRatio="xMidYMid meet"></svg><div id="arToast" class="ice-toast"></div><div id="arPop" class="ar-pop"></div></div>
-            </div>
-            <div class="ar-hud czc-stats">
-                <div class="cz-stat"><small>Mode</small><b id="arModeName">Facile</b></div>
-                <div class="cz-stat"><small>Touche</small><b id="arHitPct">61,9 %</b></div>
-                <div class="cz-stat"><small>Gain max</small><b id="arMax">x20</b></div>
-            </div>
-            <p id="arStatus" class="czc-status">Choisis un mode, mise, puis lance ta fléchette. Plus le mode est difficile, plus les anneaux rapportent… et plus la cible est petite !</p>
-            <div class="history-bar czc-hist" id="arHist"></div>
+            <section class="cz-stage ar-scene" id="arScene">
+                <div class="ar-hist" id="arHist" aria-label="Derniers tirs"></div>
+                <div class="ar-dit" id="arStatus" role="status"></div>
+            </section>
             <div class="cz-controls">
-                <div class="cz-panel czc-bet">
-                    <div class="czc-bet-head"><label class="cz-label" for="arBetAmount">Mise par fléchette</label></div>
-                    <div class="czc-quick" id="arQuick">
-                        <div class="czc-amt">
-                            <input type="number" id="arBetAmount" value="50" min="1" inputmode="numeric">
-                            <button class="cz-btn cz-btn--ghost" data-f=".5">÷2</button><button class="cz-btn cz-btn--ghost" data-f="2">×2</button><button class="cz-btn cz-btn--ghost" data-f="max">Max</button>
-                        </div>
-                        <div class="czc-chips">
-                            <button class="cz-chip cz-chip--10" data-a="10">10</button><button class="cz-chip cz-chip--50" data-a="50">50</button><button class="cz-chip cz-chip--100" data-a="100">100</button><button class="cz-chip cz-chip--500" data-a="500">500</button>
-                        </div>
+                <div class="cz-seg ar-modes" id="arModes"></div>
+                <div class="cz-panel" id="arMise"></div>
+                <div class="cz-panel ar-salve">
+                    <label class="cz-label" for="arDarts">Flèches d'affilée</label>
+                    <div class="ar-nb">
+                        <div class="cz-seg" id="arDartQuick"><button type="button" data-n="1">1</button><button type="button" data-n="3">3</button><button type="button" data-n="5">5</button><button type="button" data-n="10">10</button><button type="button" data-n="20">20</button></div>
+                        <input type="number" id="arDarts" value="1" min="1" max="20" inputmode="numeric" aria-label="Nombre de flèches, de 1 à 20">
                     </div>
-                    <div class="czc-darts">
-                        <label class="cz-label" for="arDarts">Fléchettes d'affilée</label>
-                        <div class="czc-darts-row">
-                            <div class="cz-seg czc-seg-n" id="arDartQuick"><button data-n="1">1</button><button data-n="3">3</button><button data-n="5">5</button><button data-n="10">10</button><button data-n="20">20</button></div>
-                            <input type="number" id="arDarts" value="1" min="1" max="20" inputmode="numeric" aria-label="Nombre de fléchettes (1 à 20)">
-                        </div>
-                    </div>
-                    <div id="arTotal" class="czc-sum">Mise totale : —</div>
                 </div>
-                <div class="cz-seg czc-modes" id="arModes"></div>
-                <div class="cr-info czc-info" id="arInfo"></div>
             </div>
-            <div class="cz-cta">
-                <button id="arStartBtn" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block" onclick="arStart()">Armer la fléchette 🏹</button>
-                <button id="arThrowBtn" class="hidden cz-btn cz-btn--ruby cz-btn--xl cz-btn--block czc-hot" onclick="arThrow()">Lancer 🎯</button>
-            </div>
-            <details class="czc-fold">
-                <summary>🔒 Équité de la partie (hash SHA-256)</summary>
-                <div class="provably-fair-box"><b>Hash SHA-256 de la partie :</b> <span id="arHash" class="czc-hash">—</span><br><span id="arProof"></span></div>
-                <p class="czc-note">💡 Mode « mitraillette » : tant que la partie est armée, retape simplement sur LANCER — une nouvelle mise est débitée et la fléchette repart aussitôt, sans temps mort.</p>
-            </details>
-            <div class="card rank-card czc-rank"><h4>🏆 Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
+            <div class="cz-cta"><button id="arStartBtn" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block ar-lance" onclick="arStart()">Tirer la flèche</button><button id="arThrowBtn" class="hidden cz-btn cz-btn--gold cz-btn--xl cz-btn--block ar-lance" onclick="arThrow()"><span>Tirer</span><small>Ta mise est déjà posée</small></button></div>
+            <div class="cz-panel ar-paie"><h4>Ce que paie la cible</h4><div id="arBareme"></div><p>La taille de chaque anneau suit exactement sa chance d'être touché.</p></div>
+            <details class="rr-equite"><summary>Tirage vérifiable</summary><div>Empreinte publiée avant le tir : <code id="arHash">—</code><p id="arProof"></p></div></details>
+            <div class="card rank-card"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
         </div>
 
         <!-- 9. ÉCRAN ROULETTE (solo) — roue : js/roulette-roue.js · tapis : js/roulette-tapis.js -->
@@ -681,12 +635,14 @@
     <script src="/js/app.js?v=1"></script>
     <script src="/js/skins-crash.js?v=1"></script>
     <script src="/js/crash.js?v=1"></script>
-    <script src="/js/jeux1.js?v=1"></script>
     <script src="/js/glace.js?v=1"></script>
     <script src="/js/poulet.js?v=1"></script>
     <script src="/js/jeux2.js?v=1"></script>
     <script src="/js/mines.js?v=1"></script>
     <script src="/js/des.js?v=1"></script>
+    <script src="/js/mini-gl.js?v=1"></script>
+    <script src="/js/gobelets.js?v=1"></script>
+    <script src="/js/arc.js?v=1"></script>
     <script src="/js/jeux3.js?v=1"></script>
     <script src="/js/panneaux.js?v=1"></script>
     <script src="/js/profil-chat.js?v=1"></script>
