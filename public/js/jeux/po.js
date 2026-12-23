@@ -407,7 +407,7 @@
       document.addEventListener('visibilitychange', () => { if (!document.hidden && P.vivant && P.e) env('ouvre'); });
     },
     ouvre() { P.vivant = ++P.session; P.file = []; P.occupe = false; P.sid = socket.id; P.touche = false; P.cave = null; P.robots = ((Jeux.room() || {}).players || []).filter(p => p.connected).length > 1 ? 0 : 3; Kit.precharge('cartes'); try { Sons.charge('sprint'); } catch (x) {} env('ouvre'); env('hist'); },
-    ferme() { P.vivant = false; P.file = []; env('ferme'); battement(false); clearTimeout(P.tTic); clearTimeout(P.tPresse); aide(false); id('poVols').innerHTML = ''; P.e = null; P.pos = null; id('poSieges').innerHTML = id('poMises').innerHTML = id('poTableau').innerHTML = ''; id('poPot')._c = null; },
+    ferme() { const m = P.e && P.e.moi >= 0 && P.e.sieges[P.e.moi]; if (m && m.tapis > 0 && S.phase !== 'ended') czToast(`Poker : tes ${jetons(m.tapis)} restent sur la table 1 min 30. Ensuite ils reviennent dans ton solde.`, 'info', 5000); P.vivant = false; P.file = []; env('ferme'); battement(false); clearTimeout(P.tTic); clearTimeout(P.tPresse); aide(false); id('poVols').innerHTML = ''; P.e = null; P.pos = null; id('poSieges').innerHTML = id('poMises').innerHTML = id('poTableau').innerHTML = ''; id('poPot')._c = null; },
     sync() { if (P.sid !== socket.id) { P.sid = socket.id; env('ouvre'); } if (P.e && P.e.moi < 0 && P.pos) { carton(P.e); cta(P.e); } }
   });
 })();
