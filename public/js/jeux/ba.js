@@ -111,7 +111,7 @@
   const PLAN = {
     v: { j: [-.605, -.62, 1.10, .86], b: [.605, -.62, 1.10, .86], pj: [-.79, -1.36, .70, .46], e: [0, -1.36, .78, .46], pb: [.79, -1.36, .70, .46], jeton: { j: -.17, b: -.17, pj: -.035, e: -.035, pb: -.035 }, dit: [0, .05], carte: .56,
       zones: { j: { x: -.69, y: 1.05, pas: [1.05, 0], total: [-.9, .62] }, b: { x: .69, y: 1.05, pas: [1.05, 0], total: [.9, .62] }, j3: { x: -.69, y: .47, angle: 90 }, b3: { x: .69, y: .47, angle: 90 } } },
-    h: { j: [-.98, -.74, 1.10, .90], b: [.98, -.74, 1.10, .90], e: [0, -.74, .72, .90], pj: [-1.91, -.74, .62, .90], pb: [1.91, -.74, .62, .90], jeton: { j: -.17, b: -.17, pj: -.21, e: -.19, pb: -.21 }, dit: [0, -.115], carte: .64,
+    h: { j: [-.98, -.74, 1.10, .90], b: [.98, -.74, 1.10, .90], e: [0, -.74, .72, .90], pj: [-1.91, -.74, .62, .90], pb: [1.91, -.74, .62, .90], jeton: { j: -.17, b: -.17, pj: -.21, e: -.19, pb: -.21 }, dit: [0, .0], carte: .64,
       zones: { j: { x: -.93, y: .95, pas: [1.05, 0], total: [0, -.98] }, b: { x: .93, y: .95, pas: [1.05, 0], total: [0, -.98] }, j3: { x: -2.09, y: .95, angle: 90 }, b3: { x: 2.09, y: .95, angle: 90 } } }
   };
   const MISES = ['j', 'b', 'e', 'pj', 'pb'], NOM = { j: 'Joueur', b: 'Banque', e: 'Égalité', pj: 'Paire Joueur', pb: 'Paire Banque' }, PAYE = { j: '1 pour 1', b: '0,95 pour 1', e: '9 pour 1', pj: '12 pour 1', pb: '12 pour 1' };
@@ -163,22 +163,22 @@
   function majD(d) { if (!D || d.num !== D.num) return; D.j = d.j; D.b = d.b; for (const [k, ok] of [...attente]) if (D[k[0]][+k[1]]) { attente.delete(k); ok(D[k[0]][+k[1]]); } }
   const place = (c, i) => i < 2 ? [c, i] : [c + '3', 0];
   const pastille = (c, etat) => { const l = vues(c); T.pastille(c, l.length > 1 ? String(somme(l)) : null, etat || ''); };
-  async function montre(c, i) { const [z, n] = place(c, i), k = await voit(cle(c, i)); await T.revele(z, n, k.r, k.c, passe ? { duree: 380 } : {}); }
+  async function montre(c, i) { const n0 = tour, [z, n] = place(c, i), k = await voit(cle(c, i)); if (n0 !== tour) return; await T.revele(z, n, k.r, k.c, passe ? { duree: 380 } : {}); }
   async function souleve(c, i) { // la carte vient vers toi, tu la soulèves, elle repart à sa place
-    const [z, n] = place(c, i), cv = q('.ba-carte'); if (passe || Kit.calme() || !Souleve.prepare(cv)) return montre(c, i);
+    const n0 = tour, [z, n] = place(c, i), cv = q('.ba-carte'); if (passe || Kit.calme() || !Souleve.prepare(cv)) return montre(c, i);
     const zone = PLAN[T.vue].zones[z], w = PLAN[T.vue].carte, x = zone.x + (i < 2 ? (i - .5) * 1.05 * w : 0), p = T.projette(x, zone.y), cam = q('.tc-cam'), W = cv.clientWidth, H = cv.clientHeight, u = cam.offsetWidth / T.V.cadre, tilt = (90 - T.V.elevation) * Math.PI / 180, L = Math.min(W * .56, H * .40, 250);
     const de = { x: p.x + cam.offsetLeft, y: p.y + cam.offsetTop, l: w * u * p.s, tilt }, el3 = [...T.el.querySelectorAll('.tc-c')].find(e => e.dataset.k === c + i), k = voit(cle(c, i)); let doigt = null;
     q('.ba-scene').classList.add('ba-souleve'); if (el3) el3.style.opacity = 0; Sons.joue('carte_glisse', { v: .6 });
     const autre = c === 'j' ? 'b' : 'j', m = vues(c), but = vues(autre).length > 1 ? somme(vues(autre)) : null;
     dit(''); q('.ba-but').innerHTML = i === 0 ? `<b>Tes cartes : ${NOM[c]}</b>${but !== null ? `<span>En face : ${but}</span>` : ''}` : `<b>Tu as ${somme(m)}</b>${but !== null ? `<span>En face : ${but}</span>` : ''}`;
     const s = main.vue = Souleve.ouvre({ de, vers: { x: W / 2, y: H * .56, l: L, tilt: .20 }, carte: k, rot0: i === 2 ? Math.PI / 2 : 0, dit: x => { if (x === 'attend') { doigt = q('.ba-doigt'); doigt.style.cssText = `left:${W / 2 + L * .42}px;top:${H * .56 + L * .66}px`; if (!memo('baVu')) doigt.classList.add('on'); } if (x === 'tient' || x === 'tourne') { q('.ba-doigt').classList.remove('on'); memo('baVu', '1'); } } }); commandes();
-    if (passe) s.retourne(); await s.fini; main.vue = null; q('.ba-doigt').classList.remove('on'); const r = await k, l = T.cartes(z); l[n] = r; T.fixe(z, l); marque(); q('.ba-scene').classList.remove('ba-souleve'); requestAnimationFrame(Souleve.efface); commandes();
+    if (passe) s.retourne(); await s.fini; if (n0 !== tour || !main) return; main.vue = null; q('.ba-doigt').classList.remove('on'); const r = await k; if (n0 !== tour) return; const l = T.cartes(z); l[n] = r; T.fixe(z, l); marque(); q('.ba-scene').classList.remove('ba-souleve'); requestAnimationFrame(Souleve.efface); commandes();
   }
   function marque() { ['j', 'b', 'j3', 'b3'].reduce((l, z) => { T.cartes(z).forEach((_, n) => l.push([z, n])); return l; }, []); const P = PLAN[T.vue], tous = [...T.el.querySelectorAll('.tc-c')], pr = tous.map(e => { const m = /translate3d\(([-\d.]+)px, ?([-\d.]+)px/.exec(e.style.transform) || [0, 0, 0]; return [e, +m[1], -m[2]]; }), u = q('.tc-cam').offsetWidth / T.V.cadre; // retrouve quel élément est quelle carte, d'après sa place
     for (const c of ['j', 'b']) for (let i = 0; i < 3; i++) { const [z] = place(c, i), Z = P.zones[z], x = (Z.x + (i < 2 ? (i - .5) * 1.05 * P.carte : 0)) * u, y = Z.y * u, f = pr.find(a => Math.hypot(a[1] - x, a[2] - y) < P.carte * u * .3); if (f) f[0].dataset.k = c + i; } }
 
   async function deroule(reprise) {
-    const n = ++tour, encore = () => n === tour && D; phase = 'donne'; const mj = (mises.j || 0) + (mises.pj || 0), mb = (mises.b || 0) + (mises.pb || 0); main = allure === 'main' && (mj || mb) ? { c: mj >= mb ? 'j' : 'b', vue: null } : null; commandes();
+    const n = ++tour, encore = () => n === tour && D; phase = 'donne'; const mj = (mises.j || 0) + (mises.pj || 0), mb = (mises.b || 0) + (mises.pb || 0); main = allure === 'main' && (mj || mb) && !Kit.calme() && Souleve.possible() ? { c: mj >= mb ? 'j' : 'b', vue: null } : null; commandes();
     const vite = allure === 'vite' && D.complet, moi = main && main.c, face = c => (vite && D[c][2] !== undefined ? 1 : 0);
     if (!reprise) {
       const l = []; for (let i = 0; i < 2; i++) for (const c of ['j', 'b']) l.push(Object.assign({ zone: c }, vite ? D[c][i] : {})); for (const c of ['j', 'b']) if (face(c)) l.push(Object.assign({ zone: c + '3' }, D[c][2]));
@@ -194,15 +194,15 @@
     if (tj >= 8 || tb >= 8) { dit(`${Math.max(tj, tb)} d'entrée`, 'La donne s\'arrête là, sans 3e carte.'); await attends(900); return encore() && termine(n); }
     const troisieme = async (c, a, b) => { dit(a, b); await attends(750); if (!encore()) return; if (!T.cartes(c + '3').length) await T.distribue([{ zone: c + '3' }], { duree: 760 }); marque(); if (!encore()) return; if (!T.cartes(c + '3')[0]) { if (moi === c) await souleve(c, 2); else { await attends(120); await montre(c, 2); } } if (encore()) pastille(c); };
     if (D.j.length > 2) await troisieme('j', `Le Joueur a ${tj}`, 'De 0 à 5, il tire une 3e carte.'); else { dit(`Le Joueur a ${tj}`, 'À 6 ou 7, il garde ses cartes.'); await attends(950); } if (!encore()) return; await attends(450);
-    const v = D.j.length > 2 ? pts(D.j[2]) : null, suite = v === null ? '' : ` et le Joueur a tiré un ${v}`;
-    if (D.b.length > 2) await troisieme('b', `La Banque a ${tb}`, v === null ? 'De 0 à 5, elle tire une 3e carte.' : tb <= 2 ? 'De 0 à 2, elle tire toujours.' : `Avec ${tb}${suite}, elle tire.`); else { dit(`La Banque a ${tb}`, v === null || tb === 7 ? 'À 6 ou 7, elle garde ses cartes.'.replace('6 ou 7', String(tb)) : `Avec ${tb}${suite}, elle s'arrête.`); await attends(1000); }
+    const v = D.j.length > 2 ? pts(D.j[2]) : null;
+    if (D.b.length > 2) await troisieme('b', `La Banque a ${tb}`, v === null ? 'De 0 à 5, elle tire une 3e carte.' : tb <= 2 ? 'De 0 à 2, elle tire toujours.' : `Le Joueur a tiré ${v} : elle tire aussi.`); else { dit(`La Banque a ${tb}`, v === null || tb === 7 ? 'À 6 ou 7, elle garde ses cartes.'.replace('6 ou 7', String(tb)) : `Le Joueur a tiré ${v} : elle garde ses cartes.`); await attends(1000); }
     if (encore()) { await attends(250); termine(n); }
   }
   async function termine(n) {
     const num = D.num, f = await new Promise(ok => { finAttendue = ok; Jeux.envoie('ba-fin', { num }); }); if (n !== tour) return;
     E.hist.push([f.g, f.tj, f.tb, f.pj ? 1 : 0, f.pb ? 1 : 0]); E.mains = f.num; E.reste = f.reste; const net = f.gain - f.mise, gagne = k => k === f.g || (k === 'pj' && f.pj) || (k === 'pb' && f.pb), rendu = k => f.g === 'e' && (k === 'j' || k === 'b');
     pastille('j', f.g === 'j' ? 'gagne' : f.g === 'e' ? 'egal' : 'perd'); pastille('b', f.g === 'b' ? 'gagne' : f.g === 'e' ? 'egal' : 'perd'); MISES.forEach(k => { if (gagne(k)) zonesEl[k].classList.add('gagne'); });
-    const r = q('.tc-resultat'); r.dataset.etat = net > 0 ? 'plus' : net < 0 ? 'moins' : 'nul'; r.innerHTML = `<small>${f.g === 'e' ? `Égalité, ${f.tj} partout` : `${NOM[f.g]} gagne, ${Math.max(f.tj, f.tb)} contre ${Math.min(f.tj, f.tb)}`}</small><b>${net > 0 ? '+' + fmtN(net) : net < 0 ? 'Perdu' : ''}</b>${net === 0 && f.mise ? '<small>Mise rendue</small>' : ''}`; r.classList.add('on'); dit('');
+    const r = q('.tc-resultat'); r.dataset.etat = net > 0 ? 'plus' : net < 0 ? 'moins' : 'nul'; r.innerHTML = `<small>${f.g === 'e' ? `Égalité, ${f.tj} partout` : `${NOM[f.g]} gagne, ${Math.max(f.tj, f.tb)} contre ${Math.min(f.tj, f.tb)}`}</small><b>${net > 0 ? '+' + fmtN(net) : net < 0 ? 'Perdu' : ''}</b>${net === 0 && f.mise ? '<small>Tu récupères ta mise</small>' : ''}`; r.classList.add('on'); dit('');
     perles(true); equite(); const x = f.gain / f.mise; if (net > 0) Sons.joue(x >= 9 ? 'gain_gros' : x > 2.5 ? 'gain_moyen' : 'gain_petit', { v: .8 }); else if (net < 0) Sons.joue('perte', { v: .6 });
     const jeu = Object.assign({}, mises), PAIE = { j: 1, b: .95, e: 9, pj: 12, pb: 12 }; der = jeu; mises = {}; D = null; main = null; sale = true; phase = 'mise'; if (total(der) > S.balance) der = null; commandes(); // on peut déjà rejouer pendant que les jetons bougent
     const court = allure === 'vite' || passe; passe = false;

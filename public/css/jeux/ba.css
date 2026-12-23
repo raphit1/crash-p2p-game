@@ -58,7 +58,7 @@ html[data-monde="ba"] #ciel > * { display: none; }
 @media (min-width: 1000px) {
   html[data-monde="ba"] { --sh-w: min(1260px, calc(100vw - 84px)) !important; }
   .ba-scene { margin: 0; border-radius: 26px; -webkit-mask: none; mask: none; box-shadow: 0 30px 60px -24px rgb(0 0 0 / .9), inset 0 0 0 1px rgb(255 255 255 / .05); } .ba-table { height: auto; aspect-ratio: 1 / .74; }
-  .ba-dit { padding: 11px 26px 12px; border-radius: 16px; } .ba-dit b { font-size: 18px; } .ba-dit span { font-size: 14.5px; } #ba-screen .tc-rapide { display: none; } .ba-aide { font-size: 14.5px; margin-bottom: 12px; }
+  .ba-dit { padding: 8px 24px 9px; border-radius: 15px; } .ba-dit b { font-size: 17px; } .ba-dit span { font-size: 14px; } #ba-screen .tc-resultat { --tc-res: 48%; } #ba-screen .tc-rapide { display: none; } .ba-aide { font-size: 14.5px; margin-bottom: 12px; }
   .ba-haut { left: 18px; right: 18px; top: 16px; } .ba-perle { width: 24px; height: 24px; } #ba-screen .cz-controls { order: 0; } #ba-screen .tc-carte { order: 2; }
 }
 html.leger .ba-voile, html.leger .ba-dit { transition: none; } @media (prefers-reduced-motion: reduce) { .ba-perle.neuve, .ba-zone.gagne::before, .ba-doigt.on { animation: none; } }
