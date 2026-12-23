@@ -1618,7 +1618,7 @@ io.on('connection', (socket) => {
         const head = net > 0 ? `🎉 +${net} 🪙` : net === 0 ? '🤝 Mise rendue' : `😬 ${net} 🪙`;
         const message = `${head} — ${parts.join(' · ')}` + (res.dealerBJ ? ' (blackjack du croupier)' : ds > 21 ? ' (le croupier saute)' : ` (croupier : ${ds})`);
 
-        socket.emit('bj-result', { net, winnings, committed, message, seed: bj.seed,
+        socket.emit('bj-result', { net, winnings, committed, message, hash: sha256(bj.seed), seed: bj.seed,
             insurance: { stake: res.insuranceStake, win: res.insuranceWin },
             state: bjPublic(bj, player.balance), outcomes: res.hands.map(h => h.outcome) });
         broadcast(room);

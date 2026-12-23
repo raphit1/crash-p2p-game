@@ -24,8 +24,8 @@
   const large = i => { if (!vu) return 1; const v = [i - 1, i + 1].some(k => vu.sieges[k] && (vu.sieges[k].mains.length || vu.sieges[k].mise)); return v ? 1 : 1.3; }; // voisins absents : cartes plus grandes
   function zones(nom, vue) {
     const P = PLAN[vue]; if (nom === 'c') return P.croupier; const [i, m] = nom.slice(1).split('.').map(Number), n = nbMains(i), g = large(i), [x, y] = P.mains[i], c = P.cercles[i], k = (g - 1) * .30;
-    const X = x + (x - c[0]) * k, Y = y + (y - c[1]) * k; if (n === 1) return { x: X, y: Y, angle: P.angles[i], taille: g, pas: [.34, .02], serre: 3, eventail: 2, total: P.totaux[i] };
-    const t = n > 2 ? .74 : .84, pasY = n > 2 ? .235 : .34; // mains séparées : l'une au-dessus de l'autre, la première au plus près du joueur
+    const X = x + (x - c[0]) * k, Y = y + (y - c[1]) * k; if (n === 1) return { x: X, y: Y, angle: P.angles[i], taille: g, pas: [.34, .02], serre: 3, eventail: 2, total: g > 1 && (i === 1 || i === 5) ? [0, .9] : P.totaux[i] };
+    const t = n > 2 ? .74 : .84, pasY = n > 2 ? .235 : .34; // mains séparées : l'une au-dessus de l'autre, la première en haut
     return { x: X, y: Y - .06 + (n - 1 - m) * pasY, angle: P.angles[i], taille: t, pas: [.36, 0], serre: 3, eventail: 1, niveau: 1 + m * 1.6, total: [(i === 3 || i < 3 ? 1 : -1) * 1.02, .12] };
   }
   function lieux(nom, vue) { const P = PLAN[vue], [i, m] = nom.slice(1).split('.').map(Number), n = nbMains(i), c = P.cercles[i], l = P.r * 1.5; return { x: c[0] + (n > 1 ? ((n - 1 - m) - (n - 1) / 2) * l * -1 : 0), y: c[1], rayon: P.r, depart: [c[0] * 1.12, c[1] - .55], cote: c[0] > .1 ? -1 : 1 }; }
@@ -183,8 +183,8 @@
     init(e) {
       el = e; const devant = (n, x, y, l) => [{ img: `${IMG}sabot-${n}.webp`, x, y, l }];
       T = TableCartes.cree(q('.bt-table'), { dos: 'bordeaux', montants: false, zones, mises: lieux, bascule: 1.05, vues: {
-        v: { cadrageY: .46, ratio: 1.32, elevation: 62, focale: 60, cadre: 3.4, fond: IMG + 'table-v.webp', devant: devant('v', /*SV*/70.670, 0.000, 29.330/*SV*/), carte: .40, jeton: .25, sabot: [1.29, 2.22, 208], defausse: [-1.34, 2.10, -14], banque: [0, 2.35] },
-        h: { ratio: .66, elevation: 55, focale: 60, cadre: 5.6, fond: IMG + 'table-h.webp', devant: devant('h', /*SH*/0, 0, 0/*SH*/), carte: .50, jeton: .29, sabot: [2.02, 2.07, 220], defausse: [-2.08, 1.92, -18], banque: [0, 2.05] } } });
+        v: { cadrageY: .46, ratio: 1.32, elevation: 62, focale: 60, cadre: 3.4, fond: IMG + 'table-v.webp', devant: devant('v', /*SV*/70.67, 0, 29.33/*SV*/), carte: .40, jeton: .25, sabot: [1.29, 2.22, 208], defausse: [-1.34, 2.10, -14], banque: [0, 2.35] },
+        h: { ratio: .66, elevation: 55, focale: 60, cadre: 5.6, fond: IMG + 'table-h.webp', devant: devant('h', /*SH*/73.396, 0, 21.346/*SH*/), carte: .50, jeton: .29, sabot: [2.02, 2.07, 220], defausse: [-2.08, 1.92, -18], banque: [0, 2.05] } } });
       mise = Kit.mise(q('.bt-mise'), { id: 'btMise', defaut: 50, etiquette: 'Ta mise', onChange: () => { if (vu) { derniere = {}; commandes(vu); } } });
       TableCartes.rapide(q('.tc-rapide'), mise);
       plaquesInit(); q('.tc-cmd').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b && !b.disabled && b.dataset.act) agit(b.dataset.act); });
