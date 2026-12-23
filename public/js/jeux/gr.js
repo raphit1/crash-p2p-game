@@ -435,7 +435,7 @@
     <div class="cz-cta gr-cta"><button type="button" class="cz-btn cz-btn--ghost cz-btn--xl gr-b2 hidden"></button><button type="button" class="cz-btn cz-btn--gold cz-btn--xl gr-b1"></button></div>
     <div class="cz-panel card gr-panneau"><h4>Les lots de ce ticket</h4><ul class="gr-lots"></ul><p class="gr-rtp"></p></div>
     <div class="cz-panel card gr-panneau"><h4>Tes derniers tickets</h4><div class="gr-hist"></div></div>
-    <details class="ja-fair"><summary>${Kit.icone('cadenas')} Équité</summary><div class="gr-equite"></div></details>
+    <details class="ja-fair"><summary>Tirage vérifiable</summary><div class="gr-equite"></div></details>
     <div class="rank-card card"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>`,
     init(e) {
       el = e; m = Kit.mise(q('#grMise'), { id: 'grPrix', defaut: 10, etiquette: 'Prix du ticket', onChange() { bouton(); lots(); } });

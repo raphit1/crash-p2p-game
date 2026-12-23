@@ -409,10 +409,10 @@
       <ul class="ch-partants"></ul>
       <div class="ch-couple"><p></p><label class="ch-ordre"><input type="checkbox"><span>Dans l'ordre</span></label><button type="button" class="cz-btn cz-btn--gold ch-cp-go" data-son=""></button></div></section>
     <div class="cz-controls">
-      <section class="cz-panel card ch-room"><h4>Les paris de la room <small class="ch-nb"></small></h4><ul class="ch-joueurs"></ul></section>
+      <section class="cz-panel card ch-room"><h4>Les paris de la table <small class="ch-nb"></small></h4><ul class="ch-joueurs"></ul></section>
       <section class="cz-panel card"><h4>Derniers gagnants</h4><ul class="ch-hist"></ul></section>
       <details class="cz-panel ch-details"><summary>Comment ça paie</summary><p><b>Gagnant</b> : ton cheval finit premier. <b>Placé</b> : il finit premier ou deuxième. <b>Couplé</b> : tes deux chevaux prennent les deux premières places ; « dans l'ordre » paie plus. La cote multiplie ta mise : 100 jetons à 2,45 rendent 245 jetons.</p><p>Les petits chiffres sous le nom sont ses dernières arrivées, la plus récente à gauche.</p><ul class="ch-chances"></ul></details>
-      <details class="cz-panel ch-details"><summary>Équité</summary><p>Empreinte de la course en cours, publiée avant les paris :</p><code class="ch-hash"></code><p class="ch-preuve"></p></details>
+      <details class="cz-panel ch-details"><summary>Tirage vérifiable</summary><p>Empreinte de la course en cours, publiée avant les paris :</p><code class="ch-hash"></code><p class="ch-preuve"></p></details>
       <div class="rank-card card"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
     </div>
     <div class="cz-cta ch-cta"><div class="ch-mise"></div><div class="ch-actions"><button type="button" class="ch-act" data-a="annuler" data-son="" aria-label="Annuler le dernier pari">${Kit.icone('annuler', 20)}</button><button type="button" class="ch-act" data-a="effacer" data-son="" aria-label="Effacer mes paris">${Kit.icone('effacer', 20)}</button><button type="button" class="cz-btn cz-btn--gold ch-go" data-a="go" data-son=""></button></div></div>`,

@@ -98,7 +98,7 @@
         <div class="cz-panel rr-panneau"><h4>À la table <small class="rd-nb"></small></h4><ul class="rd-liste"></ul>
           <label class="rd-auto-l"><span>Rejouer mes mises à chaque tour</span><input type="checkbox" class="rd-auto"></label></div>
         <div class="cz-panel rr-panneau"><h4>Derniers numéros</h4><div class="rd-stats"></div></div>
-        <details class="rr-equite"><summary>${Kit.icone('cadenas', 20)} Tirage vérifiable</summary><div>Empreinte du tirage en cours, publiée avant les mises : <code class="rd-hash"></code><p class="rd-preuve"></p></div></details>
+        <details class="rr-equite"><summary>Tirage vérifiable</summary><div>Empreinte du tirage en cours, publiée avant les mises : <code class="rd-hash"></code><p class="rd-preuve"></p></div></details>
         <div class="rank-card card"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
       </div>
       <div class="cz-cta rr-cta">

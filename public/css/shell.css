@@ -237,6 +237,12 @@ html:not([data-ecran="accueil"]) #installApp { display: none !important; } @medi
 .tst b { font: 700 16px/1.3 var(--cz-display); color: #fff; } .tst span { font: 450 14.5px/1.4 var(--cz-font); color: rgb(255 255 255 / .92); } .tst em { font: 450 13px/1.4 var(--cz-font); color: rgb(var(--ac1) / .85); }
 .tst.lvl b { font-size: 22px; color: rgb(var(--ac)); }
 :is(.tst.quest, .tst.err) { position: relative; padding-left: 40px; } :is(.tst.quest, .tst.err)::before { content: ""; position: absolute; left: 20px; top: 21px; width: 8px; height: 8px; border-radius: 50%; background: rgb(var(--ac)); } .tst.err::before { background: #ff7a72; } .tst.err span { font-weight: 550; } .tst.err span::before { content: none; }
+/* en jeu sur téléphone : la bulle de quête tient sur une ligne, par-dessus la barre du haut seulement */
+@media (max-width: 999px) {
+  html.en-jeu #toasts:has(.quest) { top: calc(6px + var(--cz-safe-t)); }
+  html.en-jeu .tst.quest { flex-direction: row; align-items: center; gap: 10px; min-height: 48px; padding: 6px 18px 6px 34px; border-radius: 24px; white-space: nowrap; } html.en-jeu .tst.quest::before { top: 50%; margin-top: -4px; left: 17px; }
+  html.en-jeu .tst.quest b { font-size: 14px; } html.en-jeu .tst.quest span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; } html.en-jeu .tst.quest em { font: 650 13px/1.4 var(--cz-font); color: rgb(var(--ac1)); }
+}
 body:has(#bdToast.show) #toasts { top: calc(116px + var(--cz-safe-t)); }
 #bdToast { top: calc(12px + var(--cz-safe-t)); width: min(calc(100vw - 24px), 400px); padding: 8px; border: 0; border-radius: 30px; visibility: hidden; transform: translate(-50%, calc(-100% - 40px)); background: var(--laque-pleine); box-shadow: 0 40px 70px -20px #000, var(--filet); transition: transform .7s var(--glisse), visibility 0s .7s; }
 #bdToast.show { visibility: visible; transform: translate(-50%, 0); transition: transform .8s var(--ressort); } #bdToast .bd { background: none; box-shadow: none; text-align: left; } #bdToast .bd .e { width: 66px; height: 66px; } #bdToast small { font: 500 13px/1.3 var(--cz-font); color: rgb(var(--ac)); } #bdToast b { margin: 0; font: 700 19px/1.25 var(--cz-display); letter-spacing: -.01em; text-transform: none; color: #fff; }
@@ -244,3 +250,13 @@ body:has(#bdToast.show) #toasts { top: calc(116px + var(--cz-safe-t)); }
 @media (prefers-reduced-motion: reduce) { .tst, .modal-overlay.sh-modal .sh-modal-box { animation: none !important; } #chartPanel, #bdToast { transition-duration: .01s !important; } }
 html.leger :is(.cz-topbar, .modal-overlay.sh-modal) { -webkit-backdrop-filter: none; backdrop-filter: none; } html.leger .tst { animation: none; }
 @media (max-width: 370px) { .cz-topbar { gap: 5px; } .cz-tb-timer { font-size: 15px; gap: 4px; } .cz-tb-bal { padding: 0 10px; font-size: 16px; } #sideTabs .sb { width: 40px; } .sp-badge { display: none !important; } }
+
+/* ---------- blocs repliables (règles, preuve du tirage) : la même carte et le même cadenas dans tous les jeux ---------- */
+.cz-game .ja-fair { margin: 2px 0 0; padding: 0; text-align: left; border: 0; border-radius: 18px; background: rgb(0 0 0 / .28); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .07); }
+.cz-game :is(.ja-fair, .rr-equite, .pl-equite, .tc-pli, .ch-details, .po-det) summary { display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-height: 50px; cursor: pointer; list-style: none; font: 600 15px/1.2 var(--cz-font); letter-spacing: 0; color: rgb(255 255 255 / .9); }
+.cz-game :is(.ja-fair, .rr-equite, .pl-equite, .tc-pli) summary { padding: 0 16px; } .cz-game .po-det { padding-top: 0; padding-bottom: 0; } .cz-game .po-det[open] { padding-bottom: 14px; }
+.cz-game :is(.ja-fair, .rr-equite, .pl-equite, .tc-pli, .ch-details, .po-det) summary::-webkit-details-marker { display: none; }
+.cz-game :is(.ja-fair, .rr-equite, .pl-equite, .tc-pli, .ch-details, .po-det) summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: 0 2px 0 auto; border: solid rgb(var(--ac1) / .7); border-width: 0 2px 2px 0; rotate: none; transform: translateY(-2px) rotate(45deg); opacity: 1; transition: transform .3s var(--glisse); }
+.cz-game :is(.ja-fair, .rr-equite, .pl-equite, .tc-pli, .ch-details, .po-det)[open] summary::after { rotate: none; transform: translateY(2px) rotate(225deg); }
+.cz-game .ja-fair :is(.rt-preuve, .gr-equite, .ke-equite) { padding: 2px 16px 14px; }
+.cz-game .ja-proof { padding: 0 16px 14px; font: 450 13px/1.5 var(--cz-font); color: rgb(var(--ac1) / .8); overflow-wrap: anywhere; word-break: normal; } .cz-game .ja-proof:empty::before { content: "L'empreinte de la prochaine partie s'affiche ici."; font: inherit; }

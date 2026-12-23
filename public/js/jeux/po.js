@@ -382,7 +382,7 @@
       <section class="cz-panel" id="poMoiP" hidden></section>
       <section class="cz-panel" id="poTableP"></section>
       <details class="cz-panel po-det"><summary>Dernières mains</summary><div id="poHist"></div></details>
-      <details class="cz-panel po-det"><summary>Équité</summary><p class="po-petit">Avant chaque main, le paquet est mélangé puis scellé : son empreinte est publiée avant la première carte. Après la main, vérifie que les cartes vues étaient bien celles du paquet scellé. Les cartes jetées sans être montrées restent secrètes jusqu'à la fermeture de la table : les graines de mélange sont alors révélées.</p><small class="po-petit">Empreinte de la main</small><code id="poEmp"></code><div class="po-preuves" id="poPreuves"></div><div id="poVerdict" class="po-verdict"></div><div id="poGraines" class="po-graines" hidden></div></details>
+      <details class="cz-panel po-det"><summary>Tirage vérifiable</summary><p class="po-petit">Avant chaque main, le paquet est mélangé puis scellé : son empreinte est publiée avant la première carte. Après la main, vérifie que les cartes vues étaient bien celles du paquet scellé. Les cartes jetées sans être montrées restent secrètes jusqu'à la fermeture de la table : les graines de mélange sont alors révélées.</p><small class="po-petit">Empreinte de la main</small><code id="poEmp"></code><div class="po-preuves" id="poPreuves"></div><div id="poVerdict" class="po-verdict"></div><div id="poGraines" class="po-graines" hidden></div></details>
       <div class="rank-card card"><h4>Classement en direct <small class="rankMe"></small></h4><div class="rankList"></div></div>
     </div>`,
     init(e) {
