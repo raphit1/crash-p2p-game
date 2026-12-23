@@ -262,3 +262,11 @@ html.leger :is(.cz-topbar, .modal-overlay.sh-modal) { -webkit-backdrop-filter: n
 .cz-game .ja-proof { padding: 0 16px 14px; font: 450 13px/1.5 var(--cz-font); color: rgb(var(--ac1) / .8); overflow-wrap: anywhere; word-break: normal; } .cz-game .ja-proof:empty::before { content: "L'empreinte de la prochaine partie s'affiche ici."; font: inherit; }
 /* sous la barre d'action collée en bas : un dégradé, pour que la page qui défile ne dépasse pas en morceaux de texte */
 @media (max-width: 999px) { .cz-game .cz-cta::after { content: ""; position: absolute; left: -8px; right: -8px; top: 100%; height: calc(9px + var(--cz-safe-b)); background: linear-gradient(180deg, rgb(var(--m2) / .7), rgb(var(--m2)) 60%); pointer-events: none; } }
+
+/* téléphone couché */
+#tourne { display: none; } @media (max-width: 999px) { #enseigne { display: none !important; } } /* entre 700 et 1000 px, l'enseigne passait sous « Partie en cours » */
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 560px) and (max-width: 999px) and (pointer: coarse) {
+  html:is(.en-jeu, [data-ecran="menu"]):not(.couche) #tourne { position: fixed; inset: 0; z-index: 10080; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; color: #fff; background: radial-gradient(90% 90% at 50% 20%, rgb(var(--m1)), rgb(var(--m2)) 80%); }
+  #tourne svg { width: 76px; height: 76px; margin-bottom: 8px; fill: none; stroke: rgb(var(--ac)); stroke-width: 2.2; stroke-linecap: round; animation: tourne 2.6s var(--glisse) infinite; } #tourne b { font: 800 26px/1.15 var(--cz-display); letter-spacing: -.02em; } #tourne span { font: 450 15px/1.4 var(--cz-font); color: rgb(255 255 255 / .74); } #tourne button { width: auto; margin: 16px 0 0; padding: 0 22px; }
+}
+@keyframes tourne { 0%, 18% { transform: rotate(-90deg); } 60%, 100% { transform: rotate(0); } } @media (prefers-reduced-motion: reduce) { #tourne svg { animation: none; } }

@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   RETOUR.JS — le bouton « retour » du téléphone ou du navigateur
+   RETOUR.JS — le bouton « retour » du téléphone ou du navigateur, et le téléphone tenu couché
    Sans lui, un appui sur retour en plein jeu quittait le site. Maintenant il ferme ce qui est ouvert
    par-dessus (tuto, boutique, profil, panneau…), sinon il ramène du jeu au menu.
    Principe : une seule étape de plus dans l'historique du navigateur, posée quand il y a quelque chose à fermer.
@@ -40,5 +40,9 @@
     if (c) { try { c[1](); } catch (e) { console.error(e); } setTimeout(arme, 500); }
     else if (enPartie()) { prevenu = Date.now(); czToast('Appuie encore une fois sur retour pour quitter la partie.', 'info', 3500); }
   });
+  // téléphone couché : la scène ne tient pas entre les deux barres, on propose de le redresser (css : #tourne dans shell.css)
+  const t = document.createElement('div'); t.id = 'tourne'; t.setAttribute('role', 'dialog'); t.setAttribute('aria-label', 'Tourne ton téléphone');
+  t.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="15" y="6" width="18" height="36" rx="4"/><path d="M22 37h4"/></svg><b>Tourne ton téléphone</b><span>La table est faite pour être tenue droite.</span><button type="button" class="cz-btn cz-btn--ghost">Rester comme ça</button>';
+  t.querySelector('button').onclick = () => document.documentElement.classList.add('couche'); document.body.append(t);
   if (history.state && history.state.garde) pose = true; // page actualisée : l'étape est toujours là
 })();
