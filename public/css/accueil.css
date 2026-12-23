@@ -44,6 +44,7 @@ html.ac-attente #loginCard { visibility: hidden; }
 .ac-moi { position: absolute; top: calc(10px + var(--cz-safe-t)); left: calc(12px + var(--cz-safe-l)); display: flex; align-items: center; gap: 10px; width: auto; max-width: calc(100vw - 180px); min-height: 52px; margin: 0; padding: 4px 18px 4px 6px; border: 0; border-radius: 28px; background: var(--laque); box-shadow: var(--filet), 0 14px 30px -18px rgb(0 0 0 / .9); text-align: left; color: #fff; }
 .ac-moi:hover { transform: none; } .ac-moi .avl { display: none; } #acMoiAv { flex: none; width: 42px; height: 42px; } .ac-moi-t { min-width: 0; } .ac-moi b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 650 15.5px/1.25 var(--cz-font); } .ac-moi small { display: block; font: 450 12.5px/1.3 var(--cz-font); color: var(--doux); }
 html[data-ecran="accueil"] #sideTabs #meBtn { display: none; }
+@media (min-width: 701px) and (max-width: 999px) { html[data-ecran="accueil"] #sideTabs { flex-direction: row; transform: none; } }
 #amisAccueil { margin: 0 0 12px; } .am-porte { min-height: 64px; padding: 8px 14px 8px 12px; border-radius: 32px; background: rgb(22 16 13 / .62); box-shadow: var(--filet); } .am-porte .am-txt strong { font-size: 15.5px; }
 .am-invit { border-radius: 32px; background: rgb(22 16 13 / .78); box-shadow: inset 0 0 0 1.5px rgb(var(--ac) / .55); }
 .ac-actions { display: flex; flex-direction: column; gap: 10px; }
@@ -97,7 +98,7 @@ html[data-ecran="salon"] body { padding-top: calc(var(--sh-top) + var(--sh-row) 
 .sa-table { position: relative; }
 .sa-code { display: block; width: auto; margin: 6px auto 0; padding: 4px 20px; border: 0; border-radius: 20px; background: none; box-shadow: none; text-align: center; color: #fff; } .sa-code:hover { transform: none; box-shadow: none; }
 .sa-code small { display: block; font: 450 14px/1.3 var(--cz-font); color: var(--doux); } .sa-code b { display: block; font: 800 58px/1.02 var(--cz-num); letter-spacing: .045em; padding-left: .045em; background: linear-gradient(180deg, #fff3d6, #dcae68 62%, #b17f3f); -webkit-background-clip: text; background-clip: text; color: transparent; } .sa-code em { display: block; font: 450 13px/1.3 var(--cz-font); font-style: normal; color: rgb(var(--ac1) / .5); }
-.sa-scene { position: relative; width: min(100vw, 480px, 62dvh); aspect-ratio: 960 / 893; margin: -4px auto 0; left: 50%; transform: translateX(-50%); }
+.sa-scene { position: relative; width: min(100vw, 480px, max(62dvh, 300px)); aspect-ratio: 960 / 893; margin: -4px 0 0; left: 50%; transform: translateX(-50%); }
 .sa-img { position: absolute; inset: 0; width: 100%; height: 100%; animation: acMonte .9s var(--glisse) both; }
 #playersList { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; }
 .sa-siege, .sa-libre { position: absolute; width: 104px; height: 0; margin-left: -52px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
