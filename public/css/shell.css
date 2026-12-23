@@ -95,7 +95,6 @@ html:is([data-ecran="connexion"], [data-ecran="accueil"], [data-ecran="salon"]) 
 }
 /* étiquette du mode de l'Espace privé : au salon d'attente seulement sur téléphone (ensuite l'ambiance suffit) */
 @media (max-width: 700px) { .sp-badge { left: auto !important; right: calc(12px + var(--cz-safe-r)) !important; top: calc(var(--sh-top) + 6px) !important; transform: none !important; } html:not([data-ecran="salon"]) .sp-badge { display: none !important; } }
-@media (max-width: 370px) { #sideTabs .sb { width: 40px; } .sp-badge { display: none !important; } }
 @media (min-width: 701px) {
   #sideTabs { position: fixed; left: calc(14px + var(--cz-safe-l)); top: 50%; transform: translateY(-50%); flex-direction: column; border-radius: 27px; padding: 5px; z-index: 940; transition: left .5s var(--glisse); }
   #sideTabs.open { left: min(406px, calc(100vw - 70px)); } #sideTabs .sb { width: 44px; height: 46px; border-radius: 22px; }
@@ -244,3 +243,4 @@ body:has(#bdToast.show) #toasts { top: calc(116px + var(--cz-safe-t)); }
 
 @media (prefers-reduced-motion: reduce) { .tst, .modal-overlay.sh-modal .sh-modal-box { animation: none !important; } #chartPanel, #bdToast { transition-duration: .01s !important; } }
 html.leger :is(.cz-topbar, .modal-overlay.sh-modal) { -webkit-backdrop-filter: none; backdrop-filter: none; } html.leger .tst { animation: none; }
+@media (max-width: 370px) { .cz-topbar { gap: 5px; } .cz-tb-timer { font-size: 15px; gap: 4px; } .cz-tb-bal { padding: 0 10px; font-size: 16px; } #sideTabs .sb { width: 40px; } .sp-badge { display: none !important; } }
