@@ -168,7 +168,7 @@ socket.on('game-session-ended', d => {
 const REJOUER = '<span><b>Continuer</b><small>Nouvelle partie avec les mêmes joueurs</small></span>';
 // écran de résultats : vainqueur, pot, classement, dettes
 function finResultats(d) {
-  const lb = d.leaderboard, seul = lb.length < 2, g = lb[0], moi = lb.findIndex(p => p.name === S.myName), m = lb[moi], signeE = n => (n >= 0 ? '+' : '') + eur(n), pct = p => fmtPctG(p.performance * 100), cl = n => n >= 0 ? 'text-green' : 'text-red';
+  const lb = d.leaderboard, seul = lb.length < 2, g = lb[0], moi = lb.findIndex(p => p.name === S.myName), m = lb[moi], signeE = n => (n > 0 ? '+' : '') + eur(n), pct = p => fmtPctG(p.performance * 100), cl = n => n >= 0 ? 'text-green' : 'text-red';
   const egal = !seul && lb.every(p => p.netCents === g.netCents && p.finalBalance === g.finalBalance);
   $('endTitre').innerHTML = seul ? 'Partie terminée' : egal ? 'Égalité parfaite' : g === m ? 'Tu remportes la partie' : `${nm(g.name)} remporte la partie`;
   $('endMoi').innerHTML = m ? `${seul ? '' : '<small>Ton résultat</small>'}<b class="${cl(seul ? m.performance : m.net)}">${seul ? pct(m) : signeE(m.net)}</b><span>${seul ? `Tu finis avec ${fmtN(m.finalBalance)} jetons` : `${moi + 1}<sup>${moi ? 'e' : 'er'}</sup> sur ${lb.length}, ${pct(m)}`}</span>` : '';
@@ -195,7 +195,7 @@ function endCharts() {
   let h = '<h4 class="sh-h">Évolution des fortunes</h4>';
   if (!sel) {
     h += chSvg(pls.map((p, i) => ({ name: p.name, color: Fin.teinte(S.fin, p.name), pts: chSeries(p, d.t) })), false);
-    h += '<div class="ch-sub" style="margin-top:6px">Clique sur un joueur pour voir son graphique et ses paris</div>';
+    h += '<div class="ch-sub" style="margin-top:6px">Touche un joueur pour voir son graphique et ses paris</div>';
     h += pls.map((p, i) => ({ p, i, pc: pctOf(p.eq, p.initial) })).sort((a, b) => b.pc - a.pc).map(({ p, i, pc }) =>
       `<div class="ch-pl" data-n="${esc(p.name)}"><i style="background:${Fin.teinte(S.fin, p.name)};box-shadow:0 0 8px ${Fin.teinte(S.fin, p.name)}"></i><span class="n">${nm(p.name)}</span><span class="v"><span class="${pc >= 0 ? 'text-green' : 'text-red'}">${fmtPctG(pc)}</span><small>${p.eq - p.initial >= 0 ? '+' : '−'}${fmtN(Math.abs(p.eq - p.initial))} jetons · ${fmtN(p.eq)} jetons</small></span></div>`).join('');
   } else {
@@ -212,7 +212,7 @@ function rematch() { $('rematchBtn').disabled = true; $('rematchBtn').textConten
 socket.on('rematch-go', () => location.reload()); // au rechargement, le compte est remis dans la nouvelle room (salon d'attente)
 socket.on('rematch-info', d => {
   const el = $('rematchInfo'); if (!el) return;
-  el.innerHTML = d && d.code ? `Déjà partis sur la nouvelle partie : ${d.names.map(nm).join(', ')}.<br>Clique sur « Continuer » pour les rejoindre (code <b>${esc(d.code)}</b>).` : '';
+  el.innerHTML = d && d.code ? `Déjà partis sur la nouvelle partie : ${d.names.map(nm).join(', ')}.<br>Choisis « Continuer » pour les rejoindre (code <b>${esc(d.code)}</b>).` : '';
 });
 socket.on('error-message', () => { const b = $('rematchBtn'); if (b && b.disabled && S.phase === 'ended') { b.disabled = false; b.innerHTML = REJOUER; } });
 
