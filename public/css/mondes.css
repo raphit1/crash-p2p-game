@@ -45,7 +45,8 @@ html[data-monde="hl"]    { --ac: 158 180 255; --ac1: 222 230 255; --m1: 40 48 11
 html[data-monde="cf"]    { --ac: 240 200 120; --ac1: 250 236 212; --m1: 44 36 29; --m2: 12 10 9; --on-ac: #241703; --f1: #3a2c1c; --f2: #120d08; }
 html[data-monde="cf"] #ciel { background: radial-gradient(80% 50% at 50% 24%, #2b2118, #0d0b0a 72%); } html[data-monde="cf"] #ciel > svg { display: none; }
 html[data-monde="ph"]    { --ac: 255 174 60; --ac1: 255 230 196; --m1: 58 26 66; --m2: 17 7 32; --on-ac: #2e1200; }
-html[data-monde="sl"]    { --ac: 250 204 120; --ac1: 255 234 200; --m1: 56 34 84; --m2: 17 9 32; --on-ac: #2a1804; }
+html[data-monde="sl"]    { --ac: 240 172 96; --ac1: 246 226 200; --m1: 46 40 40; --m2: 9 9 12; --on-ac: #251303; --f1: #2f2726; --f2: #0e0c0e; }
+html[data-monde="sl"] #ciel { background: radial-gradient(90% 60% at 50% 40%, rgb(8 9 13 / .30), rgb(6 7 10 / .86)), url(/img/sl/fond.webp) 50% 40% / cover, #07080c; } /* La Nuit du Loup : la forêt, floue et sombre */
 
 /* ---------- Décor : un velours éclairé par le haut, teinté par l'univers. Un jeu peut le remplacer : html[data-monde="xx"] #ciel { background: … } ---------- */
 html { background: rgb(var(--m2)); }
@@ -226,12 +227,7 @@ html.spicy .sa-code b, html.spicy .cz-num { font-style: normal; }
 #dc-screen .dc-zone { border-radius: 13px; background: #3fe39a; }
 .czc-stage-title { font-size: 16px !important; letter-spacing: -.01em !important; text-transform: none !important; color: #fff !important; background: none !important; }
 #ar-screen .czc-ar-frame, #ar-screen .ar-stage { background: radial-gradient(60% 90% at 66% 40%, #a7e0b4, transparent 75%), linear-gradient(180deg, #2d7d7b, #123c42) !important; }
-.czc-cta-row .cz-btn, .sl-cta .cz-btn, .czc-rl-side * { text-transform: none !important; letter-spacing: 0 !important; }
-
-/* Machine à sous : symboles dessinés, rouleaux clairs et profonds */
-.syd { display: block; width: 76%; height: 76%; margin: auto; filter: drop-shadow(0 5px 5px rgb(0 0 0 / .45)); }
-#sl-screen .sy:has(.syd) { display: grid; place-items: center; width: 100%; height: 100%; }
-#sl-screen .sl-title { font-size: 26px; font-weight: 800 !important; }
+.czc-cta-row .cz-btn, .czc-rl-side * { text-transform: none !important; letter-spacing: 0 !important; }
 
 /* Derniers réglages */
 .ja-game .ja-status, .czc-status, .jb-status { border-radius: 20px; }
