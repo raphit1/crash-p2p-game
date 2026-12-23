@@ -441,6 +441,10 @@ socket.on('rl-result', d => {
    avec ce qui est déjà sur le tapis (js/table-cartes.js) et on anime la différence : cartes, jetons, totaux, boutons.
    ============================================================ */
 let bjT = null, bjM = null, bjVu = null, bjAttente = 0, bjMisee = 0, bjDit = '', bjDonne = false; // table, contrôle de mise, dernier état affiché, états en file, mise posée sur le tapis, message de résultat, donne demandée et pas encore montrée
+// Le serveur règle un blackjack servi dès la donne : le solde attend que les cartes soient retournées, sinon il annonce le résultat avant elles.
+let bjTient = false;
+const bjLache = () => { if (!bjTient) return; bjTient = false; if (window.soldeVers) soldeVers(S.balance); };
+Bus.sur('vue', v => { if (v !== 'bj') bjLache(); });
 const bjQ = s => $('bj-screen').querySelector(s), bjJ = i => 'j' + i;
 const bjTexte = h => h.bj ? 'Blackjack' : h.soft && h.total < 21 ? `${h.total - 10} / ${h.total}` : String(h.total);
 const bjCarte = (zone, c) => c ? { zone, r: c.r, c: c.s } : { zone };
@@ -456,6 +460,7 @@ function bjLieu(nom, vue) { const i = +nom.slice(1), n = bjNb(), e = [0, 0, .72,
 function bjInit() {
   if (!S.bjInited) {
     S.bjInited = true;
+    const suite = window.soldeVers; if (suite) window.soldeVers = v => { if (!bjTient || S.view !== 'bj') suite(v); };
     bjT = TableCartes.cree(bjQ('.bj-table'), { dos: 'bordeaux', zones: bjZone, mises: bjLieu, vues: {
       v: { cadrageY: .5, ratio: 1.25, elevation: 62, focale: 60, cadre: 3, fond: '/img/bj/table-v.webp', devant: [{ img: '/img/bj/sabot-v.webp', x: /*SV*/70.628, y: 0, l: 29.372/*SV*/ }], carte: .56, jeton: .29, sabot: [1.22, 2.04, 208], defausse: [-1.24, 1.86, -14], banque: [0, 2.08] },
       h: { ratio: .70, elevation: 55, focale: 60, cadre: 4.6, fond: '/img/bj/table-h.webp', devant: [{ img: '/img/bj/sabot-h.webp', x: /*SH*/71.839, y: 0, l: 25.69/*SH*/ }], carte: .62, jeton: .31, sabot: [1.71, 1.85, 220], defausse: [-1.70, 1.68, -18], banque: [0, 1.75] } } });
@@ -473,8 +478,8 @@ function bjPose(st) { // arrivée ou page rechargée en pleine main : tout est p
   bjVu = st; bjT.vide(); if (st) { st.hands.forEach((h, i) => { bjT.fixe(bjJ(i), h.cards.map(c => ({ r: c.r, c: c.s }))); bjT.fixeMise(bjJ(i), h.bet); }); bjT.fixe('c', st.dealer.cards.map(c => ({ r: c.r, c: c.s })).concat(st.dealer.hidden ? [null] : [])); bjTotaux(st); bjCroupier(st.dealer.cards); } bjCommandes(st);
 }
 function bjSync(state) { if (S.view !== 'bj' || !bjT) return; if (!bjVu && !bjAttente && !S.bjBusy && state && state.phase !== 'idle') bjPose(state); else if (!bjAttente && !S.bjBusy) bjCommandes(bjVu); }
-function bjBusyOn() { S.bjBusy = true; bjCommandes(bjVu); clearTimeout(S.bjBusyT); S.bjBusyT = setTimeout(() => { S.bjBusy = bjDonne = false; bjCommandes(bjVu); }, 6000); }
-function bjPaint() { if (!bjT) return; S.bjBusy = bjDonne = false; if (!bjVu && bjMisee) { bjT.fixeMise(bjJ(0), 0); bjMisee = 0; } bjCommandes(bjVu); } // appelé quand le serveur a refusé une action
+function bjBusyOn() { S.bjBusy = true; bjCommandes(bjVu); clearTimeout(S.bjBusyT); S.bjBusyT = setTimeout(() => { S.bjBusy = bjDonne = false; if (!bjAttente) bjLache(); bjCommandes(bjVu); }, 6000); }
+function bjPaint() { if (!bjT) return; S.bjBusy = bjDonne = false; bjLache(); if (!bjVu && bjMisee) { bjT.fixeMise(bjJ(0), 0); bjMisee = 0; } bjCommandes(bjVu); } // appelé quand le serveur a refusé une action
 function bjTotaux(st, seul) {
   st.hands.forEach((h, i) => { if (seul !== undefined && seul !== i) return; const o = h.outcome, act = st.phase === 'player' && st.active === i; bjT.pastille(bjJ(i), h.total > 21 ? `Sauté, ${h.total}` : bjTexte(h), o ? (o === 'push' ? 'egal' : o === 'win' || o === 'blackjack' ? 'gagne' : 'perd') : h.total > 21 ? 'perd' : h.bj ? 'fort' : act ? 'actif' : ''); if (st.hands.length > 1) bjT.halo(bjJ(i), act); });
 }
@@ -488,7 +493,7 @@ function bjCommandes(st) {
   const c = bjQ('.tc-cmd'); if (c._h !== h) { c._h = h; c.innerHTML = h; c.dataset.n = n; } if (!(occ && ph !== 'idle')) bjQ('.bj-phrase').textContent = t; bjM.actif(ph === 'idle'); $('bj-screen').classList.toggle('a-miser', ph === 'idle' && !occ);
 }
 // met les états du serveur à la suite : chaque animation se termine avant la suivante
-function bjFile(st, res) { bjAttente++; bjT.presse(document.hidden || S.view !== 'bj'); bjT.file(async () => { try { bjDonne = false; await bjJoue(st, res); } finally { bjAttente--; bjCommandes(bjVu); } }); }
+function bjFile(st, res) { bjAttente++; bjT.presse(document.hidden || S.view !== 'bj'); bjT.file(async () => { try { bjDonne = false; await bjJoue(st, res); } finally { bjAttente--; if (!bjAttente) bjLache(); bjCommandes(bjVu); } }); }
 async function bjJoue(st, res) {
   const T = bjT, avant = bjVu, neuf = !T.cartes('c').length, d = st.dealer; bjVu = st;
   if (neuf) { // la donne : toi, le croupier, toi, le croupier (cachée)
@@ -508,6 +513,7 @@ async function bjJoue(st, res) {
   bjTotaux(st); if (res) await bjFin(st, res);
 }
 async function bjFin(st, res) {
+  bjLache();
   const T = bjT, b = bjQ('.tc-resultat'), net = res.net, o = res.outcomes; st.hands.forEach((h, i) => T.halo(bjJ(i), false));
   b.dataset.etat = net > 0 ? 'plus' : net < 0 ? 'moins' : 'nul'; b.innerHTML = `<small>${o.includes('blackjack') ? 'Blackjack' : net > 0 ? 'Gagné' : net === 0 ? 'Mise rendue' : o.every(x => x === 'bust') ? 'Sauté' : 'Perdu'}</small><b>0</b>`; b.classList.add('on'); Kit.compte(b.lastChild, 0, net, net > 0 ? 800 : 300, { signe: true }); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('on'), 2300);
   if (net > 0) Sons.joue(net >= res.committed * 1.4 ? 'gain_moyen' : 'gain_petit'); else if (net < 0) Sons.joue('perte', { v: .8 });
@@ -522,13 +528,14 @@ function bjHistPush(net, o) {
 }
 function bjDeal() {
   const m = bjM.valeur(); if (S.bjBusy || bjDonne) return; if (!m) return czToast('Choisis d\'abord ta mise.'); if (m > S.balance) return czToast('Solde insuffisant.');
+  if (window.soldeVers) soldeVers(S.balance - m); bjTient = true; // la mise part tout de suite, le reste attendra les cartes
   bjDonne = true; bjBusyOn(); bjQ('.tc-resultat').classList.remove('on'); $('bjSeed').textContent = 'révélée à la fin de la main'; bjDit = ''; const plein = bjT.cartes('c').length; bjMisee = m;
   bjT.file(async () => { bjVu = null; if (plein) { bjT.tas().forEach(n => bjT.fixeMise(n.replace('+', ''), 0)); bjT.ramasse(); await TableCartes.attends(Kit.calme() ? 0 : 330); } if (bjMisee) await bjT.mise(bjJ(0), m); });
   socket.emit('bj-deal', { roomCode: S.code, amount: m });
 }
-const bjAct = ev => () => { if (!S.bjBusy && !bjAttente) { bjBusyOn(); if (ev === 'bj-stand') Sons.joue('carte_pose', { v: .4 }); socket.emit(ev, { roomCode: S.code }); } };
+const bjAct = ev => () => { if (!S.bjBusy && !bjAttente) { bjTient = true; bjBusyOn(); if (ev === 'bj-stand') Sons.joue('carte_pose', { v: .4 }); socket.emit(ev, { roomCode: S.code }); } };
 const bjHit = bjAct('bj-hit'), bjStand = bjAct('bj-stand'), bjDouble = bjAct('bj-double'), bjSplit = bjAct('bj-split');
-const bjInsurance = take => { if (!S.bjBusy && !bjAttente) { bjBusyOn(); socket.emit('bj-insurance', { roomCode: S.code, take }); } };
+const bjInsurance = take => { if (!S.bjBusy && !bjAttente) { bjTient = true; bjBusyOn(); socket.emit('bj-insurance', { roomCode: S.code, take }); } };
 const bjPreuve = d => { if (d.hash) { $('bjHash').textContent = d.hash; $('bjSeed').textContent = 'révélée à la fin de la main'; } if (d.seed) $('bjSeed').textContent = d.seed; };
 socket.on('bj-state', d => { S.bjBusy = false; bjPreuve(d); if (bjT && S.view === 'bj' && d.state) bjFile(d.state); });
 socket.on('bj-result', d => { S.bjBusy = false; bjPreuve(d); if (bjT && S.view === 'bj' && d.state) bjFile(d.state, d); });
