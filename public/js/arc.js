@@ -28,8 +28,8 @@ float arche(vec3 p) { // le soleil passe-t-il par une arcade pour arriver en p ?
 }
 `;
   const TETEF = TETE + `vec3 air(vec3 c, vec3 p) { // brume et faisceaux entre l'œil et p
-  float d = length(p - uE), g = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))), s = 0.; for (int i = 0; i < 13; i++) { vec3 q = mix(uE, p, (float(i) + g) / 13.); s += arche(q) * (.30 + 1.15 * br(q * 1.5 + vec3(-uT * (.10 + uW * .35), 0., -uT * .05))); }
-  s *= min(d, 15.) / 13.; return c * exp(-d * .012) + vec3(.62, .40, .22) * (1. - exp(-d * .010)) * .22 + vec3(1., .66, .36) * s * .019;
+  float d = length(p - uE), g = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)) + uT * 5.3) * 43758.5453), s = 0.; for (int i = 0; i < 14; i++) { vec3 q = mix(uE, p, (float(i) + g) / 14.); s += arche(q) * (.30 + 1.15 * br(q * 1.5 + vec3(-uT * (.10 + uW * .35), 0., -uT * .05))); }
+  s *= min(d, 15.) / 14.; return c * exp(-d * .012) + vec3(.62, .40, .22) * (1. - exp(-d * .010)) * .22 + vec3(1., .66, .36) * s * .016;
 }
 `;
   const FIN = `c = max(c, vec3(0.)); c = c / (1. + max(vec3(0.), c - .75) * .8); `;
@@ -55,7 +55,7 @@ void main() {
   vec3 n = normalize(vN), v = normalize(uE - vP); float so = arche(vP), nl; vec3 c; if (dot(n, v) < 0.) n = -n;
   if (vA.w < .5) { float g = br(vec3(vA.x * 9., vA.yz * 900.)); c = mix(vec3(.30, .17, .075), vec3(.62, .40, .20), g); if (vA.x > .72 && fract(vA.x * 14.) > .5 && vA.x < .78) c = vec3(.30, .015, .012); }
   else if (vA.w < 1.5) c = vec3(.030, .020, .014); else if (vA.w < 2.5) c = vec3(.34, .35, .37);
-  else { float s = br(vec3((vA.x + length(vA.yz) * 1.1) * 420., length(vA.yz) * 30., vA.w)), r = length(vA.yz); c = (vA.w < 3.5 ? vec3(.80, .74, .64) : vec3(.44, .022, .018)) * (.55 + .62 * s); c *= .75 + .35 * smoothstep(.008, .03, r); }
+  else { float s = br(vec3((vA.x + length(vA.yz) * 1.1) * 420., length(vA.yz) * 30., vA.w)), r = length(vA.yz); c = (vA.w < 3.5 ? vec3(.46, .42, .35) : vec3(.26, .012, .011)) * (.45 + .75 * s); c *= .75 + .35 * smoothstep(.008, .03, r); }
   nl = max(0., dot(n, -S)); if (vA.w > 2.5) nl = .35 + .55 * abs(dot(n, S)); vec3 h = normalize(v - S); c = c * (vec3(.20, .22, .27) + vec3(3.1, 2.0, 1.12) * nl * so) + vec3(1., .72, .42) * so * pow(max(0., dot(n, h)), 40.) * (vA.w < 2.5 ? .55 : .05); c = air(c, vP); ${FIN} O = vec4(pow(c, vec3(1. / 2.2)), 1.);
 }`;
   // petites choses : brins de paille, poussière, ruban
