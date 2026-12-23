@@ -20,10 +20,10 @@ html[data-monde="ice"] #ciel { background: radial-gradient(70% 34% at 26% -4%, r
 
 /* l'échelle : huit pas, huit multiplicateurs */
 .gl-pas { position: absolute; z-index: 4; left: 12px; right: 12px; top: 66px; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; pointer-events: none; }
-.gl-pas li { position: relative; padding: 8px 0 0; text-align: center; white-space: nowrap; font: 600 12px/1.1 var(--cz-num); font-variant-numeric: tabular-nums; letter-spacing: -.03em; color: rgb(var(--ac1) / .66); text-shadow: 0 1px 6px rgb(0 4 12 / .9); transition: color .3s; }
+.gl-pas li { position: relative; padding: 8px 0 0; text-align: center; white-space: nowrap; font: 600 12px/1.1 var(--cz-num); font-variant-numeric: tabular-nums; letter-spacing: -.03em; color: rgb(var(--ac1) / .92); text-shadow: 0 1px 3px rgb(0 6 16 / .95), 0 0 8px rgb(0 6 16 / .8); transition: color .3s; }
 .gl-pas li i { font-style: normal; opacity: .7; }
-.gl-pas li::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; border-radius: 3px; background: rgb(255 255 255 / .20); transition: background-color .3s, box-shadow .3s; }
-.gl-pas li.fait { color: rgb(var(--ac1) / .9); } .gl-pas li.fait::before { background: rgb(var(--ac)); }
+.gl-pas li::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; border-radius: 3px; background: rgb(255 255 255 / .26); transition: background-color .3s, box-shadow .3s; }
+.gl-pas li.fait { color: rgb(var(--ac)); } .gl-pas li.fait::before { background: rgb(var(--ac)); }
 .gl-pas li.suite { color: #fff; font-weight: 800; } .gl-pas li.suite::before { background: #fff; box-shadow: 0 0 12px rgb(var(--ac) / .9); }
 
 /* zones de toucher posées sur la prochaine rangée */

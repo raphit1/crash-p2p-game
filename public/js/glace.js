@@ -15,7 +15,7 @@ const Glace = (() => {
   const son = (n, o) => { if (typeof Sons !== 'undefined') try { Sons.joue(n, o); } catch (e) {} };
 
   /* ---------- Images ---------- */
-  /*ATLAS*/const ATLAS = {L1:{x:0,y:0,w:293,h:116,uw:0.357,uh:0.1413,yh:0.3955},L1f:{x:295,y:0,w:293,h:116,uw:0.357,uh:0.1413,yh:0.3955},S1:{x:590,y:0,w:121,h:116,uw:0.1474,uh:0.1413,yh:0.3967},S1f:{x:713,y:0,w:121,h:116,uw:0.1474,uh:0.1413,yh:0.3967},L0:{x:836,y:0,w:293,h:114,uw:0.357,uh:0.1389,yh:0.3967},L0f:{x:0,y:118,w:293,h:114,uw:0.357,uh:0.1389,yh:0.3967},S0:{x:295,y:118,w:121,h:114,uw:0.1474,uh:0.1389,yh:0.3967},S0f:{x:418,y:118,w:121,h:114,uw:0.1474,uh:0.1389,yh:0.3967},M0:{x:541,y:118,w:188,h:112,uw:0.229,uh:0.1365,yh:0.3979},M0f:{x:731,y:118,w:188,h:112,uw:0.229,uh:0.1365,yh:0.3979},M1:{x:921,y:118,w:188,h:112,uw:0.229,uh:0.1365,yh:0.3967},M1f:{x:0,y:234,w:188,h:112,uw:0.229,uh:0.1365,yh:0.3967},M0t:{x:190,y:234,w:188,h:107,uw:0.229,uh:0.1304,yh:0.4065},L0t:{x:380,y:234,w:293,h:101,uw:0.357,uh:0.1231,yh:0.4138},S0t:{x:675,y:234,w:293,h:101,uw:0.357,uh:0.1231,yh:0.4138},rive:{f:276.0,hz:45.78},depart:{f:193.2,hz:64.4}};/*FIN*/
+  /*ATLAS*/const ATLAS = {L1:{x:0,y:0,w:293,h:116,uw:0.357,uh:0.1413,yh:0.3955},L1f:{x:295,y:0,w:293,h:116,uw:0.357,uh:0.1413,yh:0.3955},S1:{x:590,y:0,w:121,h:116,uw:0.1474,uh:0.1413,yh:0.3967},S1f:{x:713,y:0,w:121,h:116,uw:0.1474,uh:0.1413,yh:0.3967},L0:{x:836,y:0,w:293,h:114,uw:0.357,uh:0.1389,yh:0.3967},L0f:{x:0,y:118,w:293,h:114,uw:0.357,uh:0.1389,yh:0.3967},S0:{x:295,y:118,w:121,h:114,uw:0.1474,uh:0.1389,yh:0.3967},S0f:{x:418,y:118,w:121,h:114,uw:0.1474,uh:0.1389,yh:0.3967},M0:{x:541,y:118,w:188,h:112,uw:0.229,uh:0.1365,yh:0.3979},M0f:{x:731,y:118,w:188,h:112,uw:0.229,uh:0.1365,yh:0.3979},M1:{x:921,y:118,w:188,h:112,uw:0.229,uh:0.1365,yh:0.3967},M1f:{x:0,y:234,w:188,h:112,uw:0.229,uh:0.1365,yh:0.3967},S0t:{x:190,y:234,w:121,h:108,uw:0.1474,uh:0.1316,yh:0.4077},M0t:{x:313,y:234,w:188,h:107,uw:0.229,uh:0.1304,yh:0.4065},L0t:{x:503,y:234,w:293,h:101,uw:0.357,uh:0.1231,yh:0.4138},rive:{f:460.0,hz:75.44},depart:{f:368.0,hz:122.67}};/*FIN*/
   const REF = { H: 2.3, Z: 4.9, D: .61 }, YETI = { cols: 6, l: 300, h: 375, px: .5, py: .836, unites: 3 };
   const im = {}; let charge = null;
   const image = (cle, f) => new Promise(ok => { const i = new Image(); i.onload = () => { im[cle] = i; ok(); }; i.onerror = () => ok(); i.src = IMG + f; });
@@ -84,7 +84,7 @@ const Glace = (() => {
     c.fillStyle = '#04060f'; c.fillRect(0, 0, W, H); c.imageSmoothingEnabled = true; c.drawImage(ciel, 0, y0 - hc, W, hc);
     c.fillStyle = '#e8f4ff'; for (const [x, y, r, p] of etoiles) { c.globalAlpha = (.25 + .45 * Math.abs(Math.sin(T * .6 + p))) * (1 - y) * .9; c.fillRect(x, y0 - hc + y * hc * .8, r, r); } c.globalAlpha = 1;
     // l'eau : le ciel et les montagnes à l'envers, ligne par ligne sur une petite toile, avec une ondulation
-    const M = im.monts, ml = Math.max(W * 1.14, 470), mh = M ? Math.min(ml * M.height / M.width, H * .205) : 0, mx = (W - ml) / 2 - PAR(), he = H - y0, br = !calme(), q = eau.getContext('2d', { alpha: false });
+    const M = im.monts, ml = Math.max(W * 1.14, 470), mh = M ? Math.min(ml * M.height / M.width, H * .275) : 0, mx = (W - ml) / 2 - PAR(), he = H - y0, br = !calme(), q = eau.getContext('2d', { alpha: false });
     if (br || !fond.eau) { fond.eau = !!M; const s = eau2.getContext('2d', { alpha: false }), kx = CL / W, ky = CH / hc; s.drawImage(ciel, 0, 0); if (M) s.drawImage(M, mx * kx, CH - mh * .965 * ky, ml * kx, mh * ky);
       for (let j = 0; j < CH; j++) { const a = j / CH, on = Math.sin(T * 1.3 + j * .62) * (.5 + a * 3.4) + Math.sin(T * .7 + j * .21) * a * 3, sy = CH - 1 - Math.min(CH - 1, a * CH * 1.06 + (br ? Math.sin(T * 1.7 + j * .9) * a * 2.4 : 0)); q.drawImage(eau2, 0, Math.max(0, sy), CL, 1, on - 5, j, CL + 10, 1); } }
     c.globalAlpha = .78; c.drawImage(eau, 0, y0, W, he); c.globalAlpha = 1; let g = c.createLinearGradient(0, y0, 0, H); g.addColorStop(0, 'rgba(6,16,30,.12)'); g.addColorStop(.35, 'rgba(3,9,18,.46)'); g.addColorStop(1, 'rgba(1,4,9,.84)'); c.fillStyle = g; c.fillRect(0, y0, W, he);
@@ -208,8 +208,8 @@ const Glace = (() => {
     $id('iceStatusText').textContent = act ? (k ? `Rangée ${k} sur ${PAS}` : `Une dalle sur ${N} va céder à chaque rangée`) : 'Rejoins l\'autre rive sans couler';
     const g = $id('glGain'); setH(g, m ? `<b>${x_(m)}</b><span>${ent(st.bet * m)} ${Kit.icone('jeton')}</span>` : ''); g.classList.toggle('la', !!m); libelle(); echelle(act ? k : (st && !st.lost && st.cols === N && !st.active ? st.currentStep : 0), !act); place();
   }
-  function libelle() { const b = $id('iceStartBtn'); setH(b, `<span>Lancer la traversée</span><small>jusqu'à ${x_(mult(N || 3, PAS))} avec ${N || 3} dalles</small>`); $id('glRisque').textContent = `${Math.round(100 / (N || 3))} % de risque par rangée`; }
-  return { PAS, mult, x_, yeti, cam, anime, dors, saute, chute, plonge, leve, devoile, resultat, commandes, plateau, precharge, mesure, relance, xDalle, morceaux, son, ent, place, geometrie, mise: null,
+  function libelle() { const b = $id('iceStartBtn'); setH(b, `<span>Lancer la traversée</span><small>${Glace.mise ? 'mise ' + ent(Glace.mise.valeur()) + ', ' : ''}jusqu'à ${x_(mult(N || 3, PAS))}</small>`); $id('glRisque').textContent = `${Math.round(100 / (N || 3))} % de risque par rangée`; }
+  return { PAS, mult, x_, yeti, cam, anime, dors, saute, chute, plonge, leve, devoile, resultat, commandes, libelle, plateau, precharge, mesure, relance, xDalle, morceaux, son, ent, place, geometrie, mise: null,
     rangs: () => rangs, n: () => N, choix: i => { choix = i; relance(); }, temps: () => T,
     vide() { eclats = []; gouttes = []; ondes = []; anims.forEach(a => a.ok(false)); anims.clear(); saute.p = false; },
     prepare() { // une seule fois, à la première ouverture
@@ -267,4 +267,4 @@ socket.on('icefield-result', d => {
 });
 Bus.sur('vue', v => { // on quitte l'écran en pleine animation : la file est vidée, l'état du serveur fera foi au retour
   if (v !== 'ice') { if (S.icePending) { S.iceGen++; S.icePending = 0; S.yetiP = Promise.resolve(); Glace.vide(); } return; }
-  if (!Glace.mise) { Glace.mise = Kit.mise($('glMise'), { id: 'iceBetAmount', defaut: 50, etiquette: 'Ta mise' }); Glace.prepare(); } Glace.commandes(); });
+  if (!Glace.mise) { Glace.mise = Kit.mise($('glMise'), { id: 'iceBetAmount', defaut: 50, etiquette: 'Ta mise', onChange: Glace.libelle }); Glace.prepare(); } Glace.commandes(); });
