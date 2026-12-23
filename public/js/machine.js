@@ -50,7 +50,7 @@ function slInit() {
   }
   slJpPaint(); NlFx.taille(); socket.emit('sl-hash', { roomCode: S.code }); SLX.start();
 }
-function slLeave() { slAutoStop(); clearInterval(SL.cycle); SLX.stop(); SLX.heart(false); NlFx.vide(); }
+function slLeave() { if (SL.playing) SL.skip = true; slAutoStop(); clearInterval(SL.cycle); SLX.stop(); SLX.heart(false); NlFx.vide(); }
 function slJpPaint() {
   const u = parseInt($('slBet').value) || 0, J = SL.jp;
   $('slJp').innerHTML = [['super', 5], ['grand', 4], ['major', 3], ['minor', 2], ['mini', 1]].map(([k, c]) => `<div class="nl-jk k${c}" id="slJp_${k}">${SlImg.img('jp-' + k)}<span>${SL_JPN[k]}</span><b>${slCourt(J[k] * u)}</b></div>`).join('');
@@ -356,6 +356,8 @@ socket.on('sl-hash', d => {
   if (!SL.playing) $('slProof').textContent = 'Hash du prochain tour (graine engagée) : ' + d.hash;
   if (d.active && !SL.playing) { SL.active = true; SL.pending = d.pending; SL.unit = d.unit; SL.g = d.g; slMsg(`Gain en attente <b>${fmtN(d.pending)}</b>${slJet()}`, 'gain'); slGambleShow(); }
 });
+
+socket.on('game-session-ended', () => { if (SL.inited) slLeave(); }); // fin de partie en plein bonus : silence, place au podium
 
 /* ---------- Tours automatiques (nombre choisi ou infini) ---------- */
 function slAutoLabel() { const b = $('slAutoBtn'); b.classList.toggle('on', SL.autoOn); b.setAttribute('aria-pressed', SL.autoOn); b.title = SL.autoOn ? 'Arrêter les tours automatiques' : 'Tours automatiques'; b.innerHTML = SL.autoOn ? Kit.icone('stop', 20) + '<small>' + (SL.auto === Infinity ? 'Stop' : SL.auto) + '</small>' : Kit.icone('auto', 20) + '<small>Auto</small>'; }
