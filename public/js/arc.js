@@ -41,7 +41,7 @@ void main() { float k, m; vec2 a = pl(uA, k), b = pl(uB, m); vec3 c = lin(textur
   const VSC = TETE + `layout(location=0) in vec2 a; uniform float uY, uB; out vec2 vU; out vec3 vP; void main() { vU = vec2(a.x, -a.y) * .5 + .5; float z = a.y * .76; vec3 p = vec3(a.x * .76, ${YF} + uY + (z + 1.35) * sin(uB), ${ZC} + z); vP = p; gl_Position = uM * vec4(p, 1.); }`;
   const FSC = TETEF + `uniform sampler2D C; uniform float uY, uG; uniform vec2 uR; uniform int uN; uniform vec4 uO[24]; in vec2 vU; in vec3 vP; out vec4 O;
 void main() {
-  vec4 t = texture(C, vU); if (t.a < .35) discard; vec3 c = lin(t.rgb / max(t.a, .01)); vec2 q = (vU - .5) * vec2(1.52, -1.52); float r = length(q) / ${RF}, lu = 1.;
+  vec4 t = texture(C, vU); if (t.a < .35) discard; vec3 c = lin(t.rgb); vec2 q = (vU - .5) * vec2(1.52, -1.52); float r = length(q) / ${RF}, lu = 1.;
   if (uY < .001) {
     for (int i = 0; i < uN; i++) { vec2 d = q - uO[i].xy, l = uO[i].zw; float h = clamp(dot(d, l) / dot(l, l), 0., 1.), w = .0075 + h * .012 + smoothstep(.74, .80, h) * .020 * smoothstep(1.02, .93, h), o = smoothstep(w, w * .35, length(d - l * h)); lu *= 1. - o * .80 * (1. - h * .45); float tr = length(d); lu *= 1. - .85 * smoothstep(.013, .006, tr); }
     c *= lu; if (uG > .001) { float e = smoothstep(uR.x - .006, uR.x + .004, r) * smoothstep(uR.y + .006, uR.y - .004, r), b = exp(-pow(min(abs(r - uR.x), abs(r - uR.y)) / .012, 2.)); if (r > 1.) e = 0.; c = c * (1. - uG * .30 * (1. - e)) + vec3(1., .62, .24) * uG * (e * (.10 + 1.0 * c) + b * .55 * step(r, 1.02)); }
@@ -143,7 +143,7 @@ void main() { vec3 c = vec3(0.); vec2 d = vU - uC; if (uB > .002) { float g = h(
     function vide() { const l = pistes; pistes = []; l.forEach(p => { p.f(1); p.ok(); }); }
     function image(t) {
       raf = 0; if (!vivant) return; const dt = avant ? t - avant : 16; avant = t; joue(t); trace(t); const finies = pistes.filter(p => t >= p.t0 + p.d); if (finies.length) { pistes = pistes.filter(p => !finies.includes(p)); finies.forEach(p => { p.f(1); p.ok(); }); }
-      const vit = pistes.length || E.brins.length || E.fl.some(f => f.tv && t - f.tv < 1600); if (vit && !deux()) { if (dt > 26 && dt < 400) { if (++lent > 6 && qual > .5) { qual *= .82; lent = 0; } } else if (lent > 0) lent -= .5; }
+      const vit = pistes.length || E.brins.length || E.fl.some(f => f.tv && t - f.tv < 1600); if (vit && !deux()) { if (dt > 26 && dt < 400) { if (++lent > 6 && qual > .62) { qual *= .85; lent = 0; } } else if (lent > 0) lent -= .5; }
       if (vit) raf = requestAnimationFrame(image); else if (!deux() && !document.hidden) veille = setTimeout(() => { if (!raf && vivant) raf = requestAnimationFrame(image); }, 26); else avant = 0;
     }
     const go = () => { clearTimeout(veille); if (!raf && vivant) raf = requestAnimationFrame(image); };
@@ -152,7 +152,7 @@ void main() { vec3 c = vec3(0.); vec2 d = vU - uC; if (uB > .002) { float g = h(
     const api = {
       E, piste, go, projette, deux, repos, gerbe, RF, ZC, YF, get mode() { return mode; }, _qual: () => qual,
       choisis(m) { // change de distance : on charge les images du mode puis la caméra recule ou avance
-        mode = m; const r = repos(); return Promise.all([charge(nomPlan(m)), charge('cible-' + m)]).then(() => { if (mode !== m) return; const o = E.o.slice(), b = E.b.slice(); if (!vivant || Math.abs(o[1] - r.o[1]) < .01) { E.o = r.o; E.b = r.b; return go(); } return piste(deux() ? 1 : 900, k => { if (mode !== m) return; const e = doux(k); E.o = mele(o, r.o, e); E.b = mele(b, r.b, e); }); });
+        mode = m; const r = repos(); return Promise.all([charge(nomPlan(m)), charge('cible-' + m)]).catch(() => {}).then(() => { if (mode !== m) return; const o = E.o.slice(), b = E.b.slice(); if (!vivant || Math.abs(o[1] - r.o[1]) < .01) { E.o = r.o; E.b = r.b; return go(); } return piste(deux() ? 1 : 900, k => { if (mode !== m) return; const e = doux(k); E.o = mele(o, r.o, e); E.b = mele(b, r.b, e); }); });
       },
       ouvre(m) { vivant = true; mode = m; mesure(); const r = repos(); E.o = r.o; E.b = r.b; E.f = r.f; Object.assign(E.arc, { d: 0, op: 1, x: 0, y: 0, s: 1, v: 0 }); E.libre = E.blur = E.flou = E.lueur = E.secoue = E.sec = 0; Promise.all([charge(nomPlan(m)), charge('cible-' + m), charge('arc')]).then(() => { if (!Kit.calme()) prepare(); montre(); bo.classList.add('pret'); go(); charge('salle-d').then(go).catch(() => {}); }).catch(() => bo.classList.add('secours')); },
       ferme() { vivant = false; cancelAnimationFrame(raf); clearTimeout(veille); raf = 0; avant = 0; vide(); E.brins = []; }, vide, bascule() { if (!Kit.calme() && im.arc) prepare(); montre(); go(); }
@@ -277,7 +277,7 @@ function arFini(d, muet) { // résultat affiché, solde mis à jour
   AR.hist.unshift({ g: net >= 0 && g > 0, t: n > 1 ? `${t}/${n} ${arX(x)}` : g > 0 ? arX(d.multiplier) : 'À côté' }); AR.hist.length = Math.min(AR.hist.length, 16); setH($('arHist'), AR.hist.map((h, i) => `<i class="${h.g ? 'oui' : 'non'}${i ? '' : ' neuf'}">${h.t}</i>`).join(''));
   if (S.view === 'ar') {
     const jeton = Kit.icone('jeton', 17); if (n === 1) arDit(g > 0 ? arX(d.multiplier) : 'À côté', g > 0 ? net > 0 ? `+${fmtN(net)} ${jeton}` : net ? `Tu récupères ${fmtN(g)} sur ${fmtN(d.bet)} ${jeton}` : 'Mise rendue' : `${fmtN(d.bet)} ${jeton} perdus`, net > 0 ? 'gagne' : g > 0 ? 'moyen' : 'perdu');
-    else arDit(`${net > 0 ? '+' : ''}${fmtN(net)} ${Kit.icone('jeton', 28)}`, `${arPl(t, 'touche')} sur ${n}, ${arX(x)} en tout`, net > 0 ? 'gagne' : 'moyen');
+    else arDit(`${net > 0 ? '+' : net < 0 ? '−' : ''}${fmtN(Math.abs(net))} ${Kit.icone('jeton', 28)}`, `${arPl(t, 'touche')} sur ${n}, ${arX(x)} en tout`, net > 0 ? 'gagne' : 'moyen');
     if (!muet) { if (net > 0) { Sons.joue(x < 3 ? 'gain_petit' : x < 10 ? 'gain_moyen' : x < 50 ? 'gain_gros' : 'gain_enorme'); Kit.pieces($('arStatus'), null, Math.min(22, 6 + Math.round(x))); } else if (!g) Sons.joue('perte', { v: .8 }); }
   } arSolde();
 }
