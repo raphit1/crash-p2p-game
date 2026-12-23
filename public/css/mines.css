@@ -18,7 +18,9 @@ html[data-monde="mn"] #ciel { background: radial-gradient(70% 34% at 50% -2%, rg
 
 /* ---------- Le plateau ---------- */
 .mn-boite { position: relative; width: 100%; aspect-ratio: 5.36 / 4.9877; margin: 0 auto; filter: drop-shadow(0 22px 22px rgb(0 0 0 / .62)); }
-.mn-toile { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .5s ease; } .mn-boite.pret .mn-toile { opacity: 1; }
+.mn-toile { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border-radius: 12px; opacity: 0; transition: opacity .5s ease; } .mn-boite.pret .mn-toile { opacity: 1; }
+.mn-feu { position: absolute; z-index: 3; pointer-events: none; }
+#mn-screen { overflow-x: clip; }
 .mn-grille { position: absolute; left: 3.358%; right: 3.358%; top: 4.812%; bottom: 3.609%; display: grid; grid-template: repeat(5, 1fr) / repeat(5, 1fr); }
 #mn-screen .mn-c { position: relative; width: auto; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 12px; background: none; box-shadow: none; transform: none; cursor: default; opacity: 1; }
 #mn-screen.en-partie .mn-c:not(:disabled) { cursor: pointer; }
@@ -39,7 +41,7 @@ html[data-monde="mn"] #ciel { background: radial-gradient(70% 34% at 50% -2%, rg
 #mn-screen .mn-hasard { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: auto; min-height: 56px; margin: 0; padding: 0; border: 0; border-radius: 999px; color: #fff; background: linear-gradient(180deg, rgb(255 255 255 / .16), rgb(255 255 255 / .06)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16); transition: transform .3s var(--ressort); } #mn-screen .mn-hasard:active { transform: scale(.92); transition-duration: .06s; } .mn-hasard small { font: 600 11.5px/1 var(--cz-font); opacity: .85; }
 #mn-screen #mnCashBtn { color: #1b1408; background: linear-gradient(180deg, #fffaf0, #ffd694 55%, #f7ae57); box-shadow: 0 0 0 1px rgb(255 226 178 / .5), 0 10px 34px -6px rgb(255 160 70 / .75), inset 0 1px 0 #fff; text-shadow: none; }
 #mn-screen #mnCashBtn.attend { color: rgb(var(--ac1) / .8); background: rgb(255 255 255 / .07); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .09); opacity: 1; filter: none; }
-@media (max-width: 999px) { #mn-screen.en-partie .cz-controls { opacity: .45; } }
+@media (max-width: 999px) { #mn-screen.en-partie .cz-controls { opacity: .45; } #mnMineQuick { order: 3; } .mn-nb small { display: none; } }
 @media (max-width: 999px) and (max-height: 700px) { .mn-tete { min-height: 46px; } .mn-tete strong { font-size: 40px; } .mn-echelle { padding: 4px 4px 6px; } .mn-echelle i { padding: 5px 2px 6px; } }
 @media (min-width: 1000px) { .mn-boite { width: min(100%, calc((100dvh - 290px) * 1.0746)); min-width: 420px; } .mn-tete, .mn-echelle { width: min(100%, calc((100dvh - 290px) * 1.0746)); min-width: 420px; margin: 0 auto; } .mn-tete strong { font-size: 64px; } .mn-echelle i { font-size: 15px; } }
 @media (prefers-reduced-motion: reduce) { #mn-screen * { animation: none !important; } } html.leger #mn-screen * { animation: none; } html.leger .mn-boite { filter: none; }
