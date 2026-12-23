@@ -242,42 +242,7 @@ ul{padding-left:20px;text-align:left}
 #roomChip{position:fixed;top:12px;right:14px;z-index:950;display:none;align-items:center;gap:8px;background:rgba(15,23,42,.92);border:1px solid rgba(56,189,248,.55);border-radius:12px;padding:6px 12px;font-size:12px;color:#94a3b8;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45)}
 #roomChip b{font-size:18px;letter-spacing:3px;color:#38bdf8;font-family:ui-monospace,Menlo,monospace}
 /* ---- Blackjack ---- */
-.bj-felt{position:relative;border-radius:16px;border:1px solid rgba(212,162,76,.45);padding:16px 12px 18px;margin-bottom:10px;box-shadow:0 14px 36px rgba(0,0,0,.55);
-  background:radial-gradient(120% 90% at 50% 0%,#14603b,#0b3a24 60%,#072a1a)}
-.bj-zone{display:flex;align-items:center;gap:12px}
-.bj-zone .bj-label{flex:none;width:74px;text-align:right;margin:0}
-.bj-zone .bj-cards{justify-content:flex-start;min-height:88px;flex:1}
-.bj-banner{text-align:center;font-size:10.5px;color:#7ddba6;letter-spacing:3px;margin:12px 0;text-transform:uppercase}
-.bj-scorebox{flex:none;min-width:58px;padding:7px 10px;border-radius:10px;background:rgba(4,26,16,.75);border:1px solid rgba(212,162,76,.4);
-  font-size:19px;font-weight:900;color:#ffe9a8;text-align:center;font-variant-numeric:tabular-nums;box-shadow:inset 0 2px 8px rgba(0,0,0,.5)}
-.bj-scorebox small{display:block;font-size:9px;letter-spacing:1.5px;color:#9fd8b8;font-weight:700;margin-bottom:2px}
-.bj-scorebox.bust{color:#ff8b98;border-color:#7f1d1d}.bj-scorebox.bj{color:#ffd45c;border-color:#ffd45c;box-shadow:0 0 14px rgba(255,212,92,.5)}
-.bj-label{font-size:11px;letter-spacing:2px;color:#bfe9cd;text-transform:uppercase}
-.bj-cards{display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap}
-.bj-card{width:58px;height:82px;border-radius:8px;background:#fdfdf8;box-shadow:0 3px 8px rgba(0,0,0,.45);position:relative;font-weight:900;font-size:16px;display:flex;flex-direction:column;justify-content:space-between;padding:5px 6px}
-.bj-card.new{animation:bjSlide .55s cubic-bezier(.2,.8,.25,1) both}
-@keyframes bjSlide{0%{transform:translate(150px,-120px) rotate(24deg) scale(.7);opacity:0}15%{opacity:1}70%{transform:translate(-4px,3px) rotate(-3deg) scale(1.02)}100%{transform:none}}
-.bj-card{transition:transform .2s}.bj-hand.act .bj-card:last-child{box-shadow:0 0 14px rgba(250,204,21,.7),0 3px 8px rgba(0,0,0,.45)}
-.bj-card.red{color:#c2253a}.bj-card.blk{color:#14213d}
-.bj-card i{align-self:flex-end;font-style:normal;transform:rotate(180deg)}
-.bj-back{background:repeating-linear-gradient(45deg,#1d4ed8 0 7px,#1e3a8a 7px 14px);border:3px solid #dbeafe}
 /* révélation de la hole card du croupier : effet « flip » 3D */
-.bj-flip{perspective:420px}
-.bj-flipface{animation:bjFlip .5s cubic-bezier(.4,.2,.3,1) both;transform-origin:50% 50%;backface-visibility:hidden}
-@keyframes bjFlip{0%{transform:rotateY(90deg);opacity:.2}55%{transform:rotateY(-14deg);opacity:1}100%{transform:rotateY(0)}}
-.bj-hands{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}
-.bj-hand{display:flex;align-items:center;gap:10px;padding:5px;border-radius:12px;border:2px solid transparent;flex-wrap:wrap}
-.bj-hand.act{border-color:#ffd45c;background:rgba(255,212,92,.08)}
-.bj-hand .bj-cards{min-height:88px;flex:1;justify-content:flex-start}
-.bj-hand .bj-scorebox small{white-space:nowrap}
-.bj-tag{font-size:11px;font-weight:900;letter-spacing:1px;padding:3px 8px;border-radius:999px;text-transform:uppercase;background:#334155;color:#e2e8f0}
-.bj-tag.win,.bj-tag.blackjack{background:#15803d;color:#fff}.bj-tag.lose,.bj-tag.bust{background:#7f1d1d;color:#fecaca}.bj-tag.push{background:#a16207;color:#fff}
-.bj-rules{margin:0 0 10px;font-size:13px;color:#cbd5e1;background:#0f172a;border:1px solid #334155;border-radius:10px;padding:8px 12px;text-align:left}
-.bj-rules summary{cursor:pointer;font-weight:800;color:#ffd45c}
-.bj-rules ul{margin:6px 0 2px 18px;padding:0;line-height:1.5}
-.bj-actions{display:flex;gap:8px;flex-wrap:wrap}
-.bj-actions button{flex:1 1 120px}
-.bj-actions button{margin:0}
 
 /* ---- Panneau latéral : Historique des paris en direct ---- */
 #stopBar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:950;display:flex;align-items:center;gap:10px;background:rgba(27,18,40,.95);border:1px solid rgba(212,162,76,.45);border-radius:999px;padding:6px 6px 6px 16px;font-size:13px;font-weight:700;color:#e6d9bf;box-shadow:0 8px 24px rgba(0,0,0,.55);max-width:calc(100vw - 24px)}

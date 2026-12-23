@@ -49,33 +49,41 @@ socket.on('dc-result', d => {
   $('dcProof').textContent = pfProofTxt('dice', d.proof) + ' Prochain hash : ' + d.nextHash;
 });
 
-/* ---------- Pile ou Face ---------- */
-function cfPaint() { const a = parseInt($('cfBet').value) || 0; $('cfGain').textContent = Math.floor(a * 1.97).toLocaleString('fr-FR') + ' 🪙'; $('cfPile').classList.toggle('on', S.cfSide === 0); $('cfFace').classList.toggle('on', S.cfSide === 1); }
+/* ---------- Pile ou Face : la pièce et sa physique sont dans piece3d.js ---------- */
+const CF = { mise: null, piece: null, vol: false, solde: null, res: null, t: 0 };
+function cfPaint() { const a = CF.mise ? CF.mise.valeur() : 0; $('cfGain').textContent = Math.floor(a * 1.97).toLocaleString('fr-FR'); [['cfPile', 0], ['cfFace', 1]].forEach(([i, c]) => $(i).setAttribute('aria-pressed', S.cfSide === c)); }
 function cfInit() {
   if (!S.cfInited) {
-    S.cfInited = true; S.cfSide = 0; S.cfAngle = 0; S.cfStreak = 0;
-    $('cfPile').onclick = () => { S.cfSide = 0; cfPaint(); }; $('cfFace').onclick = () => { S.cfSide = 1; cfPaint(); };
-    $('cfBet').addEventListener('input', cfPaint); quickBinder('cfQuick', 'cfBet', cfPaint);
+    S.cfInited = true; S.cfSide = 0; S.cfStreak = 0; CF.mise = Kit.mise($('cfMise'), { id: 'cfBet', defaut: 50, onChange: cfPaint });
+    [['cfPile', 0], ['cfFace', 1]].forEach(([i, c]) => { $(i).onclick = () => { if (CF.vol) return; S.cfSide = c; cfPaint(); }; });
+    const suite = window.soldeVers; if (suite) window.soldeVers = v => { if (CF.vol) CF.solde = v; else suite(v); }; // le solde ne bouge à l'écran qu'une fois la pièce retombée
+    Bus.sur('leger', () => { if (S.view === 'cf') cfInit(); });
+    Bus.sur('vue', v => { if (v === 'cf') return; if (CF.piece) CF.piece.stop(); clearTimeout(CF.t); cfAtterrit(true); });
   }
   cfPaint(); socket.emit('pf-hash', { roomCode: S.code });
+  const leger = document.documentElement.classList.contains('leger'); if (CF.piece && (leger || CF.piece.R.perdu)) { CF.piece.stop(); if (CF.piece.R.perdu) CF.piece = null; }
+  if (leger) return $('cfScene').classList.remove('vif');
+  if (!CF.piece) { CF.piece = Piece3D.monte($('cfCanvas'), { pret: () => $('cfScene').classList.add('vif'), impact: cfAtterrit }); if (CF.piece) CF.piece.charge.catch(() => { CF.piece = null; }); }
+  if (CF.piece) CF.piece.go(); $('cfScene').classList.toggle('vif', !!(CF.piece && CF.piece.pret));
 }
 function cfFlip() {
-  const a = parseInt($('cfBet').value); if (!a || a <= 0) return (typeof czToast === 'function' ? czToast : alert)('Entre une mise valide !');
-  sound('coin'); socket.emit('cf-flip', { roomCode: S.code, amount: a, side: S.cfSide });
+  if (CF.vol) return; const a = CF.mise.valeur(); if (!a) return czToast('Entre une mise valide.'); if (a > S.balance) return czToast('Solde insuffisant.');
+  CF.vol = true; CF.res = null; CF.solde = null; $('cfFlipBtn').disabled = true; $('cfStatus').className = 'cf-dit'; $('cfStatus').textContent = ''; Sons.joue('piece_lancee', { vitesse: .92 });
+  if (CF.piece && CF.piece.pret && !document.documentElement.classList.contains('leger')) CF.piece.lance(); else { CF.plat = true; $('cfScene').classList.remove('vif'); }
+  socket.emit('cf-flip', { roomCode: S.code, amount: a, side: S.cfSide }); clearTimeout(CF.t); CF.t = setTimeout(() => { if (!CF.res) { if (CF.piece) CF.piece.resultat(0); cfAtterrit(true); } }, 6000); // coupure réseau : on ne reste jamais bloqué
 }
+socket.on('error-message', () => { if (CF.vol && !CF.res && S.view === 'cf') { if (CF.piece) CF.piece.pose(0); cfAtterrit(true); } });
 socket.on('cf-result', d => {
-  const cur = ((S.cfAngle % 360) + 360) % 360, target = d.coin === 1 ? 180 : 0;
-  S.cfAngle += 360 * 4 + ((target - cur) + 360) % 360; // tours supplémentaires, toujours dans le même sens
-  $('cfCoin').style.transform = `rotateY(${S.cfAngle}deg)`;
-  setTimeout(() => {
-    sound(d.win ? 'win' : 'dclose');
-    S.cfStreak = d.win ? S.cfStreak + 1 : 0; $('cfStreak').textContent = S.cfStreak;
-    $('cfStatus').textContent = d.win ? `🎉 ${d.coin === 1 ? 'Face' : 'Pile'} ! +${d.net.toLocaleString('fr-FR')} 🪙` : `${d.coin === 1 ? 'Face' : 'Pile'} : perdu.`;
-    S.cfHist = S.cfHist || []; S.cfHist.unshift({ cls: d.win ? 'cr-win' : 'cr-lose', txt: d.coin === 1 ? '👑' : '€' }); S.cfHist.length = Math.min(S.cfHist.length, 30);
-    setH($('cfHist'), S.cfHist.map(h => `<div class="history-pill ${h.cls}">${h.txt}</div>`).join(''));
-    $('cfProof').textContent = pfProofTxt('coin', d.proof) + ' Prochain hash : ' + d.nextHash;
-  }, 1000);
+  CF.res = d; if (CF.plat) { const p = $('cfPlat').firstElementChild, de = CF.tour || 0, x = (CF.tour = de + 4 + ((de + 4) % 2 === d.coin ? 0 : 1)); p.style.transform = `rotateX(${x * 180}deg)`; setTimeout(cfAtterrit, Kit.calme() ? 60 : 1050); } else if (CF.piece) CF.piece.resultat(d.coin);
 });
+function cfAtterrit(muet) { // la pièce touche le marbre
+  if (!CF.vol) return; const d = CF.res; CF.vol = CF.plat = false; clearTimeout(CF.t); $('cfFlipBtn').disabled = false; if (CF.solde !== null) { const v = CF.solde; CF.solde = null; if (window.soldeVers) soldeVers(v); }
+  if (!d) return; const n = d.coin === 1 ? 'Face' : 'Pile', st = $('cfStatus');
+  S.cfStreak = d.win ? S.cfStreak + 1 : 0; $('cfStreak').textContent = S.cfStreak; S.cfHist = S.cfHist || []; S.cfHist.unshift({ c: d.coin, g: d.win }); S.cfHist.length = Math.min(S.cfHist.length, 30);
+  setH($('cfHist'), S.cfHist.map(h => `<i class="${h.g ? 'oui' : 'non'}" title="${h.c ? 'Face' : 'Pile'}, ${h.g ? 'gagné' : 'perdu'}">${h.c ? 'F' : 'P'}</i>`).join('')); $('cfProof').textContent = pfProofTxt('coin', d.proof) + ' Prochaine empreinte : ' + d.nextHash;
+  st.className = 'cf-dit vu ' + (d.win ? 'oui' : 'non'); st.innerHTML = `<strong>${n}</strong><span>${d.win ? '+' + d.net.toLocaleString('fr-FR') + Kit.icone('jeton') : 'Perdu ' + Math.abs(d.net).toLocaleString('fr-FR')}</span>`;
+  if (muet === true) return; Sons.joue('piece_tombe'); if (d.win) { Sons.joue('gain_petit', { delai: .22 }); if (d.net >= 100 || S.cfStreak >= 3) Kit.pieces($('cfScene'), null, Math.min(18, 5 + S.cfStreak * 2)); } else Sons.joue('perte', { delai: .25, v: .8 });
+}
 
 /* ---------- Hi-Lo ---------- */
 const HL_R = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'], HL_S = ['♠', '♥', '♦', '♣'];
@@ -195,7 +203,7 @@ let pkLastSnd = 0;
 const pkSnd = (name, note) => { const t = performance.now(); if (t - pkLastSnd < 16 && name === 'pkpeg') return; pkLastSnd = t; S.pkNote = note == null ? Math.random() : note; sound(name); };
 
 function pkDrawStatic() {
-  const n = S.pkRows, g = S.pkGeo = pkGeo(n), mults = PKT.multipliers(n, S.pkRisk), cv = $('pkCanvas'), dpr = Math.min(2, window.devicePixelRatio || 1);
+  const n = S.pkRows, g = S.pkGeo = pkGeo(n), mults = PKT.multipliers(n, S.pkRisk), cv = $('pkCanvas'), dpr = Leger.actif() ? 1 : Math.min(2, window.devicePixelRatio || 1);
   cv.width = g.W * dpr; cv.height = g.H * dpr; cv.style.aspectRatio = g.W + ' / ' + g.H;
   const off = S.pkStatic = document.createElement('canvas'); off.width = cv.width; off.height = cv.height;
   const c = off.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -235,7 +243,7 @@ function pkPaintFrame(now) {
   }
   for (const b of S.pkBalls || []) { // billes
     if (b.pos && b.vis) { const gr = c.createRadialGradient(b.pos.x - g.br * .35, b.pos.y - g.br * .35, 1, b.pos.x, b.pos.y, g.br);
-      gr.addColorStop(0, '#fff'); gr.addColorStop(.35, b.col); gr.addColorStop(1, '#7a0f2a'); c.beginPath(); c.arc(b.pos.x, b.pos.y, g.br, 0, 7); c.fillStyle = gr; c.shadowColor = b.col; c.shadowBlur = 8; c.fill(); c.shadowBlur = 0; }
+      gr.addColorStop(0, '#fff'); gr.addColorStop(.35, b.col); gr.addColorStop(1, '#7a0f2a'); c.beginPath(); c.arc(b.pos.x, b.pos.y, g.br, 0, 7); c.fillStyle = gr; if (!Leger.actif()) { c.shadowColor = b.col; c.shadowBlur = 8; } c.fill(); c.shadowBlur = 0; }
   }
 }
 function pkBallPos(b, now) { // position de la bille (ou null) + événements (touche un piton / tombe dans une case)

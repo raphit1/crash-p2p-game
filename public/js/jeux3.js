@@ -102,7 +102,7 @@ function arPose(now) {
   E.feather.setAttribute('d', `M3 -73Q${(-6 + sw).toFixed(1)} -81 ${(-15 + sw * 1.4).toFixed(1)} -77Q${(-6 + sw).toFixed(1)} -76 3 -71Z`);
   E.torso.setAttribute('transform', `translate(0 ${br.toFixed(2)}) rotate(${(-2.2 * P.p).toFixed(2)} 0 -28)`);
 }
-function arArcherLoop(now) { if (S.view !== 'ar') { S.arLoop = false; return; } arPose(now); requestAnimationFrame(arArcherLoop); }
+function arArcherLoop(now) { if (S.view !== 'ar') { S.arLoop = false; return; } arPose(now); if (Leger.actif() && !S.arThrowing) return void setTimeout(() => requestAnimationFrame(arArcherLoop), 180); requestAnimationFrame(arArcherLoop); } // mode léger : l'archer ne respire presque plus quand il attend
 function arBuild(mode) {
   const svg = $('arSvg'), cx = 420, cy = 132, R = 104, rows = AR_MODES[mode].rows;
   const rad = arRadii(mode); // rad[i] = rayon extérieur normalisé de l'anneau i (l'anneau i va de rad[i+1]… à rad[i])
@@ -354,369 +354,184 @@ socket.on('update-room', () => {
 });
 
 /* ============================================================
-   ROULETTE EUROPÉENNE 🎡 — tapis classique 0-36, un seul zéro.
-   Payouts classiques (plein x36, simple chance x2, douzaine/colonne x3) :
-   avantage maison naturel de 2,70 % dû au zéro, aucun facteur artificiel.
+   ROULETTE (solo) — tu lances la bille quand tu veux.
+   La roue et le tapis sont communs avec la roulette en direct : js/roulette-roue.js et js/roulette-tapis.js.
+   Le serveur tire le numéro (rl-spin), l'annonce avec la durée du lancer, puis règle les mises une seconde après la chute.
    ============================================================ */
-// attache un écouteur une seule fois à un conteneur persistant (les clics sont délégués,
-// donc ça continue de marcher quand on régénère le HTML interne)
-// ⚠️ bindOnce est volontairement supprimé : c'était LA cause du « gel » de la Roulette et du Blackjack.
-// rlBuildTable() régénère #rlTable en innerHTML à chaque retour sur l'écran ; l'écouteur « une seule fois »
-// restait accroché aux anciens boutons détruits → plus aucun clic ne passait (et S.rlBusy bloquait le reste).
-// Les écouteurs sont désormais attachés directement après chaque création du HTML : toujours vivants, jamais dupliqués.
-const RL_RED = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
-const RL_ORDER = [0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26]; // ordre réel de la roue
-const rlColor = n => n === 0 ? 'green' : RL_RED.has(n) ? 'red' : 'black';
-const rlLabel = b => b.kind === 'straight' ? 'Plein ' + b.sel : b.kind === 'dozen' ? `Douzaine ${b.sel}` : b.kind === 'column' ? `Colonne ${b.sel}`
-  : ({ red: 'Rouge', black: 'Noir', odd: 'Impair', even: 'Pair', low: '1-18', high: '19-36' })[b.kind];
-function rlBuildTable() {
-  // Un seul tapis, deux dispositions choisies en CSS (css/jeux-c.css) : horizontal sur grand écran, vertical sur téléphone
-  // (0 en haut, 3 colonnes de numéros, douzaines et chances simples sur le côté). Chaque case porte sa place dans les
-  // deux grilles : --hr/--hc (horizontal) et --vr/--vc (vertical). Les données (data-k / data-s) ne changent pas.
-  const cell = (cls, k, s, label, h, v) => `<button class="rl-cell ${cls}" data-k="${k}" data-s="${s}" style="--hr:${h[0]};--hc:${h[1]};--vr:${v[0]};--vc:${v[1]}">${label}</button>`;
-  let html = '<div class="rl-table">';
-  html += cell('green rl-zero', 'straight', 0, '0', ['1 / span 3', '1'], ['1', '3 / span 3']);
-  for (let n = 1; n <= 36; n++) {
-    const c = (n - 1) % 3, r = Math.floor((n - 1) / 3); // c : colonne (0 = 1, 4, 7…) · r : rangée (0 = 1-2-3)
-    html += cell(rlColor(n) + ' rl-num', 'straight', n, n, [3 - c, r + 2], [r + 2, c + 3]);
-  }
-  for (let k = 1; k <= 3; k++) html += cell('rl-col', 'column', k, `2 : 1<small>x3</small>`, [4 - k, 14], [14, k + 2]);
-  ['1<sup>re</sup> 12', '2<sup>e</sup> 12', '3<sup>e</sup> 12'].forEach((t, i) =>
-    html += cell('rl-dozen', 'dozen', i + 1, `<span>${t}</span><small>x3</small>`, [4, `${2 + i * 4} / span 4`], [`${2 + i * 4} / span 4`, 2]));
-  [['low', '', '1-18'], ['even', '', 'Pair'], ['red', 'red', 'Rouge'], ['black', 'black', 'Noir'], ['odd', '', 'Impair'], ['high', '', '19-36']].forEach(([k, col, t], i) =>
-    html += cell(`rl-even ${col}`, k, 0, `<span>${t}</span><small>x2</small>`, [5, `${2 + i * 2} / span 2`], [`${2 + i * 2} / span 2`, 1]));
-  html += '</div>';
-  $('rlTable').innerHTML = html; // tapis numéroté + paris extérieurs, régénéré à chaque retour sur l'écran
-  // Écouteurs attachés APRÈS création du HTML (et donc ré-attachés si on quitte puis revient sur la Roulette) :
-  // c'est ce qui remplace bindOnce, dont l'écouteur « une seule fois » mourait avec l'ancien innerHTML → jeu gelé.
-  $('rlTable').addEventListener('click', e => {
-    const c = e.target.closest('.rl-cell'); if (!c || S.rlBusy || S.rlSpinning) return;
-    const amount = parseInt($('rlBetAmount').value);
-    if (!amount || amount <= 0) return (typeof czToast === 'function' ? czToast : alert)('Choisis un montant de jeton valide !');
-    S.rlBusy = true; // verrou temporaire : libéré dès que le serveur renvoie la table synchronisée (sync → rlRenderChips)
-    socket.emit('rl-bet', { roomCode: S.code, kind: c.dataset.k, sel: c.dataset.s, amount });
+const Rl = { roue: null, tapis: null, mise: null, bruit: null, avant: { num: 0, v: 7, t0: Date.now() - 60000, D: 6000 }, minuteries: [] };
+const rlPlus = (f, ms) => Rl.minuteries.push(setTimeout(f, ms));
+const rlDit = (a, b) => { $('rlStatus').innerHTML = `<b>${a}</b><span>${b || ''}</span>`; };
+const rlPlan = (p, grand) => { $('rlScene').dataset.plan = p; $('rlScene').classList.toggle('grand', !!grand); if (Rl.roue) Rl.roue.cadre(p === 'mises' ? 'bande' : 'plein'); };
+function rlBuildTable() { // une seule fois : le tapis, la mise et les boutons
+  Rl.tapis = RlTapis.cree($('rlTable'), {
+    valeur: true, mise: rlPose, ouvert: () => !S.rlSpinning, refus: () => Sons.joue('refus', { v: .4 }),
+    paie: () => { Sons.joue('jetons_pile', { v: .8 }); Kit.pieces($('rlTable').querySelector('.rt-dolly'), null, 9); }
   });
-  $('rlQuick').addEventListener('click', e => {
-    const b = e.target.closest('button'), amt = $('rlBetAmount'); if (!b) return;
-    if (b.dataset.a) amt.value = b.dataset.a;
-    else if (b.dataset.f === 'max') amt.value = S.balance;
-    else if (b.dataset.f) amt.value = Math.max(1, Math.floor((parseFloat(amt.value) || 0) * b.dataset.f));
-  });
+  Rl.mise = Kit.mise($('rlQuick'), { id: 'rlBetAmount', defaut: 10, etiquette: 'Valeur du jeton' }); Rl.bruit = RlOutils.sons(() => Rl.roue);
+  const act = (id, ic, t, f) => `<button type="button" class="rr-act" id="${id}" data-son="" onclick="${f}()">${Kit.icone(ic)}${t}</button>`;
+  $('rlActions').innerHTML = act('rlUndoBtn', 'annuler', 'Annuler', 'rlUndo') + act('rlClearBtn', 'effacer', 'Effacer', 'rlClear') + act('rlRepeatBtn', 'relancer', 'Rejouer', 'rlRepeat') + act('rlDoubleBtn', 'deux', 'Doubler', 'rlDouble') + '<button type="button" id="rlSpinBtn" class="cz-btn cz-btn--gold cz-btn--xl rr-go" onclick="rlSpin()"></button>';
+  $('rlEquite').insertAdjacentHTML('afterbegin', Kit.icone('cadenas', 20));
+  $('rlPaie').innerHTML = [['Plein', 36], ['Cheval', 18], ['Transversale', 12], ['Carré', 9], ['Sixain', 6], ['Douzaine, colonne', 3], ['Chance simple', 2]].map(([n, x]) => `<span>${n}</span><b>×${x}</b>`).join('') + '<p>Pose un jeton entre deux cases pour jouer un cheval ou un carré. Garde le doigt appuyé pour voir la loupe.</p>';
 }
-function rlRenderChips() { // jetons dorés sur chaque case jouée + total de la table
-  document.querySelectorAll('.rl-chip').forEach(c => c.remove());
-  const agg = {};
-  S.rlBets.forEach(b => { const key = b.kind + ':' + b.sel; agg[key] = (agg[key] || 0) + b.amount; });
-  Object.entries(agg).forEach(([key, tot]) => {
-    const [k, s] = key.split(':');
-    const cell = document.querySelector(`.rl-cell[data-k="${k}"][data-s="${s}"]`);
-    if (!cell) return;
-    cell.style.position = 'relative';
-    const chip = document.createElement('span'); chip.className = 'rl-chip'; chip.textContent = tot; cell.appendChild(chip);
-  });
-  const total = S.rlBets.reduce((a, b) => a + b.amount, 0);
-  $('rlTotalVal').textContent = total;
-  $('rlBetsCount').textContent = S.rlBets.length + (S.rlBets.length > 1 ? ' paris' : ' pari');
-  $('rlSpinBtn').disabled = !total || !!S.rlSpinning;
-  S.rlBusy = false; // la table reçue du serveur est la preuve que le dernier jeton est passé → on déverrouille les clics
+function rlPose(kind, sel) {
+  if (S.rlSpinning) return; const amount = Rl.mise.valeur();
+  if (!amount) return czToast('Choisis la valeur de ton jeton.'); if (amount > S.balance) { Sons.joue('refus', { v: .6 }); return czToast('Pas assez de jetons.'); }
+  Sons.joue('jeton_pose', { v: .8 }); socket.emit('rl-bet', { roomCode: S.code, kind, sel, amount });
+  S.rlBets = S.rlBets.concat({ kind, sel, amount }); rlRenderChips(true); // réponse immédiate, confirmée par le serveur
 }
-function rlHistPush(num, color, win) {
-  S.rlHist.unshift({ num, color, win }); S.rlHist.length = Math.min(S.rlHist.length, 14);
-  setH($('rlHist'), S.rlHist.map(h => `<div class="history-pill rl-${h.color}${h.win ? ' cr-win' : ''}" style="background:${h.color === 'red' ? '#b32633' : h.color === 'green' ? '#0f7a44' : '#1c2230'}">${h.num}</div>`).join(''));
+function rlRenderChips(local) { // jetons du tapis + boutons, d'après les mises connues du serveur
+  if (!Rl.tapis) return; if (local === 'refus') { const m = Jeux.moi(); S.rlBets = m && m.rl ? m.rl.bets : []; } // mise refusée : on revient aux jetons connus du serveur
+  const agg = new Map(); S.rlBets.forEach(b => { const k = b.kind + ':' + b.sel; agg.set(k, [b.kind, b.sel, (agg.has(k) ? agg.get(k)[2] : 0) + b.amount]); });
+  if (!S.rlRegle) Rl.tapis.jetons([{ id: 'moi', nom: S.myName || 'Toi', c: 0, moi: true, valeur: true, base: 100, mises: [...agg.values()] }]);
+  const total = S.rlBets.reduce((a, b) => a + b.amount, 0), t = !!S.rlSpinning, go = $('rlSpinBtn');
+  $('rlUndoBtn').disabled = $('rlClearBtn').disabled = $('rlDoubleBtn').disabled = t || !total; $('rlRepeatBtn').disabled = t || !S.rlLast; go.disabled = t || !total;
+  go.innerHTML = `<span>${t ? 'La bille tourne' : 'Lancer la bille'}</span><small>${total ? RlOutils.nf(total) + (t ? ' en jeu' : ' misés') : 'Pose un jeton'}</small>`;
+  document.querySelector('#rl-screen .rr-cta').classList.toggle('repli', t); $('rlScene').classList.toggle('su', S.rlHist.length > 2 || total > 0); if (!local) S.rlBusy = false;
 }
-/* ---- Roue : dessin SVG (ordre réel européen) + animation image par image ---- */
-const RL_SEG = 360 / 37;
-const rlPolar = (r, deg) => [50 + r * Math.sin(deg * Math.PI / 180), 50 - r * Math.cos(deg * Math.PI / 180)]; // deg : 0 = haut, sens horaire
-function rlSector(i, r0, r1) {
-  const a0 = i * RL_SEG, a1 = (i + 1) * RL_SEG, [x0, y0] = rlPolar(r1, a0), [x1, y1] = rlPolar(r1, a1), [x2, y2] = rlPolar(r0, a1), [x3, y3] = rlPolar(r0, a0);
-  return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r1} ${r1} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}L${x2.toFixed(2)} ${y2.toFixed(2)}A${r0} ${r0} 0 0 0 ${x3.toFixed(2)} ${y3.toFixed(2)}Z`;
+function rlHistPush(num) {
+  S.rlHist.unshift(num); S.rlHist.length = Math.min(S.rlHist.length, 60); if (!Rl.tapis) return;
+  RlOutils.historique($('rlHist'), S.rlHist, true); $('rlStats').innerHTML = RlOutils.stats(S.rlHist);
 }
-function rlBuildWheel() {
-  let pockets = '', frets = '', nums = '';
-  RL_ORDER.forEach((n, i) => {
-    const fill = n === 0 ? '#0f8a4c' : RL_RED.has(n) ? '#c1283a' : '#161a26';
-    pockets += `<path d="${rlSector(i, 25, 40.5)}" fill="${fill}"/>`;
-    const [fx0, fy0] = rlPolar(25, i * RL_SEG), [fx1, fy1] = rlPolar(40.5, i * RL_SEG);
-    frets += `<path d="M${fx0.toFixed(2)} ${fy0.toFixed(2)}L${fx1.toFixed(2)} ${fy1.toFixed(2)}" />`;
-    nums += `<text transform="rotate(${((i + .5) * RL_SEG).toFixed(2)} 50 50)" x="50" y="14.4">${n}</text>`;
-  });
-  $('rlWheelSvg').innerHTML = `
-  <defs>
-    <radialGradient id="rlWood" cx="50%" cy="40%" r="65%"><stop offset="0" stop-color="#b9772f"/><stop offset=".6" stop-color="#7a4515"/><stop offset="1" stop-color="#3d210a"/></radialGradient>
-    <radialGradient id="rlCone" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#3a2a52"/><stop offset=".7" stop-color="#1c1230"/><stop offset="1" stop-color="#0d0818"/></radialGradient>
-    <radialGradient id="rlBallG" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#d7dde6"/><stop offset="1" stop-color="#7d8896"/></radialGradient>
-    <radialGradient id="rlHub" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".6" stop-color="#d4a24c"/><stop offset="1" stop-color="#7a5316"/></radialGradient>
-  </defs>
-  <circle cx="50" cy="50" r="49.6" fill="url(#rlWood)"/>
-  <circle cx="50" cy="50" r="46.6" fill="#0d0814" stroke="rgba(255,225,150,.55)" stroke-width=".5"/>
-  <circle cx="50" cy="50" r="43.8" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="4.4"/>
-  <g id="rlWheelRot">
-    <circle cx="50" cy="50" r="41.2" fill="#d4a24c"/>
-    ${pockets}
-    <g stroke="#e8c26a" stroke-width=".35">${frets}</g>
-    <circle cx="50" cy="50" r="25" fill="url(#rlCone)" stroke="#d4a24c" stroke-width=".9"/>
-    <g fill="#fff" font-size="3.7" font-weight="800" text-anchor="middle" dominant-baseline="central" font-family="Inter,Arial,sans-serif">${nums}</g>
-    <path id="rlHi" d="" fill="none" stroke="#ffd45c" stroke-width="1.1" stroke-linejoin="round" opacity="0"/>
-    <g stroke="#d4a24c" stroke-width="1.3" stroke-linecap="round" opacity=".9"><path d="M50 36V64M36 50H64"/></g>
-    <circle cx="50" cy="50" r="6.3" fill="url(#rlHub)"/><circle cx="50" cy="50" r="2.3" fill="#2b1a05"/>
-  </g>
-  <circle id="rlBallShadow" r="1.9" fill="rgba(0,0,0,.45)" opacity="0"/>
-  <circle id="rlBall" r="1.85" fill="url(#rlBallG)" opacity="0"/>`;
-  rlSetWheel(S.rlWheelAngle = 0);
+function rlInit() { // à chaque ouverture de l'écran
+  if (!Rl.tapis) rlBuildTable();
+  if (!Rl.roue) { Rl.roue = RlRoue.cree($('rlScene'), { son: (t, o) => Rl.bruit.evt(t, o), gros: 1.5, teinte: [.31, 1.05, 1.46], expo: .96 }); Rl.roue.marche(true); if (S.rlSpinning && Rl.tour) Rl.roue.lance(Rl.tour); else Rl.roue.repos(Rl.avant); }
+  RlOutils.historique($('rlHist'), S.rlHist); $('rlStats').innerHTML = RlOutils.stats(S.rlHist); rlRenderChips();
 }
-function rlSetWheel(a) { $('rlWheelRot').setAttribute('transform', `rotate(${a.toFixed(2)} 50 50)`); }
-function rlSetBall(worldDeg, r) {
-  const [x, y] = rlPolar(r, worldDeg), b = $('rlBall'), sh = $('rlBallShadow');
-  b.setAttribute('cx', x.toFixed(2)); b.setAttribute('cy', y.toFixed(2)); b.setAttribute('opacity', 1);
-  sh.setAttribute('cx', (x + .5).toFixed(2)); sh.setAttribute('cy', (y + .9).toFixed(2)); sh.setAttribute('opacity', 1);
-}
-// La roue ralentit sur D ms (3-6 s, tirée par le serveur) ; la bille tourne en sens inverse sur la piste, puis tombe, rebondit
-// et se pose pile dans la case du numéro tiré (position calculée dans le repère de la roue : elle ne peut pas se tromper).
-function rlAnimate(num, D, done) {
-  const wTotal = (2.4 + Math.random() * 1.2) * 360, w0 = S.rlWheelAngle || 0;
-  const pocket = RL_ORDER.indexOf(num) * RL_SEG + RL_SEG / 2;
-  const dropAt = Math.max(D - 1700, D * 0.5), dropT = D - dropAt;
-  const b0 = Math.random() * 360, bTotal = (5 + Math.random() * 2) * 360;
-  const easeW = x => 1 - Math.pow(1 - x, 2.4);
-  const wAt = t => w0 + wTotal * easeW(Math.min(t / D, 1));
-  const bAt = t => b0 - bTotal * (1 - Math.pow(1 - Math.min(t / dropAt, 1), 1.9)); // sens inverse de la roue
-  const phiDrop = bAt(dropAt) - wAt(dropAt);
-  const delta = -(((phiDrop - pocket) % 360 + 360) % 360 + 360); // encore ~1 tour (relatif à la roue) avant de se poser
-  const t0 = performance.now(); S.rlHi && S.rlHi(false);
-  $('rlHi').setAttribute('opacity', 0);
-  let ticked = 0;
-  const frame = now => {
-    const t = Math.min(now - t0, D), w = wAt(t);
-    rlSetWheel(w);
-    if (t < dropAt) rlSetBall(bAt(t), 43.6);
-    else {
-      const y = (t - dropAt) / dropT, e = 1 - Math.pow(1 - y, 3);
-      const hop = y > .5 ? Math.abs(Math.sin((y - .5) * Math.PI * 4.5)) * Math.pow(1 - y, 1.6) : 0;
-      const r = 33 + 10.6 * Math.pow(1 - e, 1.4) + 4.2 * hop;
-      rlSetBall(w + phiDrop + delta * e + Math.sin(y * 40) * 2.2 * (1 - y) * (y > .45 ? 1 : 0), r);
-    }
-    const tk = Math.floor(t / 230); if (t < dropAt && tk > ticked) { ticked = tk; if (tk % 2 === 0) sound('rltick'); } // cliquetis de la bille
-    if (t < D) return requestAnimationFrame(frame);
-    S.rlWheelAngle = w % 360; rlSetWheel(S.rlWheelAngle);
-    rlSetBall(S.rlWheelAngle + pocket, 33); // posée dans sa case, tourne avec la roue
-    const hi = $('rlHi'); hi.setAttribute('d', rlSector(RL_ORDER.indexOf(num), 25, 40.5)); hi.setAttribute('opacity', 1);
-    done();
-  };
-  requestAnimationFrame(frame);
-}
-function rlInit() {
-  if (!$('rlTable').children.length) rlBuildTable();
-  if (!$('rlWheelRot')) rlBuildWheel();
-  rlRenderChips();
-  $('rlSpinBtn').disabled = !S.rlBets.length || !!S.rlSpinning;
-}
+Bus.sur('vue', id => { if (id === 'rl' || !Rl.roue) return; Rl.bruit.arrete(200); Rl.roue.detruit(); Rl.roue = null; $('rlScene').classList.remove('rr-pret'); }); // on libère la carte graphique en sortant
+socket.on('error-message', () => { if (S.view === 'rl') rlRenderChips('refus'); });
+socket.on('game-session-ended', () => { Rl.minuteries.forEach(clearTimeout); Rl.minuteries = []; if (Rl.bruit) Rl.bruit.arrete(300); if (Rl.roue) Rl.roue.marche(false); });
 function rlSpin() {
-  if (S.rlBusy || S.rlSpinning) return;
-  if (!S.rlBets.length) return (typeof czToast === 'function' ? czToast : alert)('Pose d\'abord un jeton sur le tapis 🎰');
-  S.rlBusy = true; sound('bet');
-  $('rlStatus').textContent = 'Les jeux sont faits…';
-  socket.emit('rl-spin', { roomCode: S.code });
+  if (S.rlSpinning) return; if (!S.rlBets.length) return czToast('Pose d\'abord un jeton sur le tapis.');
+  $('rlSpinBtn').disabled = true; socket.emit('rl-spin', { roomCode: S.code });
 }
-const rlClear = () => { if (!S.rlBusy && !S.rlSpinning && S.rlBets.length) socket.emit('rl-clear', { roomCode: S.code }); };
-const rlUndo = () => { if (!S.rlBusy && !S.rlSpinning && S.rlBets.length) socket.emit('rl-undo', { roomCode: S.code }); };
-function rlRepeat() { // rejoue la même combinaison de paris (nouvelle mise débitée par le serveur)
-  if (S.rlBusy || S.rlSpinning || !S.rlLast) return;
-  S.rlBusy = true;
-  S.rlLast.forEach(b => socket.emit('rl-bet', { roomCode: S.code, kind: b.kind, sel: b.sel, amount: b.amount }));
+const rlRien = () => S.rlSpinning || !S.rlBets.length;
+const rlClear = () => { if (rlRien()) return; Sons.joue('jetons_ramasse', { v: .5 }); socket.emit('rl-clear', { roomCode: S.code }); };
+const rlUndo = () => { if (rlRien()) return; Sons.joue('jetons_ramasse', { v: .45, vitesse: 1.25 }); socket.emit('rl-undo', { roomCode: S.code }); };
+function rlEnvoie(l) { // pose toute une combinaison (nouvelle mise débitée par le serveur)
+  if (l.reduce((a, b) => a + b.amount, 0) > S.balance) { Sons.joue('refus', { v: .6 }); return czToast('Pas assez de jetons.'); }
+  Sons.joue('jetons_pile', { v: .6 }); l.forEach(b => socket.emit('rl-bet', { roomCode: S.code, kind: b.kind, sel: b.sel, amount: b.amount }));
 }
-// 1) le serveur lance le tour : numéro (caché dans l'animation), durée 3-6 s tirée au hasard, empreinte publique
+const rlRepeat = () => { if (!S.rlSpinning && S.rlLast) rlEnvoie(S.rlLast); };
+const rlDouble = () => { if (!rlRien()) rlEnvoie(S.rlBets.slice()); };
+// 1) le serveur lance le tour : numéro (la bille ne le montre qu'à la fin), durée 3-6 s, empreinte publique
 socket.on('rl-spin-start', d => {
-  if (!$('rlWheelRot')) rlBuildWheel();
-  S.rlBusy = false; S.rlSpinning = true; $('rlSpinBtn').disabled = true;
-  czcReveal('#rl-screen .czc-rl-stage'); // la roue revient à l'écran si on était descendu sur le tapis
-  document.getElementById('rlTable').classList.add('rl-spinning');
-  const res = $('rlRes'); res.textContent = '?'; res.style.background = '#2b2036'; res.className = 'rl-res rl-wait';
-  $('rlHash').textContent = d.publicHash; $('rlProof').textContent = 'Empreinte publiée AVANT le tirage : le résultat est déjà fixé.';
-  $('rlStatus').textContent = 'Rien ne va plus… la roue tourne !';
-  S.rlAnim = new Promise(resolve => rlAnimate(d.number, d.duration, () => {
-    // la bille est posée : le numéro « tombe » (révélation)
-    res.textContent = d.number; res.style.background = d.number === 0 ? '#0f7a44' : RL_RED.has(d.number) ? '#b32633' : '#1c2230';
-    res.className = 'rl-res rl-pop'; sound('pop');
-    $('rlStatus').textContent = `Le ${d.number} ${({ red: 'rouge', black: 'noir', green: 'vert' })[rlColor(d.number)]} !`;
-    resolve();
-  }));
-  clearTimeout(S.rlSafeT); S.rlSafeT = setTimeout(() => { S.rlSpinning = false; document.getElementById('rlTable').classList.remove('rl-spinning'); }, d.duration + 5000);
+  Rl.minuteries.forEach(clearTimeout); Rl.minuteries = []; S.rlSpinning = true; S.rlRegle = false; if (!Rl.tapis) return;
+  Rl.tour = { num: d.number, v: Math.floor(Math.random() * 1e6), t0: Date.now(), D: d.duration, libre: true };
+  if (Rl.roue) Rl.roue.lance(Rl.tour); rlPlan('lance', true); Rl.tapis.ferme(true); Rl.tapis.gagnant(null); $('rlRes').classList.remove('vu'); rlDit('La bille est lancée', 'Rien ne va plus'); rlRenderChips();
+  RlOutils.annonce($('rlAnnonce'), 'Rien ne va plus', ''); Sons.joue('whoosh_leger', { v: .45 });
+  $('rlHash').textContent = d.publicHash; $('rlProof').textContent = 'Le numéro est déjà fixé. La graine sera révélée après le tirage.';
+  rlPlus(() => { Rl.avant = Rl.tour; rlPlan('gagne', true); RlOutils.numero($('rlRes'), d.number, ''); rlDit('', ''); Rl.tapis.gagnant(d.number); }, d.duration + 120);
+  rlPlus(() => rlFin(), d.duration + 6000); // filet de sécurité si la réponse du serveur n'arrive pas
 });
-// 2) le serveur règle le tour (solde, gains) juste après : on attend la fin de l'animation avant de l'afficher
+function rlFin() { S.rlSpinning = false; S.rlRegle = false; if (!Rl.tapis) return; Rl.tapis.ferme(false); rlRenderChips(); }
+// 2) le serveur règle le tour une seconde après : jetons ratissés, gains poussés vers toi
 socket.on('rl-result', d => {
-  S.rlLast = d.betsSnapshot || null;
-  (S.rlAnim || Promise.resolve()).then(() => {
-    clearTimeout(S.rlSafeT); S.rlAnim = null; S.rlSpinning = false; S.rlBusy = false;
-    document.getElementById('rlTable').classList.remove('rl-spinning');
-    $('rlProof').textContent = `Numéro ${d.number} tiré depuis HMAC-SHA256(graine,"roulette") — graine révélée : ${d.seed} (SHA-256(graine) = hash ci-dessus)`;
-    rlHistPush(d.number, d.color, d.winnings > 0);
-    $('rlStatus').textContent = d.message;
-    $('rlSpinBtn').disabled = !S.rlBets.length;
-    sound(d.winnings > 0 ? 'win' : 'miss');
-  });
+  Rl.minuteries.forEach(clearTimeout); Rl.minuteries = []; S.rlLast = (d.betsSnapshot || []).map(b => ({ kind: b.kind, sel: b.sel, amount: b.amount })); if (!S.rlLast.length) S.rlLast = null;
+  S.rlBets = []; const net = d.winnings - d.stake; if (!Rl.tapis) { S.rlHist.unshift(d.number); S.rlSpinning = false; return; }
+  rlHistPush(d.number); rlPlan('gagne', true); RlOutils.numero($('rlRes'), d.number, net > 0 ? '+' + RlOutils.nf(net) + Kit.icone('jeton') : net === 0 ? 'Mise récupérée' : 'Perdu ' + RlOutils.nf(-net), net > 0 ? 'plus' : net < 0 ? 'moins' : '');
+  $('rlProof').innerHTML = `Le <b>${d.number}</b> vient de HMAC-SHA256(graine, « roulette »).<br>Graine révélée : <code>${esc(d.seed)}</code>`;
+  if (S.view === 'rl') { Rl.bruit.gain(d.stake, d.winnings); Sons.joue('jetons_ramasse', { v: .5, delai: .45 }); }
+  Rl.tapis.regle(d.number); rlFin();
+  rlPlus(() => $('rlScene').classList.remove('grand'), 700);
+  rlPlus(() => { rlPlan('mises', false); $('rlRes').classList.remove('vu'); rlDit('À toi de jouer', 'Pose tes jetons ou rejoue les mêmes'); Rl.tapis.gagnant(null); }, 3300);
 });
 
 /* ============================================================
-   BLACKJACK 🃏 — les règles vivent côté serveur (blackjack.js) ; le client ne fait qu'afficher l'état reçu :
-   mains du joueur (split possible), croupier (carte cachée jamais envoyée), totaux exacts, boutons autorisés.
+   BLACKJACK — seul face au croupier. Les règles vivent côté serveur (blackjack.js) ; ici on compare l'état reçu
+   avec ce qui est déjà sur le tapis (js/table-cartes.js) et on anime la différence : cartes, jetons, totaux, boutons.
    ============================================================ */
-const BJ_NAMES = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']; // r : 0 = As … 12 = Roi
-const BJ_SUITS = ['♠', '♥', '♦', '♣']; // 0=pique, 1=cœur, 2=carreau, 3=trèfle
-let bjNewN = 0; // ordre d'arrivée des nouvelles cartes : elles glissent l'une après l'autre depuis le sabot
-const bjDly = () => ''; // (l'ancien décalage CSS est remplacé par bjAnimate)
-const bjCls = (...a) => a.join(' ').split(/\s+/).filter(Boolean).join(' '); // classes propres, sans espaces en trop
-const bjCardHtml = (c, cls = '') => c === null ? `<div class="${bjCls('bj-card bj-back', cls)}"></div>`
-  : `<div class="${bjCls('bj-card', c.s === 1 || c.s === 2 ? 'red' : 'blk', cls)}"><span class="bj-ix">${BJ_NAMES[c.r]}<em>${BJ_SUITS[c.s]}</em></span><b class="bj-pip">${BJ_SUITS[c.s]}</b><i class="bj-ix">${BJ_NAMES[c.r]}<em>${BJ_SUITS[c.s]}</em></i></div>`;
-// total affiché : "7/17" pour une main souple (l'As vaut 1 ou 11), "BLACKJACK" pour un naturel
-const bjTotalText = h => h.bj ? 'BJ' : (h.soft && h.total < 21 ? `${h.total - 10}/${h.total}` : String(h.total));
-const BJ_TAG = { blackjack: 'Blackjack !', win: 'Gagné', push: 'Égalité', lose: 'Perdu', bust: 'Sauté' };
-S.bjPrev = { d: 0, h: [] }; // nb de cartes déjà affichées : seules les NOUVELLES cartes s'animent
-
-function bjSync(state) { // piloté par sync() : le client suit l'état serveur
-  if (S.view !== 'bj' || S.bjBusy) return;
-  bjPaint(state);
+let bjT = null, bjM = null, bjVu = null, bjAttente = 0, bjMisee = 0, bjDit = '', bjDonne = false; // table, contrôle de mise, dernier état affiché, états en file, mise posée sur le tapis, message de résultat, donne demandée et pas encore montrée
+const bjQ = s => $('bj-screen').querySelector(s), bjJ = i => 'j' + i;
+const bjTexte = h => h.bj ? 'Blackjack' : h.soft && h.total < 21 ? `${h.total - 10} / ${h.total}` : String(h.total);
+const bjCarte = (zone, c) => c ? { zone, r: c.r, c: c.s } : { zone };
+const bjScore = c => { let t = 0, a = 0; c.forEach(x => { t += x.r === 0 ? 11 : Math.min(x.r + 1, 10); if (!x.r) a++; }); while (t > 21 && a) { t -= 10; a--; } return { total: t, soft: a > 0, bj: c.length === 2 && t === 21 }; };
+const bjNb = () => bjVu ? Math.max(1, bjVu.hands.length) : 1;
+// place des mains : une seule au centre, ou jusqu'à quatre côte à côte après séparation
+function bjZone(nom, vue) {
+  const h = vue === 'h'; if (nom === 'c') return { x: 0, y: h ? 1.355 : 1.35, taille: h ? .86 : .98, pas: [.54, 0], serre: 4, total: [-1.5, 0] };
+  const i = +nom.slice(1), n = bjNb(), k = Math.min(bjT ? bjT.cartes(nom).length : 2, 5); if (n === 1) return { x: 0, y: h ? -.36 : -.34, taille: 1.08, pas: [.36, .02], eventail: 2.2, serre: 5, total: [-(1.02 + .36 * (Math.max(2, k) - 1) / 2), 0] };
+  const e = [0, 0, h ? 1.15 : 1.12, h ? 1.02 : .84, h ? .94 : .62][n]; return { x: (i - (n - 1) / 2) * e, y: h ? -.36 : -.34, taille: [0, 0, h ? 1 : .86, h ? .9 : .66, h ? .8 : .54][n], pas: [.34, .02], eventail: 1.5, serre: 3, niveau: i, total: [0, n > 2 && !h ? 1.02 : .96] };
 }
-function bjBusyOn() { S.bjBusy = true; clearTimeout(S.bjBusyT); S.bjBusyT = setTimeout(() => { S.bjBusy = false; }, 4000); }
-function bjPaint(st) {
-  const phase = st ? st.phase : 'idle';
-  const playing = phase === 'player' || phase === 'insurance';
-  const prev = S.bjPrev; bjNewN = 0;
-  // --- croupier
-  if (!st || !st.dealer.cards.length) { setH($('bjDealer'), ''); $('bjDealerScore').innerHTML = ''; prev.d = 0; }
-  else {
-    const d = st.dealer, flip = prev.dHidden && !d.hidden;
-    const cards = d.cards.map((c, i) => bjCardHtml(c, (i >= prev.d ? 'new ' : '') + (flip && i === 1 ? 'bj-flipface' : ''))).join('')
-      + (d.hidden ? bjCardHtml(null, prev.d >= 2 ? '' : 'new') : '');
-    setH($('bjDealer'), cards);
-    prev.d = d.cards.length + (d.hidden ? 1 : 0); prev.dHidden = d.hidden;
-    $('bjDealerScore').className = 'bj-scorebox' + (d.total > 21 ? ' bust' : d.bj ? ' bj' : '');
-    setH($('bjDealerScore'), `<small>${d.hidden ? 'VISIBLE' : 'TOTAL'}</small>${d.bj ? 'BJ' : d.total > 21 ? d.total : bjTotalText({ total: d.total, soft: d.soft })}`);
-    S.bjFlipNow = flip;
-  }
-  // --- joueur (1 ou 2 mains)
-  const hands = st ? st.hands : [];
-  if (!hands.length) prev.h = [];
-  setH($('bjPlayer'), hands.map((h, i) => {
-    const n = prev.h[i] || 0;
-    const cards = h.cards.map((c, k) => bjCardHtml(c, k >= n ? 'new' : '')).join('');
-    prev.h[i] = h.cards.length;
-    const cls = h.total > 21 ? ' bust' : h.bj ? ' bj' : '';
-    return `<div class="bj-hand${phase === 'player' && st.active === i && hands.length > 1 ? ' act' : ''}"><div class="bj-cards">${cards}</div>`
-      + `<div class="bj-scorebox${cls}"><small>MISE ${h.bet} 🪙${h.doubled ? ' ×2' : ''}</small>${bjTotalText(h)}</div>`
-      + (h.outcome ? `<span class="bj-tag ${h.outcome}">${BJ_TAG[h.outcome]}</span>` : '') + `</div>`;
-  }).join(''));
-  // --- boutons
-  bjAnimate(); // vol des cartes depuis le sabot (affichage seulement)
-  show('bjDealBtn', !playing);
-  show('bjHitBtn', phase === 'player'); show('bjStandBtn', phase === 'player');
-  show('bjDoubleBtn', phase === 'player' && !!st.can.double);
-  show('bjSplitBtn', phase === 'player' && !!st.can.split);
-  show('bjInsBtn', phase === 'insurance'); show('bjNoInsBtn', phase === 'insurance');
-  if (phase === 'insurance') $('bjInsBtn').textContent = `Assurance 🛡️ (${st.insuranceOffer} 🪙)`;
-  $('bjBetAmount').disabled = playing;
-  $('bjStatus').textContent = phase === 'insurance' ? 'Le croupier montre un As : veux-tu t\'assurer contre son blackjack ?'
-    : phase === 'player' ? (hands.length > 1 ? `Main ${st.active + 1} sur ${hands.length} : tirer, rester, doubler` + (st.can.split ? ' ou séparer.' : '.') : 'À toi : tirer, rester, doubler' + (st.can.split ? ' ou séparer.' : '.'))
-    : 'Mise, puis distribue !';
-}
-/* ---- Animation des cartes (affichage seulement) -------------------------------------------------
-   Chaque NOUVELLE carte part du sabot (en haut à droite de la table), vole en tournant jusqu'à sa place,
-   se retourne en arrivant, puis rebondit légèrement ; le tout avec un bruit de glissement, un petit "toc" à
-   l'arrivée et un claquement au retournement. Distribution dans l'ordre d'un vrai croupier :
-   toi, croupier, toi, croupier (carte cachée). Le croupier retourne sa carte puis tire les suivantes.
-   Les totaux et les étiquettes (Gagné / Perdu…) n'apparaissent qu'une fois les cartes posées. */
-const BJ_STEP = 380, BJ_FLY = 560;
-function bjAnimate() {
-  const root = $('bj-screen'); if (!root) return;
-  const shoe = $('bjShoe'), table = root.querySelector('.czc-bj-table');
-  const flip = S.bjFlipNow; S.bjFlipNow = false;
-  const dCards = [...$('bjDealer').querySelectorAll('.bj-card.new')];
-  const pCards = [...$('bjPlayer').querySelectorAll('.bj-card.new')];
-  const flipEl = flip ? $('bjDealer').querySelector('.bj-flipface') : null;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // ordre de distribution
-  const order = [];
-  if (dCards.length && pCards.length) { // distribution initiale : joueur, croupier, joueur, croupier…
-    const n = Math.max(dCards.length, pCards.length);
-    for (let i = 0; i < n; i++) { if (pCards[i]) order.push(pCards[i]); if (dCards[i]) order.push(dCards[i]); }
-  } else order.push(...pCards, ...dCards);
-  let t0 = 0;
-  if (flipEl) { // le croupier retourne sa carte cachée avant de tirer
-    flipEl.classList.remove('bj-flipface'); t0 = 520;
-    if (!reduce) { flipEl.animate([{ transform: 'perspective(500px) rotateY(90deg) translateY(-6px) scale(1.06)', filter: 'brightness(1.4)' }, { transform: 'perspective(500px) rotateY(-10deg) translateY(-8px) scale(1.08)', offset: .6 }, { transform: 'none', filter: 'none' }], { duration: 480, easing: 'cubic-bezier(.3,.7,.3,1)' }); setTimeout(() => sound('cardFlip'), 30); setTimeout(() => sound('cardLand'), 420); }
-  }
-  const tr = shoe && table ? shoe.getBoundingClientRect() : null;
-  order.forEach((el, k) => {
-    el.classList.remove('new');
-    if (reduce || !tr) return;
-    const r = el.getBoundingClientRect(), dx = tr.left + tr.width / 2 - (r.left + r.width / 2), dy = tr.top + tr.height / 2 - (r.top + r.height / 2);
-    const delay = t0 + k * BJ_STEP, faceUp = !el.classList.contains('bj-back'), rot = 18 + (k % 3) * 7;
-    let bk = null;
-    if (faceUp) { bk = document.createElement('s'); bk.className = 'bj-bk'; el.appendChild(bk); // dos de la carte pendant le vol : disparaît à mi-course (retournement)
-      bk.animate([{ opacity: 1 }, { opacity: 1, offset: .46 }, { opacity: 0, offset: .52 }, { opacity: 0 }], { duration: BJ_FLY, delay, fill: 'both' }).onfinish = () => bk.remove(); }
-    const fa = el.animate([
-      { transform: `translate(${dx}px,${dy}px) rotate(${rot}deg) scale(.5)`, opacity: 0, offset: 0 },
-      { opacity: 1, offset: .1 },
-      { transform: `translate(${dx * .5}px,${dy * .5}px) rotate(${rot * .4}deg) scale(.82)`, offset: .3 },
-      { transform: `translate(${dx * .27}px,${dy * .27}px) rotate(${rot * .15}deg) scaleX(${faceUp ? .1 : .8}) scaleY(.96)`, offset: .46 },
-      { transform: `translate(${dx * .13}px,${dy * .13}px) rotate(${-rot * .06}deg) scale(1)`, offset: .62 },
-      { transform: 'translate(0,-7px) rotate(-2deg) scale(1.07)', offset: .82 },
-      { transform: 'none', offset: 1 }
-    ], { duration: BJ_FLY, delay, easing: 'cubic-bezier(.25,.7,.3,1)', fill: 'both' });
-    fa.onfinish = () => fa.cancel(); // la carte reprend son style normal une fois posée
-    setTimeout(() => sound('cardDeal'), delay + 20);
-    if (faceUp) setTimeout(() => sound('cardFlip'), delay + BJ_FLY * .48);
-    setTimeout(() => sound('cardLand'), delay + BJ_FLY * .82);
-  });
-  [$('bjDealer'), $('bjPlayer')].forEach(e => { if (e._h) e._h = e._h.replace(/ (new|bj-flipface)\b/g, ''); }); // les repeints suivants (identiques) ne détruisent pas l'animation en cours
-  // totaux, mises et résultats : on attend que la dernière carte soit posée
-  const end = (order.length ? t0 + (order.length - 1) * BJ_STEP + BJ_FLY : t0 ? t0 + 480 : 0);
-  if (end && !reduce) root.querySelectorAll('.bj-scorebox, .bj-tag').forEach(el => el.animate([{ opacity: 0, transform: 'scale(.85)' }, { opacity: 0, transform: 'scale(.85)', offset: .01 }, { opacity: 1, transform: 'none' }], { duration: 260, delay: end - 80, fill: 'backwards' }));
-}
-function bjHistPush(net, outcomes) {
-  const bj = outcomes.includes('blackjack');
-  const cls = net > 0 ? 'cr-win' : net === 0 ? '' : 'cr-lose';
-  const txt = bj ? 'BJ!' : net > 0 ? 'Gagné' : net === 0 ? 'Nul' : outcomes.every(o => o === 'bust') ? 'Sauté' : 'Perdu';
-  S.bjHist.unshift({ cls, txt }); S.bjHist.length = Math.min(S.bjHist.length, 12);
-  setH($('bjHist'), S.bjHist.map(h => `<div class="history-pill ${h.cls}">${h.txt}</div>`).join(''));
-}
+function bjLieu(nom, vue) { const i = +nom.slice(1), n = bjNb(), e = [0, 0, .72, .58, .5][n]; return { x: n > 1 ? (i - (n - 1) / 2) * e : 0, y: -1.06, rayon: .25, depart: [0, -2.1], cote: n > 2 ? .9 : 1 }; }
 function bjInit() {
   if (!S.bjInited) {
     S.bjInited = true;
-    $('bjQuick').addEventListener('click', e => {
-      const b = e.target.closest('button'), amt = $('bjBetAmount'); if (!b || amt.disabled) return;
-      if (b.dataset.a) amt.value = b.dataset.a;
-      else if (b.dataset.f === 'max') amt.value = S.balance;
-      else amt.value = Math.max(1, Math.floor((parseFloat(amt.value) || 0) * b.dataset.f));
+    bjT = TableCartes.cree(bjQ('.bj-table'), { dos: 'bordeaux', zones: bjZone, mises: bjLieu, vues: {
+      v: { cadrageY: .5, ratio: 1.25, elevation: 62, focale: 60, cadre: 3, fond: '/img/bj/table-v.webp', devant: [{ img: '/img/bj/sabot-v.webp', x: /*SV*/70.628, y: 0, l: 29.372/*SV*/ }], carte: .56, jeton: .29, sabot: [1.22, 2.04, 208], defausse: [-1.24, 1.86, -14], banque: [0, 2.08] },
+      h: { ratio: .70, elevation: 55, focale: 60, cadre: 4.6, fond: '/img/bj/table-h.webp', devant: [{ img: '/img/bj/sabot-h.webp', x: /*SH*/71.839, y: 0, l: 25.69/*SH*/ }], carte: .62, jeton: .31, sabot: [1.71, 1.85, 220], defausse: [-1.70, 1.68, -18], banque: [0, 1.75] } } });
+    bjM = Kit.mise(bjQ('.bj-mise'), { id: 'bjBetAmount', defaut: 50, etiquette: 'Ta mise', onChange: () => bjCommandes(bjVu) });
+    TableCartes.rapide(bjQ('.tc-rapide'), bjM);
+    bjQ('.tc-cmd').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) ({ donne: bjDeal, tirer: bjHit, rester: bjStand, doubler: bjDouble, separer: bjSplit, assure: () => bjInsurance(true), non: () => bjInsurance(false) })[b.dataset.act](); });
+    document.addEventListener('keydown', e => {
+      if (S.view !== 'bj' || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT|BUTTON/.test((e.target || {}).tagName || '')) return;
+      const b = bjQ(`.tc-cmd [data-act="${{ t: 'tirer', r: 'rester', d: 'doubler', s: 'separer', enter: 'donne' }[e.key.toLowerCase()]}"]:not(:disabled)`); if (b) { e.preventDefault(); b.click(); }
     });
   }
-  bjPaint(S.meBj || null);
+  bjT.mesure(); bjVu = null; bjT.vide(); bjPose(S.meBj && S.meBj.phase !== 'idle' ? S.meBj : null);
+}
+function bjPose(st) { // arrivée ou page rechargée en pleine main : tout est posé d'un coup
+  bjVu = st; bjT.vide(); if (st) { st.hands.forEach((h, i) => { bjT.fixe(bjJ(i), h.cards.map(c => ({ r: c.r, c: c.s }))); bjT.fixeMise(bjJ(i), h.bet); }); bjT.fixe('c', st.dealer.cards.map(c => ({ r: c.r, c: c.s })).concat(st.dealer.hidden ? [null] : [])); bjTotaux(st); bjCroupier(st.dealer.cards); } bjCommandes(st);
+}
+function bjSync(state) { if (S.view !== 'bj' || !bjT) return; if (!bjVu && !bjAttente && !S.bjBusy && state && state.phase !== 'idle') bjPose(state); else if (!bjAttente && !S.bjBusy) bjCommandes(bjVu); }
+function bjBusyOn() { S.bjBusy = true; bjCommandes(bjVu); clearTimeout(S.bjBusyT); S.bjBusyT = setTimeout(() => { S.bjBusy = bjDonne = false; bjCommandes(bjVu); }, 6000); }
+function bjPaint() { if (!bjT) return; S.bjBusy = bjDonne = false; if (!bjVu && bjMisee) { bjT.fixeMise(bjJ(0), 0); bjMisee = 0; } bjCommandes(bjVu); } // appelé quand le serveur a refusé une action
+function bjTotaux(st, seul) {
+  st.hands.forEach((h, i) => { if (seul !== undefined && seul !== i) return; const o = h.outcome, act = st.phase === 'player' && st.active === i; bjT.pastille(bjJ(i), h.total > 21 ? `Sauté, ${h.total}` : bjTexte(h), o ? (o === 'push' ? 'egal' : o === 'win' || o === 'blackjack' ? 'gagne' : 'perd') : h.total > 21 ? 'perd' : h.bj ? 'fort' : act ? 'actif' : ''); if (st.hands.length > 1) bjT.halo(bjJ(i), act); });
+}
+const bjCroupier = c => { if (!c.length) return bjT.pastille('c', null); const x = bjScore(c); bjT.pastille('c', x.total > 21 ? `Sauté, ${x.total}` : bjTexte(x), x.total > 21 ? 'perd' : ''); };
+function bjCommandes(st) {
+  if (!bjM) return; const ph = st ? st.phase : 'idle', occ = S.bjBusy || bjDonne || (bjAttente > 0 && ph !== 'idle'), b = (cl, act, ico, txt, k, off, sous) => `<button type="button" class="tc-b ${cl}" data-act="${act}"${off ? ' disabled' : ''}>${ico ? Kit.icone(ico, 22) : ''}<span>${txt}${sous ? `<small>${sous}</small>` : ''}</span>${k ? `<kbd>${k}</kbd>` : ''}</button>`;
+  let h, n = '', t; const m = st && st.hands[st.active];
+  if (ph === 'player' && m) { n = 'quatre'; h = b('clair', 'tirer', 'plus', 'Tirer', 'T', occ) + b('grenat', 'rester', 'main-stop', 'Rester', 'R', occ) + b('', 'doubler', 'deux', 'Doubler', 'D', occ || !st.can.double) + b('', 'separer', 'partager-cartes', 'Séparer', 'S', occ || !st.can.split); t = `${st.hands.length > 1 ? `Main ${st.active + 1} sur ${st.hands.length} : tu as` : 'Tu as'} ${bjTexte(m)}, il montre ${st.dealer.total}`; }
+  else if (ph === 'insurance') { n = 'deux'; h = b('clair', 'assure', 'bouclier', 'S\'assurer', '', occ || S.balance < st.insuranceOffer, `${fmtN(st.insuranceOffer)} jetons`) + b('', 'non', '', 'Non merci', '', occ); t = 'Le croupier montre un As : assurance ?'; }
+  else { h = b('clair large', 'donne', 'cartes', `Distribuer <em>${fmtN(bjM.valeur())}</em>`, '↵', occ); t = occ ? 'Distribution' : bjDit || 'Choisis ta mise et lance la donne'; }
+  const c = bjQ('.tc-cmd'); if (c._h !== h) { c._h = h; c.innerHTML = h; c.dataset.n = n; } if (!(occ && ph !== 'idle')) bjQ('.bj-phrase').textContent = t; bjM.actif(ph === 'idle'); $('bj-screen').classList.toggle('a-miser', ph === 'idle' && !occ);
+}
+// met les états du serveur à la suite : chaque animation se termine avant la suivante
+function bjFile(st, res) { bjAttente++; bjT.presse(document.hidden || S.view !== 'bj'); bjT.file(async () => { try { bjDonne = false; await bjJoue(st, res); } finally { bjAttente--; bjCommandes(bjVu); } }); }
+async function bjJoue(st, res) {
+  const T = bjT, avant = bjVu, neuf = !T.cartes('c').length, d = st.dealer; bjVu = st;
+  if (neuf) { // la donne : toi, le croupier, toi, le croupier (cachée)
+    const p = st.hands[0].cards; if (T.montant(bjJ(0)) !== st.hands[0].bet) T.fixeMise(bjJ(0), st.hands[0].bet); bjMisee = 0;
+    const j = { cards: p.slice(0, 2), outcome: null }, s = bjScore(j.cards); await T.distribue([bjCarte(bjJ(0), p[0]), Object.assign(bjCarte('c', d.cards[0]), { quand: () => bjCroupier(d.cards.slice(0, 1)) }), Object.assign(bjCarte(bjJ(0), p[1]), { quand: () => T.pastille(bjJ(0), bjTexte(s), s.bj ? 'fort' : 'actif') }), bjCarte('c')], { pas: 330 });
+    if (st.phase === 'player' && bjScore([d.cards[0]]).total >= 10) T.regarde('c', 1); // il vérifie qu'il n'a pas blackjack
+  } else if (avant && st.hands.length > avant.hands.length) { // séparation : la 2e carte glisse vers une nouvelle main
+    const a = avant.active; for (let k = st.hands.length - 1; k > a + 1; k--) T.renomme(bjJ(k - 1), bjJ(k)); st.hands.forEach((h, k) => T.pastille(bjJ(k), null)); T.replace(); st.hands.forEach((h, k) => { if (k !== a && k !== a + 1) T.range(bjJ(k)); }); T.mise(bjJ(a + 1), st.hands[a + 1].bet); await T.glisse(bjJ(a), 1, bjJ(a + 1));
+  }
+  st.hands.forEach((h, i) => { if (T.montant(bjJ(i)) < h.bet) T.mise(bjJ(i), h.bet); });
+  const l = []; st.hands.forEach((h, i) => h.cards.slice(T.cartes(bjJ(i)).length).forEach(c => l.push(Object.assign(bjCarte(bjJ(i), c), { travers: h.doubled && h.cards.length === 3, quand: () => { T.replace(); bjTotaux(res ? Object.assign({}, st, { hands: st.hands.map(x => Object.assign({}, x, { outcome: null })) }) : st, i); } }))));
+  if (l.length) await T.distribue(l, { pas: 400, duree: 740 });
+  if (!d.hidden && T.cartes('c')[1] === null) { // il retourne sa carte puis tire
+    await T.revele('c', 1, d.cards[1].r, d.cards[1].s); bjCroupier(d.cards.slice(0, 2));
+    if (d.cards.length > 2) { await TableCartes.attends(200); await T.distribue(d.cards.slice(2).map((c, k) => Object.assign(bjCarte('c', c), { quand: () => bjCroupier(d.cards.slice(0, 3 + k)) })), { pas: 760, duree: 740 }); }
+  }
+  bjTotaux(st); if (res) await bjFin(st, res);
+}
+async function bjFin(st, res) {
+  const T = bjT, b = bjQ('.tc-resultat'), net = res.net, o = res.outcomes; st.hands.forEach((h, i) => T.halo(bjJ(i), false));
+  b.dataset.etat = net > 0 ? 'plus' : net < 0 ? 'moins' : 'nul'; b.innerHTML = `<small>${o.includes('blackjack') ? 'Blackjack' : net > 0 ? 'Gagné' : net === 0 ? 'Mise rendue' : o.every(x => x === 'bust') ? 'Sauté' : 'Perdu'}</small><b>0</b>`; b.classList.add('on'); Kit.compte(b.lastChild, 0, net, net > 0 ? 800 : 300, { signe: true }); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('on'), 2300);
+  if (net > 0) Sons.joue(net >= res.committed * 1.4 ? 'gain_moyen' : 'gain_petit'); else if (net < 0) Sons.joue('perte', { v: .8 });
+  bjDit = String(res.message || '').replace(/[^\p{L}\p{N}\p{P}\p{Z}+−-]/gu, '').replace(/^[^—]*— /, '').replace(/^./, c => c.toUpperCase()); bjHistPush(net, o); bjCommandes(st);
+  const g = st.hands.map((h, i) => [bjJ(i), h]), gagne = g.filter(([, h]) => h.outcome === 'win' || h.outcome === 'blackjack' || h.outcome === 'push');
+  await Promise.all(g.filter(x => !gagne.includes(x)).map(([n]) => T.prend(n))); await Promise.all(gagne.map(([n, h]) => T.paie(n, h.outcome === 'push' ? 0 : g.length === 1 ? Math.round(res.winnings - h.bet - (res.insurance.win || 0)) : Math.floor(h.bet * (h.outcome === 'blackjack' ? 1.5 : 1)))));
+  if (gagne.length) { await TableCartes.attends(420); await Promise.all(gagne.map(([n]) => T.encaisse(n))); if (net > 0) Kit.pieces(bjQ('.tc-resultat'), undefined, Math.min(14, 5 + Math.round(net / 50))); }
+}
+function bjHistPush(net, o) {
+  S.bjHist.unshift([net > 0 ? 'g' : net < 0 ? '' : 'n', o.includes('blackjack') ? 'Blackjack' : net > 0 ? '+' + fmtN(net) : net === 0 ? 'Égalité' : '−' + fmtN(-net)]); S.bjHist.length = Math.min(S.bjHist.length, 10);
+  $('bjHist').innerHTML = S.bjHist.map(([c, t]) => `<span class="${c}">${t}</span>`).join('');
 }
 function bjDeal() {
-  const amount = parseInt($('bjBetAmount').value);
-  if (!amount || amount <= 0) return (typeof czToast === 'function' ? czToast : alert)('Entre une mise valide !');
-  bjBusyOn(); sound('bet');
-  S.bjPrev = { d: 0, h: [] }; // nouvelle main : toutes les cartes s'animent
-  $('bjMsg').textContent = ''; $('bjSeed').textContent = '—';
-  czcReveal('#bj-screen .czc-bj-table');
-  socket.emit('bj-deal', { roomCode: S.code, amount });
+  const m = bjM.valeur(); if (S.bjBusy || bjDonne) return; if (!m) return czToast('Choisis d\'abord ta mise.'); if (m > S.balance) return czToast('Solde insuffisant.');
+  bjDonne = true; bjBusyOn(); bjQ('.tc-resultat').classList.remove('on'); $('bjSeed').textContent = 'révélée à la fin de la main'; bjDit = ''; const plein = bjT.cartes('c').length; bjMisee = m;
+  bjT.file(async () => { bjVu = null; if (plein) { bjT.tas().forEach(n => bjT.fixeMise(n.replace('+', ''), 0)); bjT.ramasse(); await TableCartes.attends(Kit.calme() ? 0 : 330); } if (bjMisee) await bjT.mise(bjJ(0), m); });
+  socket.emit('bj-deal', { roomCode: S.code, amount: m });
 }
-const bjAct = ev => () => { if (!S.bjBusy) { bjBusyOn(); socket.emit(ev, { roomCode: S.code }); } };
+const bjAct = ev => () => { if (!S.bjBusy && !bjAttente) { bjBusyOn(); if (ev === 'bj-stand') Sons.joue('carte_pose', { v: .4 }); socket.emit(ev, { roomCode: S.code }); } };
 const bjHit = bjAct('bj-hit'), bjStand = bjAct('bj-stand'), bjDouble = bjAct('bj-double'), bjSplit = bjAct('bj-split');
-const bjInsurance = take => { if (!S.bjBusy) { bjBusyOn(); socket.emit('bj-insurance', { roomCode: S.code, take }); } };
-socket.on('bj-state', d => {
-  S.bjBusy = false;
-  if (d.seed) $('bjSeed').textContent = d.seed;
-  bjPaint(d.state);
-  if (d.message) $('bjMsg').textContent = d.message;
-});
-socket.on('bj-result', d => {
-  S.bjBusy = false;
-  $('bjSeed').textContent = d.seed;
-  bjPaint(d.state);
-  $('bjMsg').textContent = d.message;
-  bjHistPush(d.net, d.outcomes);
-  sound(d.net > 0 ? 'win' : d.net === 0 ? 'pop' : 'miss');
-});
+const bjInsurance = take => { if (!S.bjBusy && !bjAttente) { bjBusyOn(); socket.emit('bj-insurance', { roomCode: S.code, take }); } };
+const bjPreuve = d => { if (d.hash) { $('bjHash').textContent = d.hash; $('bjSeed').textContent = 'révélée à la fin de la main'; } if (d.seed) $('bjSeed').textContent = d.seed; };
+socket.on('bj-state', d => { S.bjBusy = false; bjPreuve(d); if (bjT && S.view === 'bj' && d.state) bjFile(d.state); });
+socket.on('bj-result', d => { S.bjBusy = false; bjPreuve(d); if (bjT && S.view === 'bj' && d.state) bjFile(d.state, d); });
 
 // Boutons de mise rapide communs (10 / 50 / 100 / 500 / ÷2 / ×2 / Max) : mêmes réglages dans tous les jeux
 [['iceQuick', 'iceBetAmount'], ['jmQuick', 'jmBetAmount']].forEach(([row, input]) => $(row).addEventListener('click', e => {
@@ -737,7 +552,7 @@ function czcMark(rowId, inputId, attr) {
   const v = String(parseInt(inp.value) || 0);
   row.querySelectorAll(`[data-${attr}]`).forEach(b => b.classList.toggle('on', b.dataset[attr] === v));
 }
-[['arQuick', 'arBetAmount', 'a'], ['arDartQuick', 'arDarts', 'n'], ['rlQuick', 'rlBetAmount', 'a'], ['bjQuick', 'bjBetAmount', 'a']].forEach(([row, inp, attr]) => {
+[['arQuick', 'arBetAmount', 'a'], ['arDartQuick', 'arDarts', 'n']].forEach(([row, inp, attr]) => {
   const f = () => czcMark(row, inp, attr);
   $(row).addEventListener('click', () => setTimeout(f)); $(inp).addEventListener('input', f); f();
 });

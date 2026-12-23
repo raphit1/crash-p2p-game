@@ -1,0 +1,91 @@
+/* =====================================================================
+   CRASH.CSS — l'écran du Crash (#game-screen, préfixe ck-)
+   Le ciel, l'avion et la traînée sont peints dans #ckCiel par js/crash-ciel.js ; ici : la scène, les chiffres, les mises, la liste à bord.
+   data-niveau sur la scène : 0 (moins de ×2) 1 (×2) 2 (×5) 3 (×10) 4 (×50 et plus) 5 (envolé)
+   ===================================================================== */
+#game-screen.ja-game { padding-bottom: calc(100px + var(--cz-safe-b)); gap: 10px; }
+.ck-scene { height: clamp(262px, 41dvh, 460px); background: #14101f; box-shadow: 0 30px 60px -28px rgb(0 0 0 / .9), 0 0 0 1px rgb(255 255 255 / .09); isolation: isolate; contain: layout paint; user-select: none; -webkit-user-select: none; }
+.ck-scene::after { content: ""; position: absolute; inset: 0; z-index: 7; border-radius: inherit; pointer-events: none; box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 0 1px rgb(255 255 255 / .05); }
+#ckCiel { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; opacity: 0; transition: opacity .5s ease; } #ckCiel.on { opacity: 1; }
+/* version simplifiée : photos du ciel en fondu, avion en image */
+.ck-fixe { position: absolute; inset: 0; z-index: 0; visibility: hidden; } .ck-fixe.on { visibility: visible; }
+.ck-fixe i { position: absolute; inset: 0; background: center bottom / cover no-repeat; opacity: 0; } .ck-fixe i:first-child { opacity: 1; }
+.ck-fixe svg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; overflow: visible; } .ck-fixe path { fill: none; stroke-linecap: round; stroke: rgb(255 190 110 / .32); stroke-width: 11; } .ck-fixe path + path { stroke: #fff0d6; stroke-width: 3; }
+.ck-fixe img { position: absolute; left: 0; top: 0; height: auto; max-width: none; }
+.ck-voile { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgb(8 8 22 / .50), rgb(8 8 22 / .12) 34%, transparent 52%); }
+.ck-nuit { position: absolute; inset: 0; z-index: 5; pointer-events: none; background: #05060f; opacity: 0; transition: opacity .3s ease; } .ck-nuit.on { opacity: 1; transition-duration: .24s; }
+
+/* ---------- vols précédents ---------- */
+.ck-histo { position: absolute; left: 0; right: 0; top: 0; z-index: 6; display: flex; align-items: center; padding: 6px 6px 0 10px; }
+.ck-histo .history-bar { flex: 1; min-width: 0; gap: 2px; padding: 0; overflow-x: auto; -webkit-mask: linear-gradient(90deg, #000 86%, transparent); mask: linear-gradient(90deg, #000 86%, transparent); }
+.ck-histo .history-pill { flex: none; width: auto; min-height: 44px; margin: 0; padding: 0 9px; border: 0; border-radius: 12px; background: none; box-shadow: none; font: 700 13px/1 var(--cz-num); letter-spacing: -.01em; font-variant-numeric: tabular-nums; text-shadow: 0 1px 5px rgb(0 0 0 / .75); }
+.ck-histo .history-pill:hover { transform: none; } .ck-histo .history-pill:not(:first-child) { opacity: .78; }
+.ck-histo .neuve { animation: ckNeuve .7s var(--glisse); } @keyframes ckNeuve { from { opacity: 0; transform: translateX(-18px) scale(.8); } }
+.history-pill.ck-p0 { color: #c3cee6; } .history-pill.ck-p1 { color: #ffe0ae; } .history-pill.ck-p2 { color: #ffc266; } .history-pill.ck-p3 { color: #ff9f52; } .history-pill.ck-p4 { color: #a9d4ff; }
+.ck-histo .btn-history-more { flex: none; display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; color: #fff; } .ck-histo .btn-history-more svg { width: 22px; height: 22px; fill: currentColor; filter: drop-shadow(0 1px 3px rgb(0 0 0 / .7)); }
+.sh-modal .history-pill { width: auto; min-width: 74px; min-height: 44px; justify-content: center; margin: 0; padding: 0 12px; border: 0; border-radius: 14px; background: rgb(255 255 255 / .07); box-shadow: none; font: 700 15px/1 var(--cz-num); }
+
+/* ---------- le chiffre ---------- */
+.ck-centre { position: absolute; left: 0; right: 0; top: 46px; z-index: 4; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.ck-centre::before { content: ""; position: absolute; z-index: -1; left: 50%; top: -46px; width: min(118%, 640px); height: 230%; min-height: 210px; transform: translateX(-50%); background: radial-gradient(50% 50% at 50% 42%, var(--ck-o, rgb(8 8 26 / .50)), transparent); transition: opacity .5s; }
+.ck-etat { margin: 0; min-height: 19px; font: 600 14px/19px var(--cz-font); color: rgb(255 246 234 / .92); text-shadow: 0 1px 6px rgb(0 0 0 / .8); }
+#game-screen .multiplier-display { position: static; transform: none; display: flex; align-items: baseline; justify-content: center; margin: 2px 0 0; font: 400 clamp(64px, min(22vw, 11.5dvh), 100px)/1 'Anton', var(--cz-num); letter-spacing: 0; color: var(--ck-c, #fff); text-shadow: 0 2px 3px rgb(0 0 0 / .4); transition: color .5s ease; will-change: transform; }
+.multiplier-display i { display: inline-block; width: .475em; text-align: center; font-style: normal; } .multiplier-display i.v { width: .235em; } .multiplier-display i.n { display: none; }
+.multiplier-display b { align-self: center; margin-left: .07em; font: 500 .44em/1 var(--cz-num); opacity: .92; }
+[data-niveau="1"] { --ck-c: #ffedcf; } [data-niveau="2"] { --ck-c: #ffd58a; --ck-o: rgb(150 66 8 / .42); } [data-niveau="3"] { --ck-c: #ffb15e; --ck-o: rgb(190 62 6 / .48); } [data-niveau="4"] { --ck-c: #e6f3ff; --ck-o: rgb(30 90 210 / .55); } [data-niveau="5"] { --ck-c: #ffb3a4; --ck-o: rgb(40 6 14 / .62); }
+.ck-scene:is([data-phase="betting"], [data-phase="waiting"]) .multiplier-display b { display: none; }
+.ck-scene[data-phase="waiting"] .multiplier-display { visibility: hidden; }
+.ck-gain { margin-top: 12px; white-space: nowrap; animation: ckGain .6s var(--ressort); padding: 7px 14px; border-radius: 20px; background: rgb(6 34 26 / .82); box-shadow: inset 0 0 0 1px rgb(120 255 196 / .35), 0 8px 22px -8px rgb(0 0 0 / .8); font: 600 14px/1.2 var(--cz-font); color: #dffbee; } .ck-gain b { color: #7dffc4; font-weight: 800; } .ck-gain:empty { display: none; }
+.ck-etat.ok { color: #a5ffd6; } .ck-etat.ok b { font-weight: 800; } @keyframes ckGain { from { transform: translateY(10px) scale(.8); opacity: 0; } }
+.ck-jauge { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; z-index: 6; background: rgb(255 255 255 / .12); opacity: 0; transition: opacity .3s; } .ck-jauge i { display: block; height: 100%; background: linear-gradient(90deg, #ff9d4d, #ffe2b0); transform-origin: 0 50%; transform: scaleX(0); } [data-phase="betting"] > .ck-jauge { opacity: 1; }
+.ck-axe { position: absolute; right: 26px; top: 0; bottom: 0; width: 74px; z-index: 2; pointer-events: none; transition: opacity .4s; opacity: 0; } .ck-axe span { position: absolute; right: 0; top: -8px; padding-right: 20px; font: 600 12px/16px var(--cz-num); color: rgb(255 255 255 / .82); text-shadow: 0 1px 4px rgb(0 0 0 / .8); font-variant-numeric: tabular-nums; } .ck-axe span:not(:empty)::after { content: ""; position: absolute; right: 0; top: 8px; width: 13px; height: 1.5px; background: rgb(255 255 255 / .65); }
+
+/* ---------- parachutes ---------- */
+.ck-sauts { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
+.ck-saut { position: absolute; left: -31px; top: -50px; width: 62px; display: flex; flex-direction: column; align-items: center; transform-origin: 50% 20%; will-change: transform, opacity; } .ck-saut.moi { left: -40px; width: 80px; top: -64px; }
+.ck-saut img { width: 100%; height: auto; display: block; margin-bottom: -12px; filter: drop-shadow(0 4px 8px rgb(0 0 0 / .45)); } .ck-saut > div { line-height: 0; } .ck-saut .avl { display: none; }
+.ck-saut > b { margin-top: 1px; padding: 2px 7px 3px; border-radius: 99px; background: rgb(10 12 28 / .78); font: 800 13px/1.1 var(--cz-num); color: #ffe2ab; white-space: nowrap; } .ck-saut.moi > b { font-size: 15px; background: rgb(6 42 30 / .88); color: #86ffc9; }
+
+/* ---------- mises ---------- */
+#betPanels { display: flex; flex-direction: column; gap: 9px; padding: 9px 11px 11px; }
+.ck-onglets > button { position: relative; min-height: 44px; font: 700 15px/1 var(--cz-font); }
+.ck-onglets i { display: inline-block; width: 8px; height: 8px; margin-left: 7px; border-radius: 50%; vertical-align: 1px; transform: scale(0); transition: transform .4s var(--ressort), background-color .2s; } .ck-onglets i.pose { background: currentColor; transform: none; } .ck-onglets i.vol { background: #2fe08e; box-shadow: 0 0 0 2px rgb(0 0 0 / .25); transform: none; }
+.ck-mise.cache { display: none; } .ck-mise .k-mise { gap: 8px; } .ck-mise .k-mise .k-mj { --k-t: 52px; }
+.ck-auto { display: grid; grid-template-columns: 1fr 1.18fr; gap: 8px; margin-top: 8px; }
+.ck-champ, .ck-relance { min-width: 0; margin: 0; min-height: 52px; border-radius: 16px; cursor: pointer; }
+.ck-champ { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 6px 14px; background: rgb(0 0 0 / .34); box-shadow: inset 0 2px 5px rgb(0 0 0 / .45), inset 0 0 0 1px rgb(255 255 255 / .06); cursor: text; } .ck-champ:focus-within { box-shadow: inset 0 2px 5px rgb(0 0 0 / .45), inset 0 0 0 1.5px rgb(var(--ac) / .85); }
+.ck-champ small, .ck-relance small { font: 500 12px/1.15 var(--cz-font); color: rgb(var(--ac1) / .70); }
+.ck-champ span { display: flex; align-items: center; gap: 3px; font: 700 17px/1 var(--cz-num); color: rgb(var(--ac1) / .8); }
+#game-screen .ck-champ input { width: 100%; min-width: 0; height: 22px; margin: 0; padding: 0; border: 0; outline: 0; background: none; box-shadow: none; font: 700 17px/1 var(--cz-num); color: #fff; text-align: left; } .ck-champ input::placeholder { color: rgb(var(--ac1) / .55); font-weight: 500; }
+.ck-relance { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px 6px 14px; background: rgb(255 255 255 / .06); } .ck-relance > span { min-width: 0; font: 600 14px/1.2 var(--cz-font); color: #fff; text-align: left; } .ck-relance small { display: block; margin-top: 1px; }
+
+.ck-cta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; border-radius: 26px; }
+#game-screen .ck-cta .act { display: flex; flex-direction: column; gap: 4px; width: 100%; min-width: 0; min-height: 62px; margin: 0; padding: 8px 6px; border: 0; border-radius: 19px; text-align: center; }
+.ck-cta .act small { font: 600 13px/1.1 var(--cz-font); opacity: .80; } .ck-cta .act b { max-width: 100%; font: 700 18px/1.1 var(--cz-num); letter-spacing: -.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ck-cta .ja-set { background: rgb(255 255 255 / .09); box-shadow: inset 0 0 0 2px var(--accent); color: #fff; } .ck-cta .ja-next { background: rgb(255 255 255 / .11); box-shadow: inset 0 1px 0 rgb(255 255 255 / .13); color: rgb(var(--ac1)); } .ck-cta .ja-wait { background: rgb(255 255 255 / .06); box-shadow: none; color: rgb(var(--ac1) / .7); }
+#game-screen .act.btn-cashout { background: linear-gradient(180deg, #6ff5b8, #22c97f) !important; color: #02271a !important; animation: none; box-shadow: 0 10px 30px -8px rgb(34 220 140 / .75), inset 0 1px 0 rgb(255 255 255 / .6); } #game-screen .act.btn-cashout small { opacity: 1; font-weight: 700; } #game-screen .act.btn-cashout b { font-size: 21px; }
+
+/* ---------- à bord ---------- */
+.ck-bord { margin: 0; padding: 14px 14px 10px; border-radius: var(--cz-r-lg); background: linear-gradient(180deg, rgb(var(--m1) / .82), rgb(var(--m1) / .58)); border: 1px solid var(--cz-line); box-shadow: var(--cz-shadow); text-align: left; }
+.ck-bord h4 { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 2px 8px; font: 700 17px/1.2 var(--cz-display); color: #fff; } .ck-bord h4 small { font: 500 13px/1.2 var(--cz-font); color: rgb(var(--ac1) / .75); }
+.ck-bord ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.ck-bord li { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 52px; margin: 0; padding: 5px 12px 5px 7px; border: 0; border-radius: 15px; background: rgb(255 255 255 / .035); transition: background-color .4s; } .ck-bord li.moi { background: rgb(var(--ac) / .11); } .ck-bord li.absent { opacity: .5; }
+.ck-bord li.vol { box-shadow: inset 3px 0 0 rgb(var(--ac)); } .ck-bord li.pris { box-shadow: inset 3px 0 0 #38e29a; } .ck-bord li.rate { opacity: .72; }
+.ck-bord li > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 15px/1.3 var(--cz-font); color: #fff; } .ck-bord li > div { text-align: right; } .ck-bord li b { display: block; font: 700 15px/1.2 var(--cz-num); color: #fff; font-variant-numeric: tabular-nums; } .ck-bord li small { display: block; font: 500 12px/1.3 var(--cz-font); color: rgb(var(--ac1) / .70); }
+.ck-bord .p { color: #7dffc4 !important; } .ck-bord .m { color: #ffb3a4 !important; }
+.ck-stats { display: flex; justify-content: space-between; gap: 8px; margin: 10px 4px 2px; font: 500 13px/1.3 var(--cz-font); color: rgb(var(--ac1) / .78); }
+.ck-preuve { padding: 2px 14px 14px; text-align: left; } .ck-preuve p { margin: 8px 0 0; font: 500 13px/1.45 var(--cz-font); color: rgb(var(--ac1) / .8); } .ck-preuve code { display: block; margin-top: 3px; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; color: #fff; word-break: break-all; }
+
+/* ---------- petits téléphones, ordinateur ---------- */
+@media (max-height: 700px) and (max-width: 999px) { .ck-scene { height: clamp(236px, 42dvh, 300px); } .ck-centre { top: 42px; } #game-screen .multiplier-display { font-size: clamp(58px, 12dvh, 84px); } }
+@media (max-width: 380px) { #game-screen .cz-topbar { gap: 4px; } #game-screen .cz-tb-bal { padding: 8px 9px; } .ck-cta .act b { font-size: 16.5px; } #game-screen .act.btn-cashout b { font-size: 19px; } .ck-auto { grid-template-columns: 1fr 1.25fr; gap: 6px; } .ck-relance { padding: 6px 9px 6px 12px; } }
+@media (min-width: 1000px) {
+  .ck-scene { height: clamp(460px, calc(100dvh - 158px), 740px); } .ck-centre { top: 54px; } #game-screen .multiplier-display { font-size: clamp(110px, 17dvh, 160px); } .ck-etat { font-size: 17px; line-height: 24px; } .ck-histo { padding: 10px 10px 0 16px; } .ck-histo .history-pill { font-size: 15px; padding: 0 12px; }
+  .ck-axe { right: 0; } .ck-gain { margin-top: 20px; font-size: 17px; padding: 10px 20px; } .ck-saut { width: 84px; left: -42px; top: -66px; } .ck-saut.moi { width: 106px; left: -53px; top: -84px; } .ck-saut > b { font-size: 15px; } .ck-saut.moi > b { font-size: 18px; } .ck-axe span { font-size: 14px; }
+  .mo-cote .ck-cta { display: grid; background: none; } .mo-cote .ck-bord { order: 2; }
+}
+@media (prefers-reduced-motion: reduce) { .ck-gain, .ck-histo .neuve { animation: none; } }
+html.leger .ck-saut img { filter: none; }
+
+/* décor autour des panneaux : la mer de nuages au couchant, très assombrie */
+html[data-monde="crash"] #ciel { background: linear-gradient(180deg, rgb(11 12 26 / .4), rgb(11 12 26 / .62) 50%, rgb(11 12 26 / .86)), url(/img/crash/fond.webp) center / cover, #0b0c1a; }
