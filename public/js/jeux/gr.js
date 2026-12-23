@@ -380,7 +380,7 @@
     const Z = J.zones.filter(z => !z.ok), piece = q('.gr-piece'), r = q('.gr-table').getBoundingClientRect(), k = q('.gr-toile').getBoundingClientRect(); J.origine = null;
     if (calme()) { for (const z of Z) { if (g !== J.gen) break; gratteTout(z); await dors(35); } }
     else {
-      const T = Math.max(80, Math.min(170, 1500 / Z.length)) * (rapide ? .42 : 1); piece.classList.add('la');
+      const T = rapide ? 420 / Z.length : Math.max(80, Math.min(170, 1500 / Z.length)); piece.classList.add('la');
       for (const z of Z) {
         if (g !== J.gen) break; if (z.ok) continue; J.graineTrait = Math.random(); const n = 5, P = []; for (let i = 0; i <= n; i++) P.push([z.x + (i % 2 ? z.w * .94 : z.w * .06), z.y + z.h * (.08 + .84 * i / n)]);
         const t0 = performance.now(); let a = P[0], s = 0; await new Promise(ok => { const pas = t => { if (g !== J.gen || z.ok) return ok(); const v = Math.min(1, (t - t0) / T) * n; while (s < Math.min(n, Math.ceil(v))) { const f = Math.min(1, v - s), b = [P[s][0] + (P[s + 1][0] - P[s][0]) * f, P[s][1] + (P[s + 1][1] - P[s][1]) * f]; J.doigt = { x: b[0], y: b[1] }; J.vit = 480; gratte(a[0], a[1], b[0], b[1], 13); a = b; if (f < 1) break; s++; a = P[s]; }
@@ -423,7 +423,7 @@
       <div class="gr-table">
         <div class="gr-voie"><div class="gr-porte"><div class="gr-bouge"><div class="gr-incline"><div class="gr-ombre"></div><div class="gr-tranche"></div><div class="gr-tranche b"></div><div class="gr-forme"><canvas class="gr-toile"></canvas><span class="gr-serie"></span><div class="gr-lueur"></div></div><div class="gr-fx"></div></div></div></div></div>
         <img class="gr-fente" src="${IMG}fente.webp" alt="" draggable="false">
-        <div class="gr-astuce"><span>${Kit.icone('main')} Gratte avec le doigt</span></div>
+        <div class="gr-astuce"><span>${Kit.icone('main')} Gratte avec ${matchMedia('(pointer: coarse)').matches ? 'le doigt' : 'la pièce'}</span></div>
         <canvas class="gr-copeaux"></canvas><img class="gr-piece" src="/img/kit/piece-pile.webp" alt="" draggable="false">
         <div class="gr-pied"><div class="gr-suite"></div><div class="gr-dit" role="status" aria-live="polite"></div></div>
         <div class="gr-grand"></div>
@@ -452,6 +452,6 @@
     ferme() { J.ouvert = false; J.vite = false; J.gen++; J.doigt = null; arrete(); coupeSon(); clearTimeout(J.garde); q('.gr-grand').classList.remove('on'); delete document.documentElement.dataset.ticket; },
     sync() { if (J.ouvert) bouton(); },
     /** fabrique l'image d'un ticket neuf pour l'étal (utilisé par l'atelier, pas par le jeu) */
-    async vignette(t, g, mise_) { const im = await matiere(t), c = document.createElement('canvas'); c.width = 760; c.height = 1064; const s = supportGL(c); s.pose(t, imprime({ t, mise: mise_ || 50, g }, im), im['plan-' + t]); s.dessine({ tx: .02, ty: .03, lx: 0, ly: 0, lf: 0 }); return c.toDataURL('image/png'); }
+    async vignette(t, g, mise_, traits) { const im = await matiere(t), c = document.createElement('canvas'); c.width = 760; c.height = 1064; const s = supportGL(c); s.pose(t, imprime({ t, mise: mise_ || 50, g }, im), im['plan-' + t]); (traits || []).forEach(x => s.trait(...x)); s.dessine({ tx: .02, ty: .03, lx: 0, ly: 0, lf: 0 }); return c.toDataURL('image/png'); }
   });
 })();

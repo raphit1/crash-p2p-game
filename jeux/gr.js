@@ -11,7 +11,7 @@
    • Équité : l'empreinte de la graine est montrée avant l'achat ; la graine est révélée quand tout le lot de tickets est gratté.
      Ticket n° i du lot : nombre = partie entière de u(graine, "ticket:i") × 1 000 000.
    ===================================================================== */
-const MILLION = 1000000, LOTS = [1, 5, 10];
+const MILLION = 1000000, MAX_LOT = 10;
 
 /* [multiplicateur, nombre de tickets gagnants par million] */
 const TICKETS = {
@@ -129,7 +129,7 @@ module.exports = ctx => {
       agit('gr-achete', (room, player, f, { t, mise, nb }) => {
         const refus = msg => { if (msg) socket.emit('error-message', msg); socket.emit('gr-refus', {}); };
         if (!ctx.jouable(room)) return refus('La partie n\'est pas en cours.');
-        if (typeof t !== 'string' || !Object.prototype.hasOwnProperty.call(TICKETS, t) || !LOTS.includes(nb)) return refus('Ticket inconnu.');
+        if (typeof t !== 'string' || !Object.prototype.hasOwnProperty.call(TICKETS, t) || !Number.isInteger(nb) || nb < 1 || nb > MAX_LOT) return refus('Ticket inconnu.');
         if (reste(f).length) return refus('Gratte d\'abord les tickets que tu as en main.');
         const prix = ctx.mise(socket, player, mise); if (prix === null) return refus();
         if (prix * nb > player.balance) return refus(`Il te faut ${(prix * nb).toLocaleString('fr-FR')} jetons pour ${nb} tickets.`);
