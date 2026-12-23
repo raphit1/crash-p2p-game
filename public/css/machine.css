@@ -13,10 +13,10 @@
 .nl-ciel { inset: 0; background: radial-gradient(70% 42% at 76% 8%, #4d6384, #1b2638 46%, transparent 78%), linear-gradient(#111a29, #0a0e17 60%, #06080d); }
 .nl-halo { left: 78%; top: 70px; width: 420px; height: 420px; margin: -210px; border-radius: 50%; background: radial-gradient(closest-side, rgb(190 212 255 / .34), rgb(130 165 225 / .13) 48%, transparent); transform: translate(calc(var(--px) * -5px), calc(var(--py) * -4px)); transition: transform 2.6s var(--glisse), left 2.6s var(--glisse); }
 .nl-lune { left: 78%; top: 8px; width: 124px; height: 124px; margin-left: -62px; transform: translate(calc(var(--px) * -5px), calc(var(--py) * -4px)) scale(var(--gl, 1)); transition: transform 2.6s var(--glisse), left 2.6s var(--glisse), filter 2.6s; filter: brightness(1.02); }
-.nl-ar { left: -4%; right: -4%; bottom: 0; top: 0; background-position: 50% 100%; background-size: cover; background-repeat: no-repeat; }
+.nl-ar { left: -4%; right: -4%; top: 0; height: 600px; -webkit-mask: linear-gradient(#000 78%, transparent); mask: linear-gradient(#000 78%, transparent); background-position: 50% 100%; background-size: cover; background-repeat: no-repeat; }
 .nl-ar.f1 { background-image: url(/img/sl/foret-1.webp); transform: translate(calc(var(--px) * -7px), calc(var(--py) * -3px)); }
 .nl-ar.f2 { background-image: url(/img/sl/foret-2.webp); transform: translate(calc(var(--px) * -13px), calc(var(--py) * -5px)); }
-.nl-ar.f3 { transform: translate(calc(var(--px) * -24px), calc(var(--py) * -8px)); } .nl-ar.f3::before, .nl-ar.f3::after { content: ''; position: absolute; top: -6%; left: -17%; height: 106%; aspect-ratio: 400 / 860; background: url(/img/sl/foret-3.webp) 0 0 / 100% 100%; } .nl-ar.f3::after { left: auto; right: -23%; transform: scaleX(-1); }
+.nl-ar.f3 { transform: translate(calc(var(--px) * -24px), calc(var(--py) * -8px)); } .nl-ar.f3::before, .nl-ar.f3::after { content: ''; position: absolute; top: -6%; left: -19%; height: 100%; aspect-ratio: 400 / 860; background: url(/img/sl/foret-3.webp) 0 0 / 100% 100%; } .nl-ar.f3::after { left: auto; right: -40%; transform: scaleX(-1); }
 .nl-brume { left: 0; bottom: 0; width: 300%; height: 62%; background: url(/img/sl/brume.webp) 0 100% / 33.3334% 100% repeat-x; opacity: .5; animation: nlBrume 70s linear infinite; } .nl-brume.b2 { height: 44%; opacity: .62; animation-duration: 46s; animation-direction: reverse; }
 @keyframes nlBrume { to { transform: translateX(-33.3334%); } }
 .nl-foret > b { left: var(--x); top: var(--y); width: 4px; height: 4px; border-radius: 50%; background: #ffe2a0; box-shadow: 0 0 6px 2px rgb(255 190 90 / .8), 0 0 18px 5px rgb(255 160 60 / .35); opacity: 0; animation: nlLuciole var(--d) ease-in-out var(--r) infinite; }
@@ -142,7 +142,7 @@
 
 /* ---------- Ordinateur ---------- */
 @media (min-width: 1000px) {
-  .nl-scene { padding: 16px 18px 16px; gap: 10px; } .nl-titre img { width: min(56%, 340px); } .nl-lune { width: 190px; height: 190px; margin-left: -95px; } .nl-cab, .nl-jps, .nl-msg, .nl-qd { max-width: min(640px, max(430px, calc((100dvh - 500px) * 1.5))); } .nl-cadre { padding: 24px; } .nl-cadre::after { border-width: 88px; border-image-width: 88px; }
+  .nl-scene { padding: 16px 18px 16px; gap: 10px; } .nl-ar { height: 820px; } .nl-ar.f3::before { left: -7%; } .nl-ar.f3::after { right: -14%; } .nl-titre img { width: min(56%, 340px); } .nl-lune { width: 190px; height: 190px; margin-left: -95px; } .nl-cab, .nl-jps, .nl-msg, .nl-qd { max-width: min(640px, max(430px, calc((100dvh - 500px) * 1.5))); } .nl-cadre { padding: 24px; } .nl-cadre::after { border-width: 88px; border-image-width: 88px; }
   .nl-qd { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 8px 14px; align-items: center; padding: 10px 14px; } .nl-qd-e { margin: 0; } .nl-qd-h { grid-row: span 2; } .nl-qd-k { min-width: 0; } .nl-qd > small { display: none; } .nl-qd-b button { min-height: 44px; font-size: 14.5px; }
   .nl-jk { margin-top: 18px; padding: 25px 4px 8px; } .nl-jk img { top: -19px; width: 44px; height: 44px; margin-left: -22px; } .nl-jk b { font-size: 19px; } .nl-jk span { font-size: 13px; } .nl-g.haut .nl-c { height: clamp(52px, calc((100dvh - 440px) / 6), 92px); } .nl-prix b { font-size: 26px; } .nl-g.haut .nl-prix b { font-size: 21px; } .nl-loup { left: 0; width: min(56%, 420px); }
 }
