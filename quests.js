@@ -107,8 +107,8 @@ const incFor = (spec, ev) => {
         if (m === 'b') return !g || g === ev.g ? 1 : 0;
         if (m === 'w') return won && (!g || g === ev.g) ? 1 : 0;
         if (/^m\d+$/.test(m)) return won && ev.mult >= +m.slice(1) ? 1 : 0;
-        if (m === 'wg') return Math.max(0, ev.bet | 0);
-        if (m === 'gn') return Math.max(0, ev.net | 0);
+        if (m === 'wg') return Math.max(0, Math.floor(ev.bet) || 0);
+        if (m === 'gn') return Math.max(0, Math.floor(ev.net) || 0);
         if (m === 'dist') return 0; // géré à part
     } else if (ev.t === 'msg') return m === 'msg' ? 1 : 0;
     else if (ev.t === 'sess') { if (m === 'sess') return 1; if (m === 'su') return ev.pct > 0 ? 1 : 0; if (m === 'ch') return ev.champ ? 1 : 0; }
