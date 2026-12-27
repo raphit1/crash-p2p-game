@@ -138,6 +138,11 @@ const Glace = (() => {
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
     if (!calme()) { c.fillStyle = '#eef8ff'; const raf_ = 26 + 22 * Math.sin(T * .37) + 10 * Math.sin(T * 1.3); for (const f of neige) { f.y += f.v * dt; f.x += (raf_ * (.35 + f.d) + Math.sin(T * 1.4 + f.ph) * 9) * dt; if (f.y > H + 8 || f.x > W + 46) { Object.assign(f, flocon(false)); if (Math.random() < .3) { f.x = -30; f.y = Math.random() * H; } } c.globalAlpha = .22 + .62 * f.d; c.beginPath(); c.arc(f.x, f.y, f.l * .72, 0, 6.3); c.fill(); } c.globalAlpha = 1; }
   }
+  function pieges() { // « Voir tout » (admin) : dalles piégées en rouge
+    const t = window.voirDalles; if (!t || !jouable()) return; cx.save(); cx.fillStyle = 'rgba(255,40,50,.42)'; cx.strokeStyle = '#ff4a55'; cx.lineWidth = 2.5;
+    for (let r = PAS; r > S.iceCol; r--) { const x = xDalle(t[r - 1]), l = largeurDalle() / 2 * .92, q = [P(x - l, r - .4), P(x + l, r - .4), P(x + l, r + .4), P(x - l, r + .4)]; cx.beginPath(); q.forEach((p, i) => cx[i ? 'lineTo' : 'moveTo'](p.x, p.y)); cx.closePath(); cx.fill(); cx.stroke(); }
+    cx.restore();
+  }
   function image_(dt) {
     const c = cx; c.setTransform(R, 0, 0, R, 0, 0); if (cam.secousse > 0) { c.translate(hasard(-1, 1) * cam.secousse * 5, hasard(-1, 1) * cam.secousse * 4); }
     fond(); if (!im.dalles || !N) return;
@@ -160,7 +165,7 @@ const Glace = (() => {
       for (const a of [...anims]) { if (a.g !== S.iceGen) { anims.delete(a); a.ok(false); continue; } const k = Math.min(1, (T - a.d) / a.ms); a.f(k); if (k >= 1) { anims.delete(a); a.ok(true); } }
       const e = 1 - Math.exp(-dt * 7.5); cam.r += (cam.but - cam.r) * e; cam.s += (cam.sBut - cam.s) * (1 - Math.exp(-dt * 3.6)); cam.x += (yeti.x * .16 - cam.x) * (1 - Math.exp(-dt * 4)); cam.secousse = Math.max(0, cam.secousse - dt * 1.7);
       for (const l of rangs) for (const c of l) if (c.b || c.vb) { c.vb += (-c.b * 210 - c.vb * 11) * dt; c.b += c.vb * dt; if (Math.abs(c.b) + Math.abs(c.vb) < .0008) c.b = c.vb = 0; }
-      image_(dt); place();
+      image_(dt); pieges(); place();
     }
     if (!calme() || vivant()) relance(); else sale = false;
   }

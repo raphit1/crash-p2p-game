@@ -96,7 +96,7 @@ module.exports = ctx => {
 
   return {
     id: 'rd',
-    voir(room) { const t = T.get(room.code); if (!t || t.phase === 'repos') return null; const n = t.phase === 'mises' ? Math.floor(ctx.alea.u(t.graine, 'roulette:' + t.n) * 37) : t.lance.num; return [`Numéro : ${n} ${{ green: 'vert', red: 'rouge', black: 'noir' }[G.rlColor(n)]}`]; },
+    voir(room) { const t = T.get(room.code); if (!t || t.phase === 'repos') return null; const n = t.phase === 'mises' ? Math.floor(ctx.alea.u(t.graine, 'roulette:' + t.n) * 37) : t.lance.num; return Object.assign([`Numéro : ${n} ${{ green: 'vert', red: 'rouge', black: 'noir' }[G.rlColor(n)]}`], { m: { num: n } }); },
     socket(socket) {
       // exécute f(table, fiche, player) si le joueur est bien assis à la table
       const agit = (ev, f, enMises = true) => socket.on(ev, (o = {}) => {

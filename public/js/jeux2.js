@@ -158,7 +158,32 @@ function admRefresh() { if (S.isAdmin && $('admPanel').style.display === 'block'
 function admGive(name, amount) { amount = Math.round(Number(amount)); if (!Number.isFinite(amount) || !amount) return; socket.emit('admin-give', { roomCode: S.code, name, amount }); const i = document.querySelector(`#admPanel input[data-give="${CSS.escape(name)}"]`); if (i) { i.value = ''; i.placeholder = (amount > 0 ? '+' : '') + amount + ' ✓'; setTimeout(() => { i.placeholder = 'jetons 🪙'; }, 1500); } }
 // « Voir tout » : petite pastille avec le résultat à venir du jeu ouvert. Le serveur ne répond qu'à l'admin.
 let voirOn = false; try { voirOn = localStorage.getItem('admVoir') === '1'; } catch (e) {}
-const voirCache = () => { const p = $('voirPuce'); if (p) p.style.display = 'none'; };
+let voirM = null, voirVue = '';
+const voirCache = () => { voirM = null; voirPeint(); const p = $('voirPuce'); if (p) p.style.display = 'none'; };
+// repères à l'écran : vert = gagnant, rouge = piégé. Refait souvent, car les jeux redessinent leurs boutons
+function voirPeint() {
+  const m = S.view === voirVue && voirM || {}, oui = new Set(), non = new Set(), qa = (s, l) => document.querySelectorAll(s).forEach(e => l.add(e));
+  window.voirDalles = S.view === 'ice' && m.traps || null;
+  switch (m && S.view) {
+    case 'ice': if (m.traps && S.iceCol < m.traps.length) qa(`#glDalles [data-i="${m.traps[S.iceCol]}"]`, non); break;
+    case 'mn': (m.mines || []).forEach(i => qa(`#mnGrid [data-i="${i}"]`, non)); break;
+    case 'jm': if (m.vide !== undefined && S.jmPhase === 'pick') qa(`#jmChoix button:nth-child(${S.jmAt.indexOf(m.vide) + 1})`, non); break;
+    case 'rl': case 'rd': if (m.num !== undefined) qa(`#${S.view}-screen .rt-case[data-k="straight"][data-s="${m.num}"]`, oui); break;
+    case 'ke': (m.nums || []).forEach(n => qa(`.ke-plateau [data-n="${n}"]`, oui)); break;
+    case 'ch': (m.arr || []).forEach((c, i) => qa(`.ch-cote[data-c="${c}"]${i ? '[data-t="p"]' : ''}`, oui)); break;
+    case 'hl': if (m.dir) { qa(`#hl-screen .hl-b[data-dir="${m.dir}"]`, oui); qa(`#hl-screen .hl-b[data-dir="${m.dir === 'hi' ? 'lo' : 'hi'}"]`, non); } else if (m.dir === '') qa('#hl-screen .hl-b', non); break;
+    case 'cf': if (m.cote !== undefined) qa(m.cote ? '#cfFace' : '#cfPile', oui); break;
+    case 'du': if (m.c !== undefined) qa(`.du-main [data-c="${m.c}"]`, oui); break;
+    case 'ba': (m.zones || []).forEach(z => qa('.ba-zone.' + z, oui)); break;
+    case 'bj': if (m.acte) qa(`#bj-screen .tc-cmd [data-act="${m.acte}"]`, oui); break;
+    case 'cr': if (m.stop !== undefined) { qa('#crGoBtn', m.stop ? non : oui); if (m.stop) qa('#crCashBtn', oui); } break;
+    case 'gr': (m.bons || []).forEach(t => document.querySelectorAll(`.gr-carte img[src*="carte-${t}."]`).forEach(i => oui.add(i.parentElement))); break;
+  }
+  document.querySelectorAll('.voir-oui').forEach(e => { if (!oui.has(e)) e.classList.remove('voir-oui'); }); document.querySelectorAll('.voir-non').forEach(e => { if (!non.has(e)) e.classList.remove('voir-non'); });
+  oui.forEach(e => e.classList.add('voir-oui')); non.forEach(e => e.classList.add('voir-non'));
+  const r = $('dcRegle'); if (r) { let t = r.querySelector('.voir-trait'); if (S.view === 'dc' && m.de !== undefined) { if (!t) { t = document.createElement('i'); t.className = 'voir-trait'; r.appendChild(t); } t.style.setProperty('--v', m.de); } else if (t) t.remove(); }
+}
+setInterval(() => { if (voirOn && voirM) voirPeint(); }, 150);
 function voirDemande() {
   if (!voirOn || !S.isAdmin || !S.code || !S.view || S.view === 'hub' || S.phase === 'ended' || document.hidden) return voirCache();
   const o = S.view === 'pk' && pkCmd ? { rangs: pkCmd.v.rangs, risque: pkCmd.v.risque, billes: pkCmd.v.billes } : S.view === 'ph' ? { vol: PH.vol, mise: parseInt($('phBet').value) || 0 } : {};
@@ -168,6 +193,7 @@ setInterval(voirDemande, 600);
 document.addEventListener('change', e => { if (e.target.id !== 'admVoir') return; voirOn = e.target.checked; try { localStorage.setItem('admVoir', voirOn ? '1' : '0'); } catch (x) {} voirDemande(); });
 socket.on('admin-voir', d => {
   if (!voirOn || d.vue !== S.view || !d.l.length) return voirCache();
+  voirM = d.m; voirVue = d.vue; voirPeint();
   let p = $('voirPuce'); if (!p) { p = document.createElement('div'); p.id = 'voirPuce'; p.innerHTML = Kit.icone('oeil', 18) + '<div></div>'; document.body.appendChild(p); p.addEventListener('click', () => p.classList.toggle('plie')); }
   const h = d.l.map(esc).join('<br>'); if (p._h !== h) { p._h = h; p.lastElementChild.innerHTML = h; } p.style.display = 'flex';
 });
