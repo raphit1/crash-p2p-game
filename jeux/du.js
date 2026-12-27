@@ -107,7 +107,7 @@ module.exports = ctx => {
     voir(room, p) { // contre le robot seulement : le choix d'un ami n'est jamais montré
       const t = T.get(room.code), d = t && duelDe(t, p); if (!d) return null;
       if (d.jeu === 'pf') return ['Pièce : ' + ((d.phase === 'revele' && d.der ? d.der.c[0] : ctx.alea.u(d.graine, 'piece:' + d.tirage) < .5 ? 0 : 1) ? 'face' : 'pile')];
-      return d.robot && d.phase === 'choix' && d.j[1].choix != null ? ['Le robot joue : ' + ['pierre', 'feuille', 'ciseaux'][d.j[1].choix]] : null;
+      return d.robot && d.phase === 'choix' && d.j[1].choix != null ? Object.assign(['Le robot joue : ' + ['pierre', 'feuille', 'ciseaux'][d.j[1].choix]], { m: { c: (d.j[1].choix + 1) % 3 } }) : null; // feuille bat pierre, ciseaux battent feuille, pierre bat ciseaux
     },
     socket(socket) {
       const sur = (ev, f) => socket.on(ev, (o = {}) => { if (!o || typeof o !== 'object') return; const { room, player } = ctx.trouve(socket, o.roomCode); if (room && player && room.status !== 'ended') f(room, player, o); });

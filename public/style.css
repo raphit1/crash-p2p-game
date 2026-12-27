@@ -109,6 +109,10 @@ ul{padding-left:20px;text-align:left}
 #admPanel{position:fixed;left:8px;top:70px;bottom:44px;z-index:961;width:min(480px,calc(100vw - 16px));overflow-y:auto;display:none;background:rgba(10,12,20,.98);border:1px solid #7c3aed;border-radius:14px;padding:14px;font-size:14px;color:#c4b5fd;box-shadow:0 10px 36px rgba(0,0,0,.75)}
 #voirPuce{position:fixed;left:10px;top:calc(124px + env(safe-area-inset-top,0px));z-index:955;display:none;align-items:center;gap:8px;max-width:min(330px,calc(100vw - 80px));padding:8px 12px;border-radius:14px;background:rgba(12,10,20,.9);border:1px solid #7c3aed;color:#fff;font-size:13px;line-height:1.4;text-align:left;cursor:pointer}#voirPuce svg{flex:none}#voirPuce.plie div{display:none}
 @media(min-width:1000px){#voirPuce{top:auto;bottom:44px}}
+/* « Voir tout » : repères par-dessus les jeux */
+.voir-oui{outline:3px solid #2dff8f!important;outline-offset:-3px;box-shadow:0 0 16px 2px rgba(45,255,143,.75),inset 0 0 18px rgba(45,255,143,.45)!important}
+.voir-non{outline:3px solid #ff3b47!important;outline-offset:-3px;box-shadow:0 0 14px 1px rgba(255,59,71,.7),inset 0 0 22px rgba(255,40,55,.65)!important}
+.voir-trait{position:absolute;z-index:4;top:-8%;bottom:-8%;width:4px;margin-left:-2px;left:calc(var(--g) + var(--v)*.86667%);border-radius:2px;background:#2dff8f;box-shadow:0 0 10px #2dff8f;pointer-events:none}
 .adm-voir{display:flex;align-items:center;gap:12px;padding:12px 0;margin:0;cursor:pointer;text-align:left}#admPanel .adm-voir input{width:22px;height:22px;flex:none;accent-color:#7c3aed}.adm-voir b{display:block;font-size:16px;color:#fff}.adm-voir small{font-size:13px}
 #admPanel input{margin:0;padding:10px 12px;font-size:16px}
 .adm-card{border-top:1px solid rgba(124,58,237,.35);padding:12px 0}

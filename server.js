@@ -1006,10 +1006,10 @@ io.on('connection', (socket) => {
         if (!socket.data.admin) return;
         const { room, player } = findPlayer(socket, roomCode); if (!room || !player || room.status === 'ended') return;
         let l = null; try { l = voirTout(room, player, String(vue), o && typeof o === 'object' ? o : {}); } catch (e) { console.error('admin-voir', e); }
-        socket.emit('admin-voir', { vue, l: l || [] });
+        socket.emit('admin-voir', { vue, l: l || [], m: l && l.m || null }); // m : de quoi marquer les bonnes cases à l'écran
     });
     function voirTout(room, player, vue, o) {
-        const x = m => (m > 0 ? '×' + round2(m) : 'perdu'), somme = c => BJ.score(c).total, paquet = seed => {
+        const avec = (l, m) => Object.assign(l, { m }), x = m => (m > 0 ? '×' + round2(m) : 'perdu'), somme = c => BJ.score(c).total, paquet = seed => {
             const d = BJ_DECK.slice(); for (let i = d.length - 1; i > 0; i--) { const j = parseInt(crypto.createHmac('sha256', seed).update('shuffle:' + i).digest('hex').slice(0, 8), 16) % (i + 1); [d[i], d[j]] = [d[j], d[i]]; } return d;
         };
         const nom = c => carteNom(c), cartes = c => c.map(nom).join(' ');
@@ -1017,28 +1017,36 @@ io.on('connection', (socket) => {
         case 'crash': return room.crashPoint >= 1 ? [`L'avion part à ×${room.crashPoint.toFixed(2)}`] : null;
         case 'rl': {
             if (player.rl && player.rl.active) return null; // la bille roule déjà : le tirage affiché serait celui du tour d'après
-            const n = Math.floor(slU(graineDe(player, 'rl').seed, 'roulette') * 37); return [`Numéro : ${n} ${{ green: 'vert', red: 'rouge', black: 'noir' }[rlColor(n)]}`];
+            const n = Math.floor(slU(graineDe(player, 'rl').seed, 'roulette') * 37); return avec([`Numéro : ${n} ${{ green: 'vert', red: 'rouge', black: 'noir' }[rlColor(n)]}`], { num: n });
         }
         case 'bj': {
             const r = player.bj && player.bj.round;
             if (r && r.phase !== 'done') {
                 const fin = r.dealer.slice(); let k = r.deck.length; while (somme(fin) < 17) fin.push(r.deck[--k]);
-                return [`Carte cachée : ${nom(r.dealer[1])}`, `Prochaine carte : ${nom(r.deck[r.deck.length - 1])}`, `Si tu restes, croupier : ${somme(fin)}${somme(fin) > 21 ? ' (saute)' : ''}`];
+                // meilleur coup avec les cartes à venir (une seule main) : rester, tirer ou doubler
+                let acte = null; const bjc = BJ.isBlackjack(r.dealer);
+                if (r.phase === 'insurance') acte = bjc ? 'assure' : 'non';
+                else if (r.hands.length === 1) {
+                    const issue = n => { const m = r.hands[0].cards.concat(r.deck.slice(r.deck.length - n).reverse()), t = somme(m); if (t > 21) return -1; const d = r.dealer.slice(); let q = r.deck.length - n; while (somme(d) < 17) d.push(r.deck[--q]); const s = somme(d); return s > 21 || t > s ? 1 : t === s ? 0 : -1; };
+                    let mieux = issue(0), n = 0; for (let j = 1; j < 9 && somme(r.hands[0].cards.concat(r.deck.slice(r.deck.length - j).reverse())) <= 21; j++) if (issue(j) > mieux) { mieux = issue(j); n = j; }
+                    acte = issue(1) === 1 && BJ.canDouble(r) && player.balance >= r.hands[0].bet ? 'doubler' : n ? 'tirer' : 'rester';
+                }
+                return avec([`Carte cachée : ${nom(r.dealer[1])}`, `Prochaine carte : ${nom(r.deck[r.deck.length - 1])}`, `Si tu restes, croupier : ${somme(fin)}${somme(fin) > 21 ? ' (saute)' : ''}`], { acte });
             }
             const d = paquet(graineDe(player, 'bj').seed), a = d.pop(), b = d.pop(), c = d.pop(), e = d.pop();
             return [`Prochaine main : ${cartes([a, c])} (${somme([a, c])})`, `Croupier : ${cartes([b, e])} (${somme([b, e])})`];
         }
-        case 'ice': { const s = player.iceState; return s && s.active ? ['Case piégée, étape par étape : ' + s.traps.map((t, i) => (i < s.currentStep ? null : t + 1)).filter(Boolean).join(', ')] : ['Lance la partie pour voir les pièges']; }
-        case 'mn': { const m = player.mn; return m && m.active ? ['Mines : ' + mnLayout(m.seed, m.mines).sort((a, b) => a - b).map(i => `L${Math.floor(i / 5) + 1}-C${i % 5 + 1}`).join('  '), 'L = ligne, C = colonne'] : ['Lance la partie pour voir les mines']; }
+        case 'ice': { const s = player.iceState; return s && s.active ? avec(['En rouge : les dalles piégées'], { traps: s.traps }) : ['Lance la partie pour voir les pièges']; }
+        case 'mn': { const m = player.mn; return m && m.active ? avec(['En rouge : les mines'], { mines: mnLayout(m.seed, m.mines) }) : ['Lance la partie pour voir les mines']; }
         case 'cr': {
             const c = player.cr; if (!c || !c.active) return ['Lance la partie pour voir la suite'];
-            const cfg = CR_MODES[c.mode]; for (let k = c.step + 1; k <= cfg.steps; k++) if (slU(c.seed, 'step:' + k) < cfg.p) return [k === c.step + 1 ? 'Encaisse : la prochaine voie est mortelle' : `Voie mortelle : la ${k}e (encaisse à la ${k - 1}e)`];
-            return ['Aucun danger jusqu\'au bout'];
+            const cfg = CR_MODES[c.mode]; for (let k = c.step + 1; k <= cfg.steps; k++) if (slU(c.seed, 'step:' + k) < cfg.p) return avec([k === c.step + 1 ? 'Encaisse : la prochaine voie est mortelle' : `Voie mortelle : la ${k}e (encaisse à la ${k - 1}e)`], { stop: k === c.step + 1 });
+            return avec(['Aucun danger jusqu\'au bout'], { stop: false });
         }
-        case 'jm': return player.jm && player.jm.active ? [`Gobelet vide : ${['gauche', 'milieu', 'droite'][Math.floor(slU(player.jm.seed, 'gobelet') * 3)]}`] : ['Lance la partie pour voir le gobelet vide'];
-        case 'hl': { const h = player.hl; if (!h || !h.active) return ['Lance la partie pour voir la carte suivante']; const n = hlCard(h.seed, h.n + 1); return [`Prochaine carte : ${nom(n)}, ${n.r > h.card.r ? 'plus haute' : n.r < h.card.r ? 'plus basse' : 'égale (perdu)'}`]; }
-        case 'dc': { const p = pfOf(player), r = Math.floor(hmacU(p.seed, 'dice:' + p.n) * 10000); return [`Prochain nombre : ${(r / 100).toFixed(2).replace('.', ',')}`]; }
-        case 'cf': { const p = pfOf(player); return [`Prochaine pièce : ${hmacU(p.seed, 'coin:' + p.n) < 0.5 ? 'pile' : 'face'}`]; }
+        case 'jm': return player.jm && player.jm.active ? avec(['En rouge : le gobelet vide'], { vide: Math.floor(slU(player.jm.seed, 'gobelet') * 3) }) : ['Lance la partie pour voir le gobelet vide'];
+        case 'hl': { const h = player.hl; if (!h || !h.active) return ['Lance la partie pour voir la carte suivante']; const n = hlCard(h.seed, h.n + 1); return avec([`Prochaine carte : ${nom(n)}, ${n.r > h.card.r ? 'plus haute' : n.r < h.card.r ? 'plus basse' : 'égale (perdu)'}`], { dir: n.r > h.card.r ? 'hi' : n.r < h.card.r ? 'lo' : '' }); }
+        case 'dc': { const p = pfOf(player), r = Math.floor(hmacU(p.seed, 'dice:' + p.n) * 10000); return avec([`Prochain nombre : ${(r / 100).toFixed(2).replace('.', ',')}`], { de: r / 100 }); }
+        case 'cf': { const p = pfOf(player), c = hmacU(p.seed, 'coin:' + p.n) < 0.5 ? 0 : 1; return avec([`Prochaine pièce : ${['pile', 'face'][c]}`], { cote: c }); }
         case 'pk': {
             const rows = Math.floor(Number(o.rangs)); if (!(rows >= PK.MIN_ROWS && rows <= PK.MAX_ROWS) || !PK.RISKS.includes(o.risque)) return null;
             const t = PK.multipliers(rows, o.risque), n = Math.max(1, Math.min(10, Math.floor(Number(o.billes)) || 1)), l = [];
