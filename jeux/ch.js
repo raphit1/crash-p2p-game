@@ -192,6 +192,7 @@ module.exports = ctx => {
 
   return {
     id: 'ch',
+    voir(room) { const t = T.get(room.code); return t && t.prog && t.phase !== 'repos' ? ['Arrivée : ' + t.prog.arr.slice(0, 3).map((c, k) => `${k + 1}. ${ECURIE[t.prog.ids[c]][0]} (n° ${c + 1})`).join(' · ')] : null; },
     socket(socket) {
       const agit = (ev, f) => socket.on(ev, (o = {}) => { // f(table, fiche, player, message) si le joueur est au bord de la piste et que les paris sont ouverts
         if (!o || typeof o !== 'object') return; const { room, player } = ctx.trouve(socket, o.roomCode); if (!room || !player) return;

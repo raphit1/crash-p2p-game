@@ -144,6 +144,10 @@ module.exports = ctx => {
 
     return {
         id: 'bt',
+        voir(room) {
+            const t = tables.get(room.code); if (!t || !t.croupier.length || t.phase === 'paiement') return null;
+            const c = x => ctx.carte(x), l = [`Croupier : ${t.croupier.map(c).join(' ')} (${total(t.croupier)})`]; if (t.cachee && t.pioche.length) l.push('Prochaine carte : ' + c(t.pioche[t.pioche.length - 1])); return l;
+        },
         socket(socket) {
             const ici = d => { const { room, player } = ctx.trouve(socket, d && d.roomCode); return room && player ? { room, p: player, t: tables.get(room.code) } : {}; };
             const refus = m => { socket.emit('error-message', m); };

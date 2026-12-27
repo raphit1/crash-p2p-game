@@ -32,6 +32,7 @@ module.exports = ctx => {
             return n ? x : undefined;
         },
         enJeu(player) { let t = 0; for (const m of mods) if (m.enJeu) try { t += m.enJeu(player) || 0; } catch (e) { console.error(`jeux/${m.id}.enJeu :`, e); } return t; },
+        voir(id, room, player, o) { const m = mods.find(x => x.id === id); return m && m.voir ? m.voir(room, player, o) : null; }, // « Voir tout » du panneau admin : lignes de texte
         regler: (room, player) => chacun('regler', room, player),
         fin: room => chacun('fin', room),
         detruire: room => chacun('detruire', room)

@@ -116,6 +116,10 @@ module.exports = ctx => {
 
   return {
     id: 'gr',
+    voir(room, player) {
+      const f = fiche(player), g = m => (m ? '×' + m : 'perdu'), r = reste(f);
+      return r.length ? ['Tickets à gratter : ' + r.map(t => g(t.mult)).join(', ')] : ['Prochain ticket : ' + Object.keys(TICKETS).map(t => `${TICKETS[t].nom} ${g(lotDe(t, ctx.alea.u(f.graine, 'ticket:0')))}`).join(' · ')];
+    },
     _test: { TICKETS, GRILLES, lit, lotDe, rtp },
     socket(socket) {
       const agit = (ev, fn) => socket.on(ev, (o = {}) => {

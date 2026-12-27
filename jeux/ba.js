@@ -71,6 +71,11 @@ module.exports = ctx => {
 
   return {
     id: 'ba',
+    voir(room, player) {
+      const f = table(player); let i = f.i; if (!f.d && reste(f) < COUPE) return ['Nouveau sabot à la prochaine donne'];
+      const d = f.d || distribue(() => f.cartes[i++]);
+      return [`Gagnant : ${{ j: 'Joueur', b: 'Banque', e: 'Égalité' }[d.g]} (${d.fj} à ${d.fb})`].concat(d.pj ? ['Paire Joueur'] : [], d.pb ? ['Paire Banque'] : []);
+    },
     enJeu(player) { const f = F.get(player); return f && f.d ? f.d.mise : 0; },
     regler(room, player) { const f = F.get(player); if (f && f.d) regle(room, player, f); }, // la donne est déjà tirée : on la règle
     fin(room) { for (const p of room.players) { const f = F.get(p); if (f && f.d) { ctx.io.to(p.id).emit('ba-cartes', toutVoir(f)); ctx.io.to(p.id).emit('ba-fin', regle(room, p, f)); } } },
