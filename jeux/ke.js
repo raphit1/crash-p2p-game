@@ -36,6 +36,7 @@ module.exports = ctx => {
   const vue = j => ({ id: j.id, nums: j.nums, risque: j.risque, mise: j.mise, boules: j.boules, touches: j.touches, mult: j.mult, gain: j.gain });
   return {
     id: 'ke',
+    voir(room, player) { const f = fiche(player); return ['Boules : ' + (f.jeu ? f.jeu.boules : tire(e => ctx.alea.u(f.graine, e))).slice().sort((a, b) => a - b).join(' ')]; },
     _test: { TABLES, chance, rtp, tire, gainDe },
     socket(socket) {
       const agit = (ev, fn) => socket.on(ev, (o = {}) => { if (!o || typeof o !== 'object') return; const { room, player } = ctx.trouve(socket, o.roomCode); if (room && player) fn(room, player, fiche(player), o); });

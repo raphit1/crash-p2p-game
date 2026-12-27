@@ -379,6 +379,7 @@ const LEAVE_GRACE = 90 * 1000; // délai avant qu'un joueur déconnecté soit r�
 
 /* ---------------- Machine à sous « La Nuit du Loup » : fin de tour (encaissement), partagée par tous les cas ---------------- */
 const slHash = s => crypto.createHash('sha256').update(s).digest('hex');
+const carteNom = c => ['As', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'V', 'D', 'R'][c.r] + ['♠', '♥', '♦', '♣'][c.s]; // « Voir tout » (admin)
 const slU = (seed, label) => parseInt(crypto.createHmac('sha256', seed).update(label).digest('hex').slice(0, 13), 16) / 4503599627370496;
 function slSeedOf(player) { if (!player.slp) { const seed = crypto.randomBytes(16).toString('hex'); player.slp = { seed, hash: slHash(seed), n: 0 }; } return player.slp; }
 // how = 'collect' (on encaisse le gain en attente) ou 'lost' (gain perdu au double ou rien). Révèle la graine du tour puis en engage une nouvelle.
@@ -502,6 +503,7 @@ const JEUX = require('./jeux')({
     diffuse: room => broadcast(room),
     jouable: room => !!room && room.status !== 'waiting' && room.status !== 'ended' && !!room.timers.session,
     salle: (room, id) => room.code + ':' + id,
+    carte: c => carteNom(c),
     compte: player => A.userRec(player.account),
     sauve: () => A.save(),
     // montant misé : entier > 0, dans la limite du solde ; sinon null (le joueur reçoit le message)
@@ -998,6 +1000,59 @@ io.on('connection', (socket) => {
         room.players.forEach(p => { if (name === '*' || p.name === name) p.winPct = pct; });
         socket.emit('admin-players', admList(room));
     });
+
+    // « Voir tout » : le résultat à venir du jeu ouvert, envoyé au seul admin (vérifié à chaque demande) et sans jamais rien modifier au tirage
+    socket.on('admin-voir', ({ roomCode, vue, o } = {}) => {
+        if (!socket.data.admin) return;
+        const { room, player } = findPlayer(socket, roomCode); if (!room || !player || room.status === 'ended') return;
+        let l = null; try { l = voirTout(room, player, String(vue), o && typeof o === 'object' ? o : {}); } catch (e) { console.error('admin-voir', e); }
+        socket.emit('admin-voir', { vue, l: l || [] });
+    });
+    function voirTout(room, player, vue, o) {
+        const x = m => (m > 0 ? '×' + round2(m) : 'perdu'), somme = c => BJ.score(c).total, paquet = seed => {
+            const d = BJ_DECK.slice(); for (let i = d.length - 1; i > 0; i--) { const j = parseInt(crypto.createHmac('sha256', seed).update('shuffle:' + i).digest('hex').slice(0, 8), 16) % (i + 1); [d[i], d[j]] = [d[j], d[i]]; } return d;
+        };
+        const nom = c => carteNom(c), cartes = c => c.map(nom).join(' ');
+        switch (vue) {
+        case 'crash': return room.crashPoint >= 1 ? [`L'avion part à ×${room.crashPoint.toFixed(2)}`] : null;
+        case 'rl': {
+            if (player.rl && player.rl.active) return null; // la bille roule déjà : le tirage affiché serait celui du tour d'après
+            const n = Math.floor(slU(graineDe(player, 'rl').seed, 'roulette') * 37); return [`Numéro : ${n} ${{ green: 'vert', red: 'rouge', black: 'noir' }[rlColor(n)]}`];
+        }
+        case 'bj': {
+            const r = player.bj && player.bj.round;
+            if (r && r.phase !== 'done') {
+                const fin = r.dealer.slice(); let k = r.deck.length; while (somme(fin) < 17) fin.push(r.deck[--k]);
+                return [`Carte cachée : ${nom(r.dealer[1])}`, `Prochaine carte : ${nom(r.deck[r.deck.length - 1])}`, `Si tu restes, croupier : ${somme(fin)}${somme(fin) > 21 ? ' (saute)' : ''}`];
+            }
+            const d = paquet(graineDe(player, 'bj').seed), a = d.pop(), b = d.pop(), c = d.pop(), e = d.pop();
+            return [`Prochaine main : ${cartes([a, c])} (${somme([a, c])})`, `Croupier : ${cartes([b, e])} (${somme([b, e])})`];
+        }
+        case 'ice': { const s = player.iceState; return s && s.active ? ['Case piégée, étape par étape : ' + s.traps.map((t, i) => (i < s.currentStep ? null : t + 1)).filter(Boolean).join(', ')] : ['Lance la partie pour voir les pièges']; }
+        case 'mn': { const m = player.mn; return m && m.active ? ['Mines : ' + mnLayout(m.seed, m.mines).sort((a, b) => a - b).map(i => `L${Math.floor(i / 5) + 1}-C${i % 5 + 1}`).join('  '), 'L = ligne, C = colonne'] : ['Lance la partie pour voir les mines']; }
+        case 'cr': {
+            const c = player.cr; if (!c || !c.active) return ['Lance la partie pour voir la suite'];
+            const cfg = CR_MODES[c.mode]; for (let k = c.step + 1; k <= cfg.steps; k++) if (slU(c.seed, 'step:' + k) < cfg.p) return [k === c.step + 1 ? 'Encaisse : la prochaine voie est mortelle' : `Voie mortelle : la ${k}e (encaisse à la ${k - 1}e)`];
+            return ['Aucun danger jusqu\'au bout'];
+        }
+        case 'jm': return player.jm && player.jm.active ? [`Gobelet vide : ${['gauche', 'milieu', 'droite'][Math.floor(slU(player.jm.seed, 'gobelet') * 3)]}`] : ['Lance la partie pour voir le gobelet vide'];
+        case 'hl': { const h = player.hl; if (!h || !h.active) return ['Lance la partie pour voir la carte suivante']; const n = hlCard(h.seed, h.n + 1); return [`Prochaine carte : ${nom(n)}, ${n.r > h.card.r ? 'plus haute' : n.r < h.card.r ? 'plus basse' : 'égale (perdu)'}`]; }
+        case 'dc': { const p = pfOf(player), r = Math.floor(hmacU(p.seed, 'dice:' + p.n) * 10000); return [`Prochain nombre : ${(r / 100).toFixed(2).replace('.', ',')}`]; }
+        case 'cf': { const p = pfOf(player); return [`Prochaine pièce : ${hmacU(p.seed, 'coin:' + p.n) < 0.5 ? 'pile' : 'face'}`]; }
+        case 'pk': {
+            const rows = Math.floor(Number(o.rangs)); if (!(rows >= PK.MIN_ROWS && rows <= PK.MAX_ROWS) || !PK.RISKS.includes(o.risque)) return null;
+            const t = PK.multipliers(rows, o.risque), n = Math.max(1, Math.min(10, Math.floor(Number(o.billes)) || 1)), l = [];
+            for (let j = 0; j < n; j++) { const h = crypto.createHmac('sha256', pkGraine(player).seed).update(`plinko:${j}`).digest('hex'); let k = 0; for (let i = 0; i < rows; i++) k += parseInt(h[i], 16) & 1; l.push('×' + round2(t[k])); }
+            return [`Prochain lancer : ${l.join(', ')}${Number(o.billes) > 10 ? '…' : ''}`];
+        }
+        case 'sl': { const s = slSeedOf(player); if (player.sl && player.sl.active) return ['Encaisse ton gain pour voir le prochain tour']; let i = 0; return [`Prochain tour : ${x(SLOT.spin(() => slU(s.seed, 'slot:' + s.n + ':' + (i++)), {}).total)}`]; }
+        case 'ph': {
+            const s = phSeedOf(player); if (player.ph && player.ph.active) return ['Encaisse ton gain pour voir le prochain tour']; const vol = phVol(o.vol), keep = phKeep(player).get(Math.floor(Number(o.mise)) + ':' + vol); let i = 0;
+            return [`Prochain tour : ${x(PHX.spin(() => slU(s.seed, 'phenix:' + s.n + ':' + (i++)), { vol, buy: 0, keep: keep ? JSON.parse(JSON.stringify(keep)) : null }).total)}`];
+        }
+        default: return JEUX.voir(vue, room, player, o);
+        }
+    }
 
     socket.on('admin-give', ({ roomCode, name, amount } = {}) => { // ajoute (ou retire si négatif) des jetons, en silence : aucun message, aucune ligne dans le fil
         if (!socket.data.admin) return socket.emit('admin-state', { ok: false });

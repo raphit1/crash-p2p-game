@@ -156,6 +156,21 @@ function admToggle() { const p = $('admPanel'); const open = p.style.display !==
 function admUnlock() { socket.emit('admin-unlock', { code: $('admCode').value }); $('admCode').value = ''; }
 function admRefresh() { if (S.isAdmin && $('admPanel').style.display === 'block') socket.emit('admin-list', { roomCode: S.code }); }
 function admGive(name, amount) { amount = Math.round(Number(amount)); if (!Number.isFinite(amount) || !amount) return; socket.emit('admin-give', { roomCode: S.code, name, amount }); const i = document.querySelector(`#admPanel input[data-give="${CSS.escape(name)}"]`); if (i) { i.value = ''; i.placeholder = (amount > 0 ? '+' : '') + amount + ' ✓'; setTimeout(() => { i.placeholder = 'jetons 🪙'; }, 1500); } }
+// « Voir tout » : petite pastille avec le résultat à venir du jeu ouvert. Le serveur ne répond qu'à l'admin.
+let voirOn = false; try { voirOn = localStorage.getItem('admVoir') === '1'; } catch (e) {}
+const voirCache = () => { const p = $('voirPuce'); if (p) p.style.display = 'none'; };
+function voirDemande() {
+  if (!voirOn || !S.isAdmin || !S.code || !S.view || S.view === 'hub' || S.phase === 'ended' || document.hidden) return voirCache();
+  const o = S.view === 'pk' && pkCmd ? { rangs: pkCmd.v.rangs, risque: pkCmd.v.risque, billes: pkCmd.v.billes } : S.view === 'ph' ? { vol: PH.vol, mise: parseInt($('phBet').value) || 0 } : {};
+  socket.emit('admin-voir', { roomCode: S.code, vue: S.view, o });
+}
+setInterval(voirDemande, 600);
+document.addEventListener('change', e => { if (e.target.id !== 'admVoir') return; voirOn = e.target.checked; try { localStorage.setItem('admVoir', voirOn ? '1' : '0'); } catch (x) {} voirDemande(); });
+socket.on('admin-voir', d => {
+  if (!voirOn || d.vue !== S.view || !d.l.length) return voirCache();
+  let p = $('voirPuce'); if (!p) { p = document.createElement('div'); p.id = 'voirPuce'; p.innerHTML = Kit.icone('oeil', 18) + '<div></div>'; document.body.appendChild(p); p.addEventListener('click', () => p.classList.toggle('plie')); }
+  const h = d.l.map(esc).join('<br>'); if (p._h !== h) { p._h = h; p.lastElementChild.innerHTML = h; } p.style.display = 'flex';
+});
 function admSet(name, pct) { socket.emit('admin-set', { roomCode: S.code, name, pct }); }
 socket.on('admin-state', d => {
   S.isAdmin = !!d.ok; if (d.ok) { $('whoami').innerHTML = nm(S.myName || ''); $('admGear').classList.add('adm-on'); if (S.code) $('admGear').style.display = 'block'; }
@@ -166,7 +181,8 @@ socket.on('admin-state', d => {
 // Rendu "clé par joueur" : on ne reconstruit jamais une ligne qu'on est en train d'éditer (c'était le bug qui effaçait ce que tu tapais)
 socket.on('admin-players', list => {
   const body = $('admBody');
-  if (!body.querySelector('#admHead')) body.innerHTML = '<div id="admHead" style="margin-bottom:6px;color:#a78bfa;font-size:13px">🎭 % du bénéfice touché à chaque victoire (100 = normal, sans limite). Tape un nombre puis OK ou Entrée. Ligne « jetons » : ajoute des jetons en silence (négatif = retire).</div><div id="admAll"></div><div id="admRows"></div>';
+  if (!body.querySelector('#admHead')) body.innerHTML = '<div id="admHead" style="margin-bottom:6px;color:#a78bfa;font-size:13px">🎭 % du bénéfice touché à chaque victoire (100 = normal, sans limite). Tape un nombre puis OK ou Entrée. Ligne « jetons » : ajoute des jetons en silence (négatif = retire).</div><label class="adm-voir"><input type="checkbox" id="admVoir"><span><b>Voir tout</b><small>Affiche le résultat à venir dans les jeux. Toi seul le vois.</small></span></label><div id="admAll"></div><div id="admRows"></div>';
+  $('admVoir').checked = voirOn;
   const btns = n => `<button class="adm-q" data-act="set" data-n="${esc(n)}" data-v="0">0</button><button class="adm-q" data-act="set" data-n="${esc(n)}" data-v="100">100</button><button class="adm-q" data-act="div" data-n="${esc(n)}">÷2</button><button class="adm-q dbl" data-act="mul" data-n="${esc(n)}">×2</button>`;
   const card = (n, label) => `<div class="adm-card" data-card="${esc(n)}"><div class="adm-head"><b>${label}</b><small class="adm-info"></small></div><div class="adm-ctl"><input type="number" min="0" step="any" inputmode="decimal" data-name="${esc(n)}" placeholder="%"><button class="adm-q ok" data-act="ok" data-n="${esc(n)}">OK</button>${btns(n)}</div><div class="adm-ctl" style="margin-top:8px"><input type="number" step="1" inputmode="numeric" data-give="${esc(n)}" placeholder="jetons 🪙"><button class="adm-q ok" data-act="give" data-n="${esc(n)}">OK</button>${[100, 500, 1000, 5000, 10000].map(v => `<button class="adm-q" data-act="fill" data-n="${esc(n)}" data-v="${v}">${v >= 1000 ? v / 1000 + 'k' : v}</button>`).join('')}</div></div>`;
   if (!$('admAll').firstChild) $('admAll').innerHTML = card('*', 'Tout le monde');

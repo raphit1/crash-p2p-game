@@ -83,6 +83,11 @@ module.exports = ctx => {
 
   return {
     id: 'pd',
+    voir(room, player) {
+      const t = T.get(room.code), f = t && t.j.get(player.account); if (!f || !f.graine) return null;
+      const l = []; for (let j = 0; j < 10; j++) { let u = ctx.alea.u(f.graine, 'bille:' + j), k = 0; for (let i = 0; i < RANGS; i++) { u *= 2; if (u >= 1) { k++; u -= 1; } } l.push(k + 1); }
+      return [`Prochaines billes, case (1 à ${RANGS + 1} depuis la gauche) : ${l.join(', ')}`];
+    },
     socket(socket) {
       socket.on('pd-heure', (_, rep) => { if (typeof rep === 'function') rep(Date.now()); });
       socket.on('pd-entre', ({ roomCode } = {}) => {
