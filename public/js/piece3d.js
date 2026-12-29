@@ -225,7 +225,8 @@ const Piece3D = (() => {
   // métaux de la boutique : f0 couleur du métal, f1 couleur des creux, x = [rugosité en plus, creux en métal 1 / en pierre 0, motif (1 météorite, 2 acier bleui), hauteur où finissent les creux], g = gravure (1 : la reine et les lauriers)
   const METAUX = {
     or: { f0: [1, .705, .285] }, argent: { f0: [.90, .905, .92], f1: [.52, .525, .55], x: [.02, 1, 0, .16], g: 1 }, bronze: { f0: [.66, .36, .17], f1: [.075, .055, .04], x: [.10, 1, 0, .34], g: 1 },
-    bleui: { f0: [.05, .11, .46], x: [-.03, 1, 2, 0] }, onyx: { f0: [1, .70, .30], f1: [.006, .006, .008], x: [0, 0, 0, .30] }, meteore: { f0: [.74, .75, .78], f1: [.42, .42, .45], x: [.03, 1, 1, .20], g: 1 }
+    bleui: { f0: [.05, .11, .46], x: [-.03, 1, 2, 0] }, onyx: { f0: [1, .70, .30], f1: [.006, .006, .008], x: [0, 0, 0, .30] }, meteore: { f0: [.74, .75, .78], f1: [.42, .42, .45], x: [.03, 1, 1, .20], g: 1 },
+    orrosep: { f0: [1, .56, .42] }, emeraude: { f0: [1, .70, .30], f1: [.004, .16, .065], x: [-.04, 0, 0, .30] }, rubis: { f0: [1, .70, .30], f1: [.26, .004, .018], x: [-.04, 0, 0, .30] }
   };
   const metal = id => METAUX[id || (typeof Skins !== 'undefined' && Skins ? Skins.mien('piece') : 'or')] || METAUX.or;
   const textures = (R, id) => { const g = metal(id).g ? '/img/skins/pieces/g-' : '/img/cf/g-'; return Promise.all([R.image(g + 'pile.webp'), R.image(g + 'face.webp')]); };

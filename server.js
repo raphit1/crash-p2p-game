@@ -607,13 +607,14 @@ io.on('connection', (socket) => {
         }
         room.players.push(newPlayer(socket, name, room.players.length === 0, MISE_PUBLIQUE)); socket.join(room.code); return room;
     }
+    const arrive = (s, r, n) => { if (r.publique && r.players.length > 1 && !r.timers.session) startSessionTimer(r); /* à deux, la partie publique démarre */ if (r.players.length > 1) s.to(r.code).emit('entree', { n, cos: A.cosOf(A.key(n)), e: (GEM.portes(A.userRec(A.key(n))) || {}).entree || 'simple' }); }; // l'entrée en table, vue par les autres
     socket.on('jouer-public', ({ code, duree } = {}) => {
         const name = socket.data.user; if (!name) return socket.emit('error-message', 'Connecte-toi d\'abord !');
         if (accountRooms(A.key(name)).some(r => r.status !== 'ended')) return resumeRoom(socket, name);
         const vise = String(code || ''); if (vise && vise !== 'neuve' && !ouvertes().some(r => r.code === vise)) return socket.emit('error-message', 'Cette table vient de se remplir ou de se terminer.');
         const room = jouePublic(name, vise, duree);
         socket.emit('joined-success', publicRoom(room)); socket.emit('bet-feed', feedVue(room)); socket.emit('chat-log', room.chat || []);
-        socket.emit('navigate-to-game', { gameName: room.selectedGame, room: publicRoom(room) }); broadcast(room);
+        socket.emit('navigate-to-game', { gameName: room.selectedGame, room: publicRoom(room) }); broadcast(room); arrive(socket, room, name);
     });
     socket.on('rematch', ({ roomCode } = {}) => {
         const name = socket.data.user, room = rooms[String(roomCode || '').trim().toUpperCase().replace(/^CRASH-/, '')];
@@ -741,7 +742,7 @@ io.on('connection', (socket) => {
         if (room.status !== 'waiting') {
             socket.emit('navigate-to-game', { gameName: room.selectedGame, room: publicRoom(room) });
         }
-        broadcast(room);
+        broadcast(room); arrive(socket, room, name);
     });
 
     socket.on('launch-game-lobby', ({ roomCode, gameName } = {}) => {
@@ -826,6 +827,7 @@ io.on('connection', (socket) => {
     socket.on('q-get', () => { const u = meUser(); if (u) socket.emit('q-state', qState(u)); });
     const qClaimed = (u, xp, g0) => { const before = XPL.levelInfo(u.xp - xp).level; A.save(); socket.emit('xp-gain', { gain: xp, why: 'Quête', from: before, info: XPL.levelInfo(u.xp), gem: GEM.solde(u) - g0 }); socket.emit('bout-etat', GEM.vue(u)); socket.emit('q-state', qState(u)); accountRooms(A.key(socket.data.user)).forEach(r => broadcast(r)); };
     socket.on('q-claim', ({ id } = {}) => { const u = meUser(); if (!u) return; const g0 = GEM.solde(u), xp = Q.claim(u, String(id || '')); if (xp) qClaimed(u, xp, g0); });
+    socket.on('q-change', ({ id } = {}) => { const u = meUser(); if (u && Q.change(u, id)) { A.saveSoon(); socket.emit('q-state', qState(u)); } });
     socket.on('q-claim-all', () => { const u = meUser(); if (!u) return; const g0 = GEM.solde(u), r = Q.claimAll(u); if (r.xp) qClaimed(u, r.xp, g0); });
     socket.on('gen-get', () => { if (socket.data.user) socket.emit('gen-data', { board: A.leaderboard(50), me: socket.data.user }); });
 
@@ -1960,6 +1962,7 @@ function endSession(room) {
         net: settled.rows[i].netCents / 100,
         netCents: settled.rows[i].netCents,
         cos: A.cosOf(p.account), // avatar et cadre, pour le podium
+        ef: (GEM.portes(A.userRec(p.account)) || {}).effet, // l'effet du vainqueur éclate sur le podium
         stats: p.stats
     })).sort((a, b) => b.netCents - a.netCents || b.finalBalance - a.finalBalance);
     if (room.publique) { leaderboard.forEach(p => { p.net = p.netCents = 0; p.payout = p.stake; }); leaderboard.sort((a, b) => b.performance - a.performance || b.finalBalance - a.finalBalance); } // aucun enjeu entre inconnus

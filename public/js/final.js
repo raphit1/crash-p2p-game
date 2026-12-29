@@ -178,6 +178,7 @@ const Fin = (() => {
         if (!seul && !court && !clos) { [2, 3].forEach(k => marches[k - 1] && allume(k, .3)); titre('Et la première place', 'revient à…', '', 'attente'); son('roulement_tambour', { v: .8 }); await pause(1750); }
         if (clos) return; [2, 3].forEach(k => marches[k - 1] && allume(k, .8));
         if (egal) titre('Personne ne se détache', 'Égalité parfaite', '', 'or'); else if (seul) titre(perdu ? 'Cette fois' : 'Belle soirée', perdu ? 'La maison gagne' : nm(gagne.name), fmtPctG(reste(gagne)), 'or'); else titre(moi(gagne.name) ? 'Tu remportes la partie' : 'Victoire de', nm(gagne.name), d.publique ? fmtPctG(reste(gagne)) : `${gagne.net >= 0 ? '+' : ''}${eur(gagne.net)}`, 'or');
+        if (!perdu && !egal && gagne.ef && gagne.ef !== 'pieces' && !statique && Skins) Skins.effets().then(E => { const a = $e('.po-m.m1 .po-av'); if (a && !clos) E.joue(gagne.ef, a, 1.6); }).catch(() => {}); // l'effet de gain du vainqueur
         if (!perdu) { son('fanfare', { v: .95 }); son('applaudissements', { v: .55, delai: 1.4 }); }
         const f = monte(1); if (!perdu && !statique) { await pause(500); if (!clos) { feu = performance.now(); if (vite) feu -= 900; } } await f; if (clos) return; $e('.po-cam').classList.add('sacre');
         await pause(court ? 1900 : 1500); if (clos) return; if (court) return ferme('fin'); el.classList.add('choix');

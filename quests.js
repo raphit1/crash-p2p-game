@@ -21,8 +21,8 @@ const nf = n => n.toLocaleString('fr-FR');
 function text(spec, t) {
     const [m, g] = spec.split(':');
     const gm = g ? (GN[g] || g) : '';
-    if (m === 'b') return `${g ? gm + ' : joue' : 'Joue'} ${t} manche${t > 1 ? 's' : ''}`;
-    if (m === 'w') return `${g ? gm + ' : gagne' : 'Gagne'} ${t} fois`;
+    if (m === 'b') return `${g ? gm + '\u00a0: joue' : 'Joue'} ${t} manche${t > 1 ? 's' : ''}`;
+    if (m === 'w') return `${g ? gm + '\u00a0: gagne' : 'Gagne'} ${t} fois`;
     if (/^m\d+$/.test(m)) return `Fais ${t > 1 ? t + ' gains' : 'un gain'} à ×${m.slice(1)} ou plus`;
     if (m === 'wg') return `Mise ${nf(t)} jetons au total`;
     if (m === 'gn') return `Gagne ${nf(t)} jetons au total`;
@@ -42,6 +42,7 @@ const POOLS = {
     hour: { label: '⏱️ Horaire', every: '1 h', count: 3, tpl: [
         ['b', 15, 50], ['w', 8, 60], ['m3', 2, 70], ['m5', 1, 80], ['wg', 3000, 60], ['gn', 2000, 70], ['dist', 4, 80], ['msg', 5, 40],
         ...['crash', 'pk', 'rl', 'bj', 'mn', 'dc', 'cf', 'hl', 'sl', 'ice', 'cr', 'ar', 'jm', 'ph'].map(g => ['b:' + g, 8, 55])] },
+    star: { label: 'Jeu du jour', every: 'minuit', count: 1, tpl: Object.keys(GN).map(g => ['b:' + g, 20, 220]) },
     day: { label: '📅 Du jour', every: 'minuit', count: 4, tpl: [
         ['b', 60, 150], ['w', 30, 170], ['m5', 3, 200], ['m10', 1, 220], ['wg', 20000, 160], ['gn', 15000, 180], ['dist', 6, 200], ['sess', 2, 150], ['su', 1, 180], ['msg', 20, 120], ['ch', 1, 250],
         ...GAMES.filter(g => ANCIENS.has(g)).map(g => ['b:' + g, 25, 170]), ...['crash', 'pk', 'rl', 'sl'].map(g => ['w:' + g, 12, 190]), ['b:ph', 25, 170], ['w:ph', 12, 190], ...GAMES.filter(g => !ANCIENS.has(g) && g !== 'ph').map(g => ['b:' + g, 15, 170])] }, // les nouveaux toujours à la fin : les quêtes en cours gardent leur numéro
@@ -81,13 +82,14 @@ function windowOf(per, now) { // { key, left (ms avant le renouvellement) }
     if (per === 'flash') return { key: String(Math.floor(now / 300000)), left: 300000 - (now % 300000) };
     if (per === 'hour') return { key: String(Math.floor(now / 3600000)), left: 3600000 - (now % 3600000) };
     const dayLeft = (86400 - parisSecs(now)) * 1000;
-    if (per === 'day') return { key: parisDate(now), left: dayLeft };
+    if (per === 'day' || per === 'star') return { key: parisDate(now), left: dayLeft };
     const back = (parisDow(now) + 6) % 7; // jours écoulés depuis lundi
     return { key: parisDate(now - back * 86400000), left: dayLeft + (6 - back) * 86400000 };
 }
 
 const pick = (arr, n) => { const a = arr.slice(), out = []; while (out.length < n && a.length) out.push(a.splice(Math.floor(Math.random() * a.length), 1)[0]); return out; };
 function generate(per) { // choisit des modèles de familles différentes (pas deux « rounds » identiques…)
+    if (per === 'star') { const n = GEM.jourDe(), L = POOLS.star.tpl.length; return [{ i: 'star:' + (n * 7 + Math.floor(n / L)) % L, p: 0, c: 0 }]; } // le même jeu pour tout le monde
     const P = POOLS[per], idx = P.tpl.map((_, i) => i), chosen = [], seen = new Set();
     pick(idx, idx.length).forEach(i => { const sp = P.tpl[i][0].split(':')[0] + (P.tpl[i][0].includes(':') ? ':' + P.tpl[i][0].split(':')[1] : ''); if (chosen.length < P.count && !seen.has(sp)) { chosen.push(i); seen.add(sp); } });
     return chosen.map(i => ({ i: per + ':' + i, p: 0, c: 0 }));
@@ -140,8 +142,9 @@ function event(u, ev, now = Date.now()) {
 function view(u, now = Date.now()) {
     const q = ensure(u, now);
     const pools = Object.keys(POOLS).map(per => ({
-        per, label: POOLS[per].label, left: windowOf(per, now).left,
-        items: q[per].it.map((it, n) => { const T = TPL[it.i]; return { id: per + '#' + n, ic: ICON(T.spec), text: text(T.spec, T.t), p: it.p, t: T.t, xp: T.xp, c: it.c }; })
+        per, label: POOLS[per].label.replace(/^[^A-Za-zÀ-ÿ]+/, ''), left: windowOf(per, now).left, r: per === 'star' || per === 'flash' || q[per].r ? 0 : 1, // r : un échange encore possible
+        bonus: GEM.GAINS.serie[per] ? { g: GEM.GAINS.serie[per], c: q[per].b ? 1 : 0, n: q[per].it.filter(i => i.c).length, t: q[per].it.length } : null,
+        items: q[per].it.map((it, n) => { const T = TPL[it.i]; return { id: per + '#' + n, ic: ICON(T.spec), text: text(T.spec, T.t), p: it.p, t: T.t, xp: T.xp, g: GEM.GAINS.quete[per], j: T.spec.split(':')[1], c: it.c }; })
     }));
     // permanentes : on garde l'ordre des familles, avec la progression
     const life = LIFE.map(l => ({ id: l.id, ic: ICON(l.spec), text: text(l.spec, l.t), p: Math.min(l.t, u.lc[l.spec] || 0), t: l.t, xp: l.xp, c: u.qc.includes(l.id) ? 1 : 0, f: l.spec }));
@@ -155,15 +158,23 @@ function claim(u, id, now = Date.now()) {
         const l = LIFE_BY_ID[id]; if (!l || u.qc.includes(id) || (u.lc[l.spec] || 0) < l.t) return 0;
         u.qc.push(id); u.xp = (u.xp || 0) + l.xp; GEM.quete(u, id, l.xp); return l.xp;
     }
+    if (id.startsWith('B:')) { const P = q[id.slice(2)], xp = { flash: 20, hour: 60, day: 250, week: 900 }[id.slice(2)]; if (!P || !xp || P.b || !P.it.every(i => i.c)) return 0; P.b = 1; u.xp = (u.xp || 0) + xp; GEM.quete(u, id, xp); return xp; } // toute la série faite : le coffre
     const [per, n] = id.split('#'); const P = q[per]; const it = P && P.it && P.it[+n]; if (!it) return 0;
     const T = TPL[it.i]; if (!T || it.c || it.p < T.t) return 0;
     it.c = 1; u.xp = (u.xp || 0) + T.xp; GEM.quete(u, id, T.xp); return T.xp;
 }
+// échanger une quête qui ne plaît pas : une fois par période
+function change(u, id, now = Date.now()) {
+    const q = ensure(u, now), [per, n] = String(id).split('#'), P = q[per], it = P && P.it[+n]; if (!it || P.r || per === 'star' || per === 'flash' || it.c || it.p >= (TPL[it.i] || {}).t) return false;
+    const fam = i => (TPL[i] || { spec: '' }).spec, pris = new Set(P.it.map(x => fam(x.i))), L = POOLS[per].tpl.map((_, i) => per + ':' + i).filter(i => !pris.has(fam(i))); if (!L.length) return false;
+    P.it[+n] = { i: L[Math.floor(Math.random() * L.length)], p: 0, c: 0 }; P.r = 1; return true;
+}
 function claimAll(u, now = Date.now()) {
     const v = view(u, now); let total = 0, n = 0;
     v.pools.forEach(p => p.items.forEach(i => { if (!i.c && i.p >= i.t) { const g = claim(u, i.id, now); if (g) { total += g; n++; } } }));
+    v.pools.forEach(p => { if (p.bonus) { const g = claim(u, 'B:' + p.per, now); if (g) { total += g; n++; } } });
     v.life.forEach(i => { if (!i.c && i.p >= i.t) { const g = claim(u, i.id, now); if (g) { total += g; n++; } } });
     return { xp: total, n };
 }
 const grantXp = (u, n) => { u.xp = Math.max(0, (u.xp || 0) + Math.floor(n)); return u.xp; };
-module.exports = { ensure, event, view, claim, claimAll, grantXp, GN };
+module.exports = { ensure, event, view, claim, claimAll, change, grantXp, GN };

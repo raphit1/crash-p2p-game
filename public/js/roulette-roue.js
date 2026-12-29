@@ -159,7 +159,10 @@ const RlRoue = (() => {
   const HABITS = {
     argentee: { bois: [.060, .058, .064], met: [.80, .82, .86], bille: [.62, .64, .68], nature: [1, 0, 0, 0], leger: 'grayscale(1) brightness(.92)' },
     orrose: { bois: [.25, .055, .085], met: [1., .60, .47], bille: [.93, .86, .84], nature: [.12, 0, .22, 0], leger: 'hue-rotate(-18deg) saturate(1.1)' },
-    cadran: { bois: [.018, .040, .165], met: [.74, .82, .96], bille: [.70, .82, 1.], nature: [0, .55, .45, 0], leger: 'grayscale(.7) hue-rotate(190deg) saturate(1.6)' }
+    cadran: { bois: [.018, .040, .165], met: [.74, .82, .96], bille: [.70, .82, 1.], nature: [0, .55, .45, 0], leger: 'grayscale(.7) hue-rotate(190deg) saturate(1.6)' },
+    nuitneon: { bois: [.016, .010, .030], met: [.55, .26, 1.], bille: [.30, .95, 1.], nature: [0, 1.1, 0, 0], leger: 'hue-rotate(240deg) saturate(1.3) brightness(.9)' },
+    ivoire: { bois: [.62, .55, .44], met: [1., .72, .30], bille: [.03, .03, .035], nature: [.35, 0, 0, 0], leger: 'brightness(1.25) saturate(.6)' },
+    laque: { bois: [.46, .018, .010], met: [1., .70, .27], bille: [1., .82, .45], nature: [.9, 0, 0, 0], leger: 'saturate(1.6) hue-rotate(-12deg)' }
   };
   const IMAGES = { fondA: ['tFA'], lumA: ['tLA'], refA: ['tGA'], bande: ['tBande', 1], placage: ['tBois', 1], env: ['tEnv'], tourelle: ['tTour'] }, PLUS = { fondB: ['tFB'], lumB: ['tLB'], refB: ['tGB'] };
   const chargees = {}; // images partagées entre les deux roulettes

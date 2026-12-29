@@ -50,7 +50,7 @@ $('meBtn').addEventListener('click', () => { if (meOpen) closeMe(); else openMe(
 const fmtT = ms => { ms = Math.max(0, ms); const s = Math.ceil(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60; return d ? `${d} j ${h} h` : h ? `${h} h ${String(m).padStart(2, '0')}` : `${m}:${String(ss).padStart(2, '0')}`; };
 function meHero() {
   const d = meD, i = d.info, pct = i.need ? Math.round(i.into / i.need * 100) : 100, ti = TIERS[d.cos.ti];
-  return `<div class="me-hero"><div class="me-av">${avHTML(d.name, d.cos, 120)}</div><div class="me-id"><div class="me-name">${nm(d.name)}</div><div class="me-title" style="--fc:${ti.c}">${esc(ti.t)}</div><div class="me-rank" style="color:${TIERS[d.top].c}">Rang ${esc(TIERS[d.top].n)}</div>
+  return `<div class="me-hero jo-ban" style="${banniereDe(d.cos)}"><div class="me-av">${avHTML(d.name, d.cos, 120)}</div><div class="me-id"><div class="me-name">${nm(d.name)}</div><div class="me-title" style="--fc:${ti.c}">${esc(ti.t)}</div><div class="me-rank" style="color:${TIERS[d.top].c}">Rang ${esc(TIERS[d.top].n)}</div>
     <div class="xpbar"><i style="width:${pct}%"></i></div><div class="xpl"><b>Niveau ${i.level}</b><span>${i.need ? fmtN(i.into) + ' / ' + fmtN(i.need) + ' XP' : 'MAX'}</span></div></div></div>`;
 }
 function meRender() {
@@ -71,12 +71,13 @@ function meRender() {
   const b = meEl.querySelector('.me-body'); if (b) b.scrollTop = top;
   if (meTab === 'q') qRender();
 }
-const claimable = () => qS ? [...qS.pools.flatMap(p => p.items), ...qS.life].filter(i => !i.c && i.p >= i.t).length : 0;
+const claimable = () => qS ? [...qS.pools.flatMap(p => p.items), ...qS.life].filter(i => !i.c && i.p >= i.t).length + qS.pools.filter(p => p.bonus && !p.bonus.c && p.bonus.n === p.bonus.t).length : 0;
+const imgJeu = id => { const j = CATALOGUE.find(x => x.id === id), t = j && [...document.querySelectorAll('.app-tile')].find(e => e.dataset.nom === j.nom || (e.getAttribute('onclick') || '').includes(`'${j.nom}'`)), i = t && t.querySelector('.app-icon'); return i ? i.innerHTML : ''; };
 
 /* ----- Quêtes ----- */
-function qItem(i) {
+function qItem(i, ch) {
   const ok = i.p >= i.t, pct = Math.min(100, Math.round(i.p / i.t * 100));
-  return `<div class="qi${i.c ? ' cl' : ok ? ' ok' : ''}"><span class="qic">${glyphe(i.ic, 22)}</span><div class="qt"><b>${esc(i.text)}</b><div class="qbar"><i style="width:${pct}%"></i></div><small>${fmtN(i.p)} / ${fmtN(i.t)}</small></div><div class="qr"><span>+${fmtN(i.xp)} XP</span>${i.c ? '<em>Récupérée</em>' : ok ? `<button data-a="claim" data-id="${esc(i.id)}">Récupérer</button>` : ''}</div></div>`;
+  return `<div class="qi${i.c ? ' cl' : ok ? ' ok' : ''}">${i.j && imgJeu(i.j) ? `<span class="qic q-img">${imgJeu(i.j)}</span>` : `<span class="qic">${glyphe(i.ic, 22)}</span>`}<div class="qt"><b>${esc(i.text)}</b><div class="qbar"><i style="width:${pct}%"></i></div><small>${fmtN(i.p)} / ${fmtN(i.t)}</small></div><div class="qr"><span>${i.g ? `${Kit.icone('gemme', 14)}${i.g}, ` : ''}+${fmtN(i.xp)} XP</span>${i.c ? '<em>Récupérée</em>' : ok ? `<button data-a="claim" data-id="${esc(i.id)}">Récupérer</button>` : ch === true ? `<button class="q-ch" data-a="qchange" data-id="${esc(i.id)}" aria-label="Échanger cette quête">${Kit.icone('relancer', 16)}Changer</button>` : ''}</div></div>`;
 }
 let qLife = false;
 function qRender() {
@@ -84,7 +85,10 @@ function qRender() {
   if (!qS) { box.innerHTML = '<div class="feed-empty">Chargement…</div>'; return; }
   const n = claimable();
   let h = `<div class="q-top"><div class="q-sw"><button data-a="qmode" data-m="0" class="${qLife ? '' : 'on'}">À durée limitée</button><button data-a="qmode" data-m="1" class="${qLife ? 'on' : ''}">Permanentes</button></div>${n ? `<button class="q-all" data-a="claimall">Tout récupérer (${n})</button>` : ''}</div>`;
-  if (!qLife) h += qS.pools.map(p => `<div class="q-sec"><div class="q-h"><b>${p.label}</b><span>Nouvelles dans <em class="qtime" data-ex="${qAt + p.left}">${fmtT(p.left)}</em></span></div>${p.items.map(qItem).join('')}</div>`).join('');
+  // le jeu du jour en grand, puis chaque période avec son coffre
+  const star = qS.pools.find(p => p.per === 'star'), si = star && star.items[0], coffre = p => { const b = p.bonus; if (!b) return ''; const ok = b.n === b.t && !b.c; return `<div class="q-cof${ok ? ' ok' : ''}${b.c ? ' cl' : ''}">${Kit.icone('cadeau', 22)}<div><b>${b.c ? 'Coffre ouvert' : `Récupère les ${b.t} pour ouvrir le coffre`}</b><span>${Array.from({ length: b.t }, (_, i) => `<i class="${i < b.n ? 'on' : ''}"></i>`).join('')}</span></div>${ok ? `<button data-a="claim" data-id="B:${p.per}">Ouvrir</button>` : `<em>${Kit.icone('gemme', 15)}${b.g}</em>`}</div>`; };
+  if (!qLife && si) { const ok = si.p >= si.t; h += `<div class="q-star">${imgJeu(si.j)}<div><small>Jeu du jour, encore <em class="qtime" data-ex="${qAt + star.left}">${fmtT(star.left)}</em></small><b>${esc(si.text)}</b><div class="qbar"><i style="width:${Math.min(100, si.p / si.t * 100)}%"></i></div><p><span>${fmtN(si.p)} / ${fmtN(si.t)}</span><span>${Kit.icone('gemme', 16)}${si.g} et ${fmtN(si.xp)} XP</span></p>${si.c ? '<strong>Récupérée</strong>' : ok ? `<button data-a="claim" data-id="${si.id}">Récupérer</button>` : ''}</div></div>`; }
+  if (!qLife) h += qS.pools.filter(p => p !== star).map(p => `<div class="q-sec"><div class="q-h"><b>${p.label}</b><span>Nouvelles dans <em class="qtime" data-ex="${qAt + p.left}">${fmtT(p.left)}</em></span></div>${p.items.map(i => qItem(i, !!p.r)).join('')}${coffre(p)}</div>`).join('');
   else {
     const fams = []; qS.life.forEach(q => { let f = fams.find(x => x.f === q.f); if (!f) fams.push(f = { f: q.f, items: [] }); f.items.push(q); });
     // dans chaque famille : on montre les paliers récupérés (repliés) + le prochain
@@ -156,6 +160,7 @@ meEl.addEventListener('click', e => {
   else if (a === 'tab') { meTab = b.dataset.t; meRender(); if (meTab === 'q') socket.emit('q-get'); }
   else if (a === 'qmode') { qLife = b.dataset.m === '1'; qRender(); }
   else if (a === 'claim') socket.emit('q-claim', { id: b.dataset.id });
+  else if (a === 'qchange') socket.emit('q-change', { id: b.dataset.id });
   else if (a === 'claimall') socket.emit('q-claim-all');
   else if (a === 'fr') socket.emit('me-cos', { fr: +b.dataset.k, ti: meD.cos.ti });
   else if (a === 'ti') socket.emit('me-cos', { fr: meD.cos.fr, ti: +b.dataset.k });
@@ -173,5 +178,5 @@ Object.assign(window, { openMe, closeMe });
 // Carte d'en-tête d'un profil consulté depuis le classement
 function profHero(p) {
   const c = p.cos || { lv: 1, fr: 0, ti: 0, av: 0 }, ti = TIERS[c.ti | 0];
-  return `<div class="ph"><div>${avHTML(p.name, c, 86)}</div><div class="ph-t"><div class="me-name" style="font-size:19px">${nm(p.name)}</div><div class="me-title" style="--fc:${ti.c}">${esc(ti.t)}</div><div class="ch-note" style="text-align:left">Niveau ${c.lv} · membre depuis le ${new Date(p.since).toLocaleDateString('fr-FR')}</div></div></div>`;
+  return `<div class="ph jo-ban" style="${banniereDe(c)}"><div>${avHTML(p.name, c, 86)}</div><div class="ph-t"><div class="me-name" style="font-size:19px">${nm(p.name)}</div><div class="me-title" style="--fc:${ti.c}">${esc(ti.t)}</div><div class="ch-note" style="text-align:left">Niveau ${c.lv} · membre depuis le ${new Date(p.since).toLocaleDateString('fr-FR')}</div></div></div>`;
 }

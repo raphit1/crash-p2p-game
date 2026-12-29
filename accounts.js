@@ -194,7 +194,8 @@ const userRec = k => boost(db.users[k], k) || null;
 function cosOf(k) {
     const u = boost(db.users[k], k); if (!u) return { lv: 1, fr: 0, ti: 0, av: 0 };
     const lv = XP.levelInfo(u.xp).level, top = XP.tierFor(lv);
-    return { lv, fr: u.cf == null ? Math.min(top, 9) : Math.min(u.cf, top), ti: u.ct == null ? Math.min(top, 9) : Math.min(u.ct, top), av: u.avv || 0 };
+    const e = (u.bo && u.bo.e) || {}, plus = {}; if (e.cadre) plus.cb = e.cadre; if (e.ban) plus.bn = e.ban; // cadre et bannière de la boutique
+    return { ...plus, lv, fr: u.cf == null ? Math.min(top, 9) : Math.min(u.cf, top), ti: u.ct == null ? Math.min(top, 9) : Math.min(u.ct, top), av: u.avv || 0 };
 }
 function setCos(k, fr, ti) {
     const u = boost(db.users[k], k); if (!u) return false;
