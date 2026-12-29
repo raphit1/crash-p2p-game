@@ -177,7 +177,7 @@ const Fin = (() => {
         for (const k of [3, 2]) if (marches[k - 1]) { titre(RANG[k], nm(lb[k - 1].name)); await monte(k); await pause(court ? 330 : 1050); }
         if (!seul && !court && !clos) { [2, 3].forEach(k => marches[k - 1] && allume(k, .3)); titre('Et la première place', 'revient à…', '', 'attente'); son('roulement_tambour', { v: .8 }); await pause(1750); }
         if (clos) return; [2, 3].forEach(k => marches[k - 1] && allume(k, .8));
-        if (egal) titre('Personne ne se détache', 'Égalité parfaite', '', 'or'); else if (seul) titre(perdu ? 'Cette fois' : 'Belle soirée', perdu ? 'La maison gagne' : nm(gagne.name), fmtPctG(reste(gagne)), 'or'); else titre(moi(gagne.name) ? 'Tu remportes la partie' : 'Victoire de', nm(gagne.name), `${gagne.net >= 0 ? '+' : ''}${eur(gagne.net)}`, 'or');
+        if (egal) titre('Personne ne se détache', 'Égalité parfaite', '', 'or'); else if (seul) titre(perdu ? 'Cette fois' : 'Belle soirée', perdu ? 'La maison gagne' : nm(gagne.name), fmtPctG(reste(gagne)), 'or'); else titre(moi(gagne.name) ? 'Tu remportes la partie' : 'Victoire de', nm(gagne.name), d.publique ? fmtPctG(reste(gagne)) : `${gagne.net >= 0 ? '+' : ''}${eur(gagne.net)}`, 'or');
         if (!perdu) { son('fanfare', { v: .95 }); son('applaudissements', { v: .55, delai: 1.4 }); }
         const f = monte(1); if (!perdu && !statique) { await pause(500); if (!clos) { feu = performance.now(); if (vite) feu -= 900; } } await f; if (clos) return; $e('.po-cam').classList.add('sacre');
         await pause(court ? 1900 : 1500); if (clos) return; if (court) return ferme('fin'); el.classList.add('choix');
@@ -280,7 +280,7 @@ const Fin = (() => {
       if (or && !(seul && g0.performance < 0)) x.drawImage(or, W / 2 - 170, 170, 340, 340); rond(g0, av[0], W / 2, 600, 112, ANN[0]);
       const egal = !seul && lb.every(p => p.netCents === g0.netCents && p.finalBalance === g0.finalBalance);
       txt(seul ? 'Ma partie' : egal ? 'Personne ne se détache' : 'Remporte la soirée', W / 2, 778, '500 36px Inter', 'rgba(255,255,255,.72)', 'center'); txt(egal ? 'Égalité parfaite' : g0.name, W / 2, 880, '800 108px Bricolage', orG(880, 84), 'center', 900);
-      txt(fmtPctG(g0.performance * 100) + (seul ? '' : `   ${g0.net > 0 ? '+' : ''}${eur(g0.net)}`), W / 2, 958, '400 58px Anton', '#fff', 'center');
+      txt(fmtPctG(g0.performance * 100) + (seul || d.publique ? '' : `   ${g0.net > 0 ? '+' : ''}${eur(g0.net)}`), W / 2, 958, '400 58px Anton', '#fff', 'center');
       let y = 1050; const carte = (X, Y, L, h, r = 34) => { x.beginPath(); x.roundRect(X, Y, L, h, r); x.fillStyle = 'rgba(255,255,255,.065)'; x.fill(); x.lineWidth = 2; x.strokeStyle = 'rgba(255,255,255,.1)'; x.stroke(); };
       // autres joueurs
       const au = lb.slice(1, 5), hp = au.length > 2 ? 94 : 104; au.forEach((p, i) => { carte(72, y, W - 144, hp, 30); const y0 = y; y += (hp - 104) / 2; const t = i === 0 ? argent : i === 1 ? bronze : null; if (t) x.drawImage(t, 92, y + 8, 88, 88); else txt(String(i + 2), 136, y + 68, '400 46px Anton', 'rgba(255,255,255,.6)', 'center'); rond(p, av[i + 1], 232, y + 52, 33, ANN[Math.min(3, i + 1)]); txt(p.name, 288, y + 66, '600 42px Bricolage', '#fff', 'left', 360); txt(fmtPctG(p.performance * 100), W - 108, y + 68, '400 44px Anton', p.performance >= 0 ? '#7fe0ac' : '#ff9d8f', 'right'); y = y0 + hp + 14; }); if (au.length) y += 14;

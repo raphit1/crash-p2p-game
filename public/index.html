@@ -56,7 +56,7 @@
 </head>
 <body>
     <div class="container">
-        <h1 class="ac-logo"><img src="/img/salon/logo.webp" width="820" height="485" alt="Crash P2P Arena"></h1>
+        <h1 class="ac-logo"><img src="/img/salon/logo.webp" width="900" height="432" alt="Crash P2P Arena"></h1>
 
         <!-- 1. CONNEXION ET ACCUEIL (js/accueil.js · css/accueil.css) -->
         <div id="auth-screen">
@@ -74,8 +74,9 @@
                 <button type="button" class="ac-moi" onclick="openMe()" aria-label="Mon profil"><span id="acMoiAv"></span><span class="ac-moi-t"><b id="whoami"></b><small id="acMoiNiv"></small></span></button>
                 <div class="bt-portes"><div id="amisAccueil"></div>
                 <button type="button" class="am-porte bt-porte" id="boutAccueil" onclick="ouvreBoutique()"></button></div>
+                <div id="acPublic"></div>
                 <div class="ac-actions">
-                    <button type="button" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block" data-ac="creer">Créer une partie</button>
+                    <button type="button" class="cz-btn cz-btn--ghost cz-btn--xl cz-btn--block" data-ac="creer">Créer une partie</button>
                     <button type="button" class="cz-btn cz-btn--ghost cz-btn--xl cz-btn--block" data-ac="rejoindre">J'ai un code</button>
                 </div>
                 <!-- Réglages de la partie : feuille qui monte sur téléphone, toujours visible sur ordinateur -->
@@ -86,6 +87,8 @@
                         <div class="ac-tete"><h2 id="acFTitre">Nouvelle partie</h2><button type="button" class="ac-fermer" data-ac="ferme" aria-label="Fermer"></button></div>
                         <label class="ac-code pour-rejoindre"><span class="ac-lab">Code de la partie</span>
                             <input type="text" id="roomCodeInput" maxlength="10" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-label="Code de la partie, 4 caractères" onkeydown="if(event.key==='Enter')joinRoom()"><span class="ac-cases" aria-hidden="true"><i></i><i></i><i></i><i></i></span></label>
+                        <div class="cz-seg ac-genre pour-creer" role="group" aria-label="Qui peut entrer ?"><button type="button" class="on" data-g="privee">Entre amis</button><button type="button" data-g="publique">Publique</button></div>
+                        <p class="ac-pub pour-creer">N'importe qui peut entrer, sans code. 10 joueurs maximum, chacun part avec 1 000 jetons.</p>
                         <div class="ac-mise">
                             <div class="ac-mise-h"><span class="ac-lab">Ta mise</span><p id="stakeInfo"></p></div>
                             <label class="ac-montant"><input type="number" id="stakeInput" value="10" min="0.1" step="0.1" inputmode="decimal" oninput="onStakeInput()" aria-label="Ta mise en euros"><i aria-hidden="true">€</i></label>

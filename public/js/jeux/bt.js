@@ -88,7 +88,7 @@
     if (act === 'reprendre') { auto = false; return moiS().forEach(([s, i]) => { if (s.mise) Jeux.envoie('bt-miser', { siege: i, montant: 0 }); }); }
     if (act === 'auto') { auto = !auto; czToast(auto ? 'Ta mise sera reposée à chaque manche.' : 'Mise automatique arrêtée.'); if (auto && e.phase === 'mises') miseTout(); return commandes(e); }
     if (act === 'assure' || act === 'nonassure') return Jeux.envoie('bt-assurance', { oui: act === 'assure' });
-    if (envoye === e.d) return; envoye = e.d; q('.tc-cmd').querySelectorAll('button').forEach(b => { b.disabled = true; }); Jeux.envoie('bt-agir', { action: act, d: e.d }); setTimeout(() => { if (vu && vu.d === e.d) { envoye = 0; q('.tc-cmd')._h = ''; commandes(vu); } }, 1500); // refusé (solde) : on rend la main
+    if (envoye === e.d) return; envoye = e.d; q('.tc-cmd').querySelectorAll('button').forEach(b => { b.disabled = true; }); q('.tc-cmd')._h = ''; /* grisés à la main : la prochaine décision doit les redessiner, même identiques */ Jeux.envoie('bt-agir', { action: act, d: e.d }); setTimeout(() => { if (vu && vu.d === e.d) { envoye = 0; q('.tc-cmd')._h = ''; commandes(vu); } }, 1500); // refusé (solde) : on rend la main
   }
 
   /* ---------- le tapis suit l'état ---------- */

@@ -52,6 +52,17 @@
   socket.on('me-data', d => { $('acMoiAv').innerHTML = avHTML(d.name, d.cos, 42); $('acMoiNiv').textContent = 'Niveau ' + d.info.level; });
   socket.on('auth-ok', d => { if (!$('acMoiAv').innerHTML) $('acMoiAv').innerHTML = avHTML(d.name, d.cos || null, 42); });
 
+  f.querySelector('.ac-genre').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; f.dataset.genre = b.dataset.g; f.querySelectorAll('.ac-genre button').forEach(x => x.classList.toggle('on', x === b)); });
+  // parties publiques : un bouton pour jouer tout de suite, et les tables où il reste de la place
+  const zone = $('acPublic');
+  zone.innerHTML = `<button type="button" class="cz-btn cz-btn--gold cz-btn--xl cz-btn--block pb-go" data-t=""><span>Jouer en public<small id="pbDit">Sans code, tout le monde peut entrer</small></span></button><h3 class="pb-titre">Tables ouvertes</h3><div class="pb-tables" id="pbTables"></div>`;
+  zone.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; if (!S.myName) return czToast('Connecte-toi d\'abord !'); Snd.unlock(); socket.emit('jouer-public', { code: b.dataset.t }); });
+  const demande = () => { if (S.myName && !S.code && !document.hidden && root.dataset.ecran === 'accueil') socket.emit('publiques'); }; setInterval(demande, 5000); socket.on('no-room', () => setTimeout(demande, 200)); socket.on('auth-ok', () => setTimeout(demande, 400));
+  socket.on('publiques', d => {
+    $('pbDit').textContent = d.j ? `${d.j} joueur${d.j > 1 ? 's' : ''} en ce moment` : 'Sans code, tout le monde peut entrer';
+    zone.classList.toggle('vide', !d.t.length); setH($('pbTables'), d.t.map(t => `<button type="button" class="pb-t" data-t="${esc(t.code)}"><span class="pb-av">${t.cos.map(c => avHTML(c.n, c.cos, 28)).join('')}</span><span><b>${t.n} sur ${t.max}</b><small>${Math.ceil(t.reste / 60)} min</small></span></button>`).join(''));
+  });
+
   /* ---------- 4. salon d'attente ---------- */
   // centre de chaque fauteuil dans l'image de la table (en %, donné par le rendu 3D) ; 0 = devant, c'est toi
   const SIEGES = [[50.0, 80.8], [78.8, 69.5], [86.8, 46.1], [73.7, 25.2], [50.0, 16.2], [26.3, 25.2], [13.2, 46.1], [21.2, 69.5]], ORDRE = [4, 2, 6, 3, 5, 1, 7];

@@ -120,3 +120,15 @@ html[data-ecran="salon"] body { padding-top: calc(var(--sh-top) + var(--sh-row) 
 }
 @media (prefers-reduced-motion: reduce) { .ac-logo, .ac-connexion, #roomCards, .sa-img, .sa-siege.neuf, .sa-pot img.neuf, .sh-dots i { animation: none !important; } .ac-carte, .ac-voile { transition-duration: .01s !important; } }
 html.leger :is(.ac-carte) { -webkit-backdrop-filter: none; backdrop-filter: none; } html.leger .ci-lampe { animation: none; }
+
+/* parties publiques */
+#acPublic { margin: 0 0 10px; } .pb-go span { display: grid; line-height: 1.15; } .pb-go small { font-size: 12.5px; font-weight: 500; opacity: .75; }
+.pb-tables { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; } .pb-tables:empty { display: none; }
+.pb-t { flex: 1 0 auto; display: flex; align-items: center; gap: 10px; width: auto; min-height: 52px; margin: 0; padding: 6px 14px 6px 10px; border: 0; border-radius: 26px; background: rgb(22 16 13 / .66); box-shadow: var(--filet); color: #fff; text-align: left; cursor: pointer; }
+.pb-t b { display: block; font-size: 14px; } .pb-t small { font-size: 12.5px; color: rgb(255 255 255 / .65); } .pb-av { display: flex; } .pb-av .av + .av { margin-left: -9px; }
+@media (max-width: 999px) { .ac-actions { flex-direction: row; } .ac-actions .cz-btn { flex: 1; padding-inline: 8px; font-size: 16px; } }
+/* fin d'une partie publique : aucun enjeu, donc ni pot ni dettes */
+html.publique :is(.sh-end-pot, .fi-regle, #finalTransfers, #finalLeaderboardList .fi-q small, #finalLeaderboardList .fi-g b) { display: none; }
+.ac-genre { margin-bottom: 14px; } .ac-pub { display: none; margin: 0 0 16px; font-size: 14.5px; line-height: 1.45; color: rgb(255 255 255 / .75); } .ac-feuille[data-mode="creer"][data-genre="publique"] .ac-pub { display: block; } .ac-feuille[data-mode="creer"][data-genre="publique"] .ac-mise { display: none; }
+.pb-titre { display: none; }
+@media (min-width: 1000px) { #roomCards { position: relative; } #acPublic { position: absolute; left: calc(100% + 44px); top: 0; width: 330px; margin: 0; padding: 18px; border-radius: 30px; background: rgb(16 11 9 / .72); box-shadow: var(--filet); } #acPublic:not(.vide) .pb-titre { display: block; margin: 18px 4px 0; font-size: 16px; } .pb-tables { flex-direction: column; max-height: 336px; overflow: hidden auto; } .pb-t { flex: none; } }

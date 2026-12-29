@@ -217,7 +217,7 @@ module.exports = ctx => {
             socket.on('am-salon', (x, rep) => { if (typeof rep !== 'function') return; try { rep(apercu(moi(), x && typeof x === 'object' ? (moi() ? x : { code: x.code }) : {})); } catch (e) { console.error('am-salon', e); rep({ err: 'Erreur serveur.' }); } });
 
             // tout ce qui change la place d'un joueur : on recalcule juste après
-            for (const ev of ['create-room', 'join-room', 'leave-room', 'rematch', 'launch-game-lobby', 'join-game-table', 'me-cos', 'me-avatar', 'me-avatar-del']) socket.on(ev, () => bouge(250));
+            for (const ev of ['create-room', 'join-room', 'jouer-public', 'leave-room', 'rematch', 'launch-game-lobby', 'join-game-table', 'me-cos', 'me-avatar', 'me-avatar-del']) socket.on(ev, () => bouge(250));
             socket.on('me-delete', () => [600, 2500, 6000].forEach(t => setTimeout(() => bouge(10), t)));
             socket.on('auth-logout', () => part(socket, true));
             socket.on('disconnect', () => part(socket, false));
