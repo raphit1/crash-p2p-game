@@ -60,3 +60,5 @@ html.leger #entre *, html.leger #entre { animation: none !important; } @media (p
 #entre .en-jeux .on:disabled { opacity: 1; cursor: default; }
 
 #entre .en-petit a { color: #f3d3a4; text-underline-offset: 3px; }
+
+.en-prof { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 22px; } #entre .en-prof button { min-height: 56px; padding: 8px 14px; border-radius: 28px; background: rgb(0 0 0 / .42); font: 660 16.5px/1.2 var(--cz-font); } #entre .en-prof .on { background: #f0deb8; color: #2a0b12; } .en-prof button:nth-child(3):last-child { grid-column: 1 / -1; } #entre[data-vue="cran"] .en-rep button:disabled { opacity: .45; }

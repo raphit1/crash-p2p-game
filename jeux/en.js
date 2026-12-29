@@ -30,6 +30,10 @@ module.exports = ({ io, A, crypto, sauve }) => {
     const permis = (t, m) => MODES[m] && (!t.pub || MODES[m].pub) && (niveau(t) < 4 || ULTRA.includes(m)); // Ultra hot : seulement la roue et Désirs croisés
     const accorde = t => { if (!permis(t, t.mode)) t.mode = niveau(t) === 4 ? 'desirs' : 'qui'; };
     const pseudo = (s, n) => String(s).replace(/\b(d|qu)e \{x\}/gi, (_, a) => (/^[aeiouyhàâéèêëîïôûù]/i.test(n) ? a + '\'' : a + 'e ') + n).replace(/\{x\}/g, n);
+    const mot = (s, l, g) => s.replace(new RegExp(`\\{${l}:([^|{}]*(?:\\{x\\}[^|{}]*)?)\\|([^|{}]*(?:\\{x\\}[^|{}]*)?)\\|([^|{}]*(?:\\{x\\}[^|{}]*)?)\\}`, 'g'), (_, h, f, n) => (g === 'h' ? h : g === 'f' ? f : n)); // {x:homme|femme|autre}
+    // profil donné avant la partie : g = h, f ou n · o = hetero, bi, homo ou n. Gardé en mémoire le temps de la table, jamais envoyé à l'autre
+    const prof = (t, k) => (joueur(t, k) || {}).prof || { g: 'n', o: 'n' }, tiers = p => { const v = p.g === 'n' || p.o === 'n' || p.o === 'bi' ? 0 : (p.o === 'hetero') === (p.g === 'h') ? 'f' : 'h'; return v === 'f' ? 'une autre fille' : v === 'h' ? 'un autre mec' : 'quelqu\'un d\'autre'; };
+    const ecrisPour = (t, s, lit, autre) => pseudo(mot(mot(s, 'x', prof(t, autre).g), 'm', prof(t, lit).g).replace(/\{tiers\}/g, tiers(prof(t, lit))), nom(t, autre));
     const nom = (t, k) => (joueur(t, k) || {}).n || 'Quelqu\'un';
 
     /* ---------- tirage ---------- */
@@ -51,10 +55,11 @@ module.exports = ({ io, A, crypto, sauve }) => {
         if (t.phase === 'ecrit') return ici.filter(k => t.mode === 'juge' ? k !== d.sujet : t.mode === 'dossier' ? k === d.sujet : true);
         if (t.phase === 'choix') return ici.filter(k => t.mode === 'juge' ? k === d.sujet : t.mode === 'dossier' ? k !== d.sujet : true);
         if (t.phase === 'roue') return ici.filter(k => k === d.sujet);
-        if (['desir', 'secret', 'secrets', 'loin', 'soir'].includes(t.phase)) return d.part; return []; };
-    function lance(t) {
+        if (['profil', 'desir', 'secret', 'secrets', 'loin', 'soir', 'cran'].includes(t.phase)) return d.part; return []; };
+    function lance(t, monte) {
         t.manche = 0; t.tourne = melange(actifs(t)); t.mot = ''; t.j.forEach(p => { p.pts = 0; p.st = {}; }); t.stats = {};
-        if (t.mode === 'desirs') { t.d = { part: melange(actifs(t)), cartes: [], croise: new Set(), i: 0, r: {}, rep: new Map(), chaud: 0, secrets: [], garde: {}, total: cartesDe(t), sauf: new Set() }; t.d.sauf = new Set(melange([...Array(t.d.total / 3).keys()]).slice(0, Math.round(t.d.total / 5))); t.d.part.forEach(k => { t.d.r[k] = []; }); lot(t); return phase(t, 'desir'); }
+        if (t.mode === 'desirs') { t.d = { part: melange(actifs(t)), cartes: [], croise: new Set(), i: 0, r: {}, rep: new Map(), chaud: 0, secrets: [], garde: {}, total: cartesDe(t), sauf: new Set() }; t.d.sauf = new Set(melange([...Array(t.d.total / 3).keys()]).slice(0, Math.round(t.d.total / 5))); t.d.part.forEach(k => { t.d.r[k] = []; }); if (monte) t.d.chaud = t.d.base = [0, 0, 0, 1, 3][niveau(t)]; // Ultra hot reprend là où Hot s'arrête
+            if (monte) { lot(t); return phase(t, 'desir'); } return phase(t, 'profil'); } // un cran de plus : on garde les profils et on saute la mise en confiance
         manche(t);
     }
     /* Désirs croisés : des lots de 3 cartes, un secret entre deux lots. On part de la mise en confiance (palier 0) et on monte d'un cran à la fois, seulement si vous avez des envies
@@ -62,12 +67,15 @@ module.exports = ({ io, A, crypto, sauve }) => {
     const cartesDe = t => Math.min({ 5: 15, 8: 24, 12: 36 }[t.tours], [15, 24, 36, 36, 36][niveau(t)]), palier = t => Math.min(t.d.chaud, niveau(t) === 3 ? 3 : 5);
     const echelle = (t, haut, bas) => { const n = niveau(t); return n > 2 ? [...bas, ...haut.slice(0, palier(t) + 1)] : bas.slice(0, n + 1); }; // du plus doux au plus chaud permis maintenant
     const neuf = (t, l, cl) => { const vu = new Set(t.j.flatMap(p => [...(vus.get(p.k) || [])])), x = melange(l); return [...x.filter(c => !vu.has(cl(c))), ...x.filter(c => vu.has(cl(c)))]; }, retient = (t, c) => t.j.forEach(p => { let s = vus.get(p.k); if (!s) vus.set(p.k, s = new Set()); s.add(c); });
+    const reglage = c => (typeof c[c.length - 1] === 'object' ? c[c.length - 1] : {}), textes = c => c.filter(x => typeof x === 'string'), fin = c => textes(c).pop();
     function lot(t) {
-        const d = t.d, n = niveau(t), b = d.cartes.length / 3, fin = c => c[c.length - 1], deja = new Set(d.cartes.map(c => c.cle)), L = echelle(t, Q.PALIERS, Q.DOUX); if (n > 0 && n < 3 && b < 2) L.pop(); let l = [];
-        while (L.length && l.length < 3) l = l.concat(neuf(t, L.pop().filter(c => !deja.has(fin(c))), fin)); // jamais au-dessus du palier
-        l.slice(0, 3).forEach((c, k) => { const i = d.cartes.length, sens = (d.sens = !d.sens) ? 1 : 0, [x, y] = d.part, A_ = sens ? x : y, B_ = sens ? y : x; retient(t, fin(c)); // A_ fait, B_ reçoit : un lot sur deux dans chaque sens
-            const q = c.length === 4 ? { [B_]: pseudo(c[1], nom(t, A_)), [A_]: pseudo(c[2], nom(t, B_)) } : { [x]: pseudo(c[1], nom(t, y)), [y]: pseudo(c[1], nom(t, x)) };
-            d.cartes.push({ i, cle: fin(c), d: c[0], q, c: fin(c).replace(/\bde \{b\}/g, () => pseudo('de {x}', nom(t, B_))).replace(/\{a\}/g, nom(t, A_)).replace(/\{b\}/g, nom(t, B_)), suite: hasard(Q.SUITES) }); if (!(d.sauf.has(b) && k === (d.troue || 0))) d.croise.add(i); });
+        const d = t.d, n = niveau(t), b = d.cartes.length / 3, deja = new Set(d.cartes.map(c => c.cle)), L = echelle(t, Q.PALIERS, Q.DOUX), [x, y] = d.part; if (n > 0 && n < 3 && b < 2) L.pop(); let l = [];
+        const va = (c, f, r) => { const o = reglage(c); return (!o.fait || o.fait === prof(t, f).g) && (!o.recoit || o.recoit === prof(t, r).g); }; // { fait, recoit } : la carte ne sort que dans le bon sens
+        while (L.length && l.length < 3) l = l.concat(neuf(t, L.pop().filter(c => !deja.has(fin(c)) && (va(c, x, y) || va(c, y, x))), fin)); // jamais au-dessus du palier
+        l.slice(0, 3).forEach((c, k) => { const i = d.cartes.length, T = textes(c); retient(t, fin(c)); let s = !d.sens; if (!(s ? va(c, x, y) : va(c, y, x))) s = !s; d.sens = s; const A_ = s ? x : y, B_ = s ? y : x; // A_ fait, B_ reçoit : chacun son tour, sauf si la carte impose un sens
+            const q = T.length === 4 ? { [B_]: ecrisPour(t, T[1], B_, A_), [A_]: ecrisPour(t, T[2], A_, B_) } : { [x]: ecrisPour(t, T[1], x, y), [y]: ecrisPour(t, T[1], y, x) };
+            const titre = mot(mot(fin(c), 'a', prof(t, A_).g), 'b', prof(t, B_).g).replace(/\b(d|qu)e \{(a|b)\}/g, (_, m, z) => pseudo(m + 'e {x}', nom(t, z === 'a' ? A_ : B_))).replace(/\{a\}/g, nom(t, A_)).replace(/\{b\}/g, nom(t, B_));
+            d.cartes.push({ i, cle: fin(c), d: T[0], q, c: titre, suite: hasard(Q.SUITES) }); if (!(d.sauf.has(b) && k === (d.troue || 0))) d.croise.add(i); });
         d.troue = crypto.randomInt(3); // la carte qui ne sera pas croisée dans le lot suivant
     }
     function secret(t) { const d = t.d, L = echelle(t, Q.SECRETS, Q.SECRETS_DOUX); let l = []; while (L.length && !l.length) l = neuf(t, L.pop().filter(s => !d.secrets.includes(s)), s => s); retient(t, l[0]); d.secrets.push(l[0]); d.rep = new Map(); phase(t, 'secret'); }
@@ -111,8 +119,10 @@ module.exports = ({ io, A, crypto, sauve }) => {
         }
         if (t.phase === 'revele') return m === 'roue' && d.perd && d.part.includes(d.perd) ? roue(t, d.perd) : manche(t);
         if (t.phase === 'roue') return manche(t);
+        if (t.phase === 'profil') { d.part.forEach(k => { joueur(t, k).prof = d.rep.get(k); }); d.rep = new Map(); lot(t); return phase(t, 'desir'); }
+        if (t.phase === 'cran') { if (!d.part.every(k => d.rep.get(k).v)) return phase(t, 'fin'); t.voulu = niveau(t) + 1; d.part.forEach(k => { const p = joueur(t, k); p.limite = Math.max(p.limite, t.voulu); if (t.voulu > 1) p.ok18 = true; }); return lance(t, true); } // deux oui, ou on en reste là
         if (t.phase === 'desir') { d.part.forEach(k => { d.r[k][d.i] = d.rep.get(k) || 0; }); d.rep = new Map(); d.i++;
-            if (d.i % 3) return phase(t, 'desir'); if (d.cartes.slice(-3).some(x => d.croise.has(x.i) && commun(d)(x))) d.chaud = Math.max(d.chaud, Math.min(d.chaud + 1, [1, 2, 3, 4, 5][niveau(t)], Math.floor(d.i * 5 / (d.total - 3)))); // la température ne bouge que toutes les trois cartes, et d'un cran : on ne peut pas deviner laquelle
+            if (d.i % 3) return phase(t, 'desir'); if (d.cartes.slice(-3).some(x => d.croise.has(x.i) && commun(d)(x))) d.chaud = Math.max(d.chaud, Math.min(d.chaud + 1, [1, 2, 3, 4, 5][niveau(t)], Math.floor((d.base || 0) + d.i * (5 - (d.base || 0)) / (d.total - 3)))); // la température ne bouge que toutes les trois cartes, et d'un cran : on ne peut pas deviner laquelle
             if (d.i < d.total) return secret(t); d.communes = d.cartes.filter(x => d.croise.has(x.i) && commun(d)(x)).map(x => x.i); return phase(t, 'communes'); }
         if (t.phase === 'secret') { const l = d.part.map(k => d.rep.get(k)); d.ouvert = l.every(r => r && r.t) ? d.part.map(k => ({ k, t: d.rep.get(k).t })) : []; d.rep = new Map(); return phase(t, 'secrets'); } // si l'un des deux passe, l'autre secret reste fermé aussi
         if (t.phase === 'secrets') { d.ouvert = []; d.rep = new Map(); lot(t); return phase(t, 'desir'); }
@@ -122,7 +132,8 @@ module.exports = ({ io, A, crypto, sauve }) => {
         if (t.phase === 'soir') { const oui = d.part.every(k => (d.rep.get(k) || {}).v === 1); return bout(t, oui ? 'nuit' : 'fin'); }
     }
     const commun = d => x => d.part.every(k => d.r[k][x.i] > 0), miennes = (d, k) => d.cartes.filter(x => d.r[k][x.i] > 0 && !d.communes.includes(x.i)).map(x => x.i);
-    function bout(t, p) { const d = t.d; d.r = null; d.ouvert = []; d.garde = {}; d.montre = {}; d.communes = []; d.rep = new Map(); phase(t, p); } // la partie est finie : les réponses sont vraiment effacées
+    function bout(t, p) { const d = t.d; d.r = null; d.ouvert = []; d.garde = {}; d.montre = {}; d.communes = []; d.rep = new Map(); phase(t, p === 'fin' ? suivante(t) : p); }
+    const suivante = t => (t.d.part.length === 2 && niveau(t) < 4 ? 'cran' : 'fin'); // à la fin, on propose un cran de plus // la partie est finie : les réponses sont vraiment effacées
     function soir(t) { const d = t.d; d.rep = new Map(); if (!d.communes.length) return bout(t, 'fin'); d.soir = hasard(d.communes); phase(t, 'soir'); }
     // le portrait : chacun reçoit un rôle tiré de ce qui s'est vraiment passé
     const ROLES = [['trompe', 'Le bluff', n => `${n} fois, personne n'a rien vu venir`], ['choisi', 'La plume', n => `${n} vote${n > 1 ? 's' : ''} pour ses réponses`], ['lu', 'Le regard', n => `${n} fois juste sur les autres`], ['vise', 'La cible', n => `${n} fois au centre des votes`], ['mystere', 'Le mystère', n => `${n} fois, personne n'a deviné`], ['gage', 'Le courage', n => `${n} gage${n > 1 ? 's' : ''} relevé${n > 1 ? 's' : ''}`], ['passe', 'Le jardin secret', n => `${n} question${n > 1 ? 's' : ''} gardée${n > 1 ? 's' : ''} pour soi`]];
@@ -152,7 +163,7 @@ module.exports = ({ io, A, crypto, sauve }) => {
         if (P === 'bilan') jeu.portrait = d.portrait.map(x => Object.assign(carteJ(t, x.k), { r: x.r, d: x.d, pts: x.pts }));
         if (d.cartes && t.mode === 'desirs') { // seulement mes réponses et ce qui est commun
             const c = i => ({ i, c: d.cartes[i].c }), r = i => ((d.r || {})[k] || [])[i]; jeu.total = d.total; jeu.chaud = d.chaud; delete jeu.cartes;
-            if (P === 'desir') Object.assign(jeu, { i: d.i, debut: d.cartes[d.i].d, q: d.cartes[d.i].q[k] }); if (P === 'secret') jeu.q = pseudo(d.secrets[d.secrets.length - 1], dit(d.part.find(x => x !== k))); if (P === 'secrets') jeu.ouvert = d.ouvert.map(x => Object.assign(carteJ(t, x.k), { t: x.t, q: pseudo(d.secrets[d.secrets.length - 1], dit(d.part.find(y => y !== x.k))) })); if (P === 'communes') jeu.communes = d.communes.map(i => Object.assign(c(i), { s: d.cartes[i].suite, f: d.part.reduce((a, x) => a + (d.r[x][i] === 2 ? 1 : 0), 0) }));
+            if (P === 'desir') Object.assign(jeu, { i: d.i, debut: d.cartes[d.i].d, q: d.cartes[d.i].q[k] }); if (P === 'secret') jeu.q = ecrisPour(t, d.secrets[d.secrets.length - 1], k, d.part.find(x => x !== k)); if (P === 'profil') jeu.prof = moi.prof || null; if (P === 'cran') jeu.cran = vrai + 1; if (P === 'secrets') jeu.ouvert = d.ouvert.map(x => Object.assign(carteJ(t, x.k), { t: x.t, q: ecrisPour(t, d.secrets[d.secrets.length - 1], x.k, d.part.find(y => y !== x.k)) })); if (P === 'communes') jeu.communes = d.communes.map(i => Object.assign(c(i), { s: d.cartes[i].suite, f: d.part.reduce((a, x) => a + (d.r[x][i] === 2 ? 1 : 0), 0) }));
             if (P === 'loin') jeu.miennes = miennes(d, k).map(i => Object.assign(c(i), { r: r(i) })); if (P === 'montre') jeu.montre = d.part.map(x => Object.assign(carteJ(t, x), { l: d.montre[x].map(c) })); if (P === 'soir') jeu.soir = d.cartes[d.soir].c; }
         if (v.jeSuisAdm && t.adm && t.mode !== 'desirs') v.triche = triche(t); return v; // Désirs croisés : ni envies ni secrets ne sortent d'ici, pas même pour l'admin
     }
@@ -180,6 +191,8 @@ module.exports = ({ io, A, crypto, sauve }) => {
     function lit(t, k, o) {
         const d = t.d, m = t.mode, P = t.phase, i = Number(o.v), ms = Date.now() - d.t0;
         if (P === 'desir') return Number(o.i) === d.i && [0, 1, 2].includes(i) ? i : null;
+        if (P === 'profil') return ['h', 'f', 'n'].includes(o.g) && ['hetero', 'bi', 'homo', 'n'].includes(o.o) ? { g: o.g, o: o.o } : null;
+        if (P === 'cran') return !i ? { v: 0 } : niveau(t) + 1 > 1 && o.ok18 !== true ? null : { v: 1 };
         if (P === 'secret') { const x = texte(o.t, 220); return o.passe ? { passe: 1 } : x ? { t: x } : null; }
         if (P === 'secrets') return { v: 1 }; // on continue quand les deux ont lu
         if (P === 'loin') return [0, 1, 2].includes(i) ? { v: i, garde: miennes(d, k).filter(x => Array.isArray(o.garde) && o.garde.includes(x)) } : null;
@@ -215,7 +228,7 @@ module.exports = ({ io, A, crypto, sauve }) => {
             }));
             socket.on('en-rep', avec((t, k, p, o) => { const d = t.d; if (!d || !attendus(t).includes(k) || d.rep.has(k)) return; if (t.phase === 'roue' && o.autre) return roue(t, k); const r = lit(t, k, o); if (r == null) return; d.rep.set(k, r); envoie(t); avance(t); }));
             socket.on('en-suite', avec((t, k) => { // « suite » : l'hôte, ou n'importe qui à deux
-                if (t.hote !== k && !(t.d && t.d.part.length === 2 && t.d.part.includes(k))) return; if (t.phase === 'revele' || t.phase === 'communes' || t.phase === 'montre') suite(t); else if (t.phase === 'roue' || t.phase === 'ecrit' && t.mode === 'coeur') { if (t.hote === k) suite(t); } else if (['bilan', 'fin', 'nuit'].includes(t.phase)) versSalon(t); }));
+                if (t.hote !== k && !(t.d && t.d.part.length === 2 && t.d.part.includes(k))) return; if (t.phase === 'revele' || t.phase === 'communes' || t.phase === 'montre') suite(t); else if (t.phase === 'roue' || t.phase === 'ecrit' && t.mode === 'coeur') { if (t.hote === k) suite(t); } else if (t.phase === 'nuit' && suivante(t) === 'cran') phase(t, 'cran'); else if (['bilan', 'fin', 'nuit'].includes(t.phase)) versSalon(t); }));
             socket.on('en-arrete', avec((t, k) => { if (t.hote === k || t.mode === 'desirs') versSalon(t, t.mode === 'desirs' && t.d ? 'La partie est arrêtée, tout est effacé.' : ''); }));
             socket.on('en-perso', avec((t, k, p, o) => { const x = texte(o.t, 140); if (t.pub) return err('Pas de questions personnelles en public.'); if (x.length < 6) return err('Ta question est trop courte.'); if (t.perso.length >= 40) return err('Le paquet est plein.'); t.perso.push(x); envoie(t); }));
             socket.on('en-reac', avec((t, k, p, o) => { const i = Number(o.i); if (i >= 0 && i < 5 && Date.now() - (p.reac || 0) > 400) { p.reac = Date.now(); t.j.forEach(x => x.s.forEach(id => io.to(id).emit('en-reac', { n: p.n, i }))); } }));
