@@ -7,9 +7,9 @@
    Règles de discrétion, tenues ici et pas dans l'écran :
      · la limite de chacun n'est jamais envoyée aux autres ; seule la plus basse compte
      · Désirs croisés : l'autre ne reçoit que les envies communes, jamais un « pas pour moi »
-     · l'admin (ADMIN_USER) peut voir les réponses de SA table privée, mais seulement celles des joueurs
-       qui ont accepté ; tant qu'ils ne l'ont pas fait, la partie ne démarre pas. Jamais dans Désirs croisés.
-   Événements : en-creer { pub } · en-entrer { code } · en-get · en-part · en-regle { niv, trash, mode, tours } · en-limite { l, ok18, okAdm }
+     · l'admin (ADMIN_USER) peut allumer un panneau qui montre les réponses de SA table privée (annoncé dans public/conditions.html).
+       Jamais dans Désirs croisés : le jeu y promet que l'autre ne voit rien.
+   Événements : en-creer { pub } · en-entrer { code } · en-get · en-part · en-regle { niv, trash, mode, tours } · en-limite { l, ok18 } · en-adm
      en-lance · en-rep { … } · en-suite · en-perso { t } · en-publiques · en-inviter { n } · en-reac { i }
      reçus : en-etat (vue personnelle) · en-dehors · en-publiques · en-invitation · en-reac
    ===================================================================================== */
@@ -24,7 +24,7 @@ module.exports = ({ io, A, crypto, sauve }) => {
     const texte = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
     const cle = s => (s.data.user ? A.key(s.data.user) : null), tableDe = k => tables[ou.get(k)] || null, joueur = (t, k) => t.j.find(p => p.k === k), la = t => t.j.filter(p => p.s.size);
     const admin = t => (!t.pub && ADMIN ? t.j.find(p => p.k === ADMIN) : null) || null;
-    const pret = (t, p) => p.limite != null && (!admin(t) || p.k === ADMIN || p.okAdm);
+    const pret = (t, p) => p.limite != null;
     // le niveau joué : le curseur de la table, jamais au-dessus de la limite de quelqu'un ; Ultra hot à deux seulement
     const niveau = t => (t.pub ? 0 : Math.min(t.voulu, t.j.length > 2 ? 3 : 4, ...t.j.filter(p => p.limite != null).map(p => p.limite)));
     const permis = (t, m) => MODES[m] && (!t.pub || MODES[m].pub) && (niveau(t) < 4 || ULTRA.includes(m)); // Ultra hot : seulement la roue et Désirs croisés
@@ -138,7 +138,7 @@ module.exports = ({ io, A, crypto, sauve }) => {
     function vue(t, k) {
         const moi = joueur(t, k), d = t.d, ad = admin(t), P = t.phase, vrai = niveau(t), dit = x => nom(t, x);
         const v = { code: t.code, hote: t.hote === k, hoteN: dit(t.hote), pub: !!t.pub, voulu: t.voulu, niv: vrai, trash: !!t.trash, mode: t.mode, tours: t.tours, phase: P, manche: t.manche, mot: t.mot || '', perso: t.perso.length, reste: t.fin ? Math.max(0, t.fin - Date.now()) : 0, duree: t.duree,
-            adm: ad ? ad.n : null, jeSuisAdm: !!ad && ad.k === k, moi: { limite: moi.limite, ok18: !!moi.ok18, okAdm: !!moi.okAdm, pret: pret(t, moi) }, peut: Object.keys(MODES).filter(m => permis(t, m) && t.j.length >= MODES[m].min && t.j.length <= (MODES[m].max || MAX)),
+            adm: !!ad && !!t.adm, jeSuisAdm: !!ad && ad.k === k, moi: { limite: moi.limite, ok18: !!moi.ok18, pret: pret(t, moi) }, peut: Object.keys(MODES).filter(m => permis(t, m) && t.j.length >= MODES[m].min && t.j.length <= (MODES[m].max || MAX)),
             j: t.j.map(p => ({ n: p.n, cos: A.cosOf(p.k), on: p.s.size > 0, pret: pret(t, p), pts: p.pts || 0, fait: !!d && attendus(t).includes(p.k) ? (d.rep.has(p.k) ? 2 : 1) : 0 })) };
         if (!d || P === 'salon') return v;
         const jeu = v.d = { part: d.part.includes(k), rep: d.rep.has(k) ? d.rep.get(k) : null, attend: attendus(t).includes(k) };
@@ -154,18 +154,18 @@ module.exports = ({ io, A, crypto, sauve }) => {
             const c = i => ({ i, c: d.cartes[i].c }), r = i => ((d.r || {})[k] || [])[i]; jeu.total = d.total; jeu.chaud = d.chaud; delete jeu.cartes;
             if (P === 'desir') Object.assign(jeu, { i: d.i, debut: d.cartes[d.i].d, q: d.cartes[d.i].q[k] }); if (P === 'secret') jeu.q = pseudo(d.secrets[d.secrets.length - 1], dit(d.part.find(x => x !== k))); if (P === 'secrets') jeu.ouvert = d.ouvert.map(x => Object.assign(carteJ(t, x.k), { t: x.t, q: pseudo(d.secrets[d.secrets.length - 1], dit(d.part.find(y => y !== x.k))) })); if (P === 'communes') jeu.communes = d.communes.map(i => Object.assign(c(i), { s: d.cartes[i].suite, f: d.part.reduce((a, x) => a + (d.r[x][i] === 2 ? 1 : 0), 0) }));
             if (P === 'loin') jeu.miennes = miennes(d, k).map(i => Object.assign(c(i), { r: r(i) })); if (P === 'montre') jeu.montre = d.part.map(x => Object.assign(carteJ(t, x), { l: d.montre[x].map(c) })); if (P === 'soir') jeu.soir = d.cartes[d.soir].c; }
-        if (v.jeSuisAdm && t.mode !== 'desirs') v.triche = triche(t); return v; // Désirs croisés : ni envies ni secrets ne sortent d'ici, pas même pour l'admin
+        if (v.jeSuisAdm && t.adm && t.mode !== 'desirs') v.triche = triche(t); return v; // Désirs croisés : ni envies ni secrets ne sortent d'ici, pas même pour l'admin
     }
-    // panneau de l'admin : uniquement ceux qui ont accepté qu'il voie
+    // panneau de l'admin, éteint par défaut
     function triche(t) {
-        const d = t.d; return t.j.filter(p => p.k !== ADMIN && p.okAdm && d.part.includes(p.k)).map(p => { const L = [], r = d.rep.get(p.k);
+        const d = t.d; return t.j.filter(p => p.k !== ADMIN && d.part.includes(p.k)).map(p => { const L = [], r = d.rep.get(p.k);
             if (r) L.push(['Sa réponse', r.passe ? 'Passe' : r.t ? r.t + (t.mode === 'dossier' ? (r.vrai ? ' (vrai)' : ' (inventé)') : '') : t.mode === 'qui' || t.mode === 'intrus' ? nom(t, r.v) : t.mode === 'connais' ? d.opts[r.v] : t.mode === 'dossier' ? (r.v ? 'Vrai' : 'Inventé') : d.cartes && d.cartes[r.v] ? d.cartes[r.v].t : 'C\'est fait', 3]);
             if (t.mode === 'intrus' && t.phase !== 'revele') L.push(['Rôle', d.intrus === p.k ? 'C\'est l\'intrus' : 'Vraie question', 3]); if (d.cartes && t.phase === 'choix' && ['juge', 'chute', 'roue'].includes(t.mode)) { const c = d.cartes.find(x => x.k === p.k); if (c) L.push(['Sa carte', c.t, 3]); } return { n: p.n, l: L }; });
     }
     function envoie(t) { t.j.forEach(p => { if (p.s.size) { const v = vue(t, p.k); p.s.forEach(id => io.to(id).emit('en-etat', v)); } }); }
 
     /* ---------- entrer, sortir ---------- */
-    function assieds(t, socket) { const k = cle(socket); let p = joueur(t, k); if (!p) { p = { k, n: socket.data.user, s: new Set(), limite: t.pub ? 0 : null, pts: 0, st: {} }; t.j.push(p); if (t.tourne) t.tourne.push(k); if (k === ADMIN) t.j.forEach(x => { x.okAdm = false; }); } p.s.add(socket.id); ou.set(k, t.code); clearTimeout(t.vide); envoie(t); }
+    function assieds(t, socket) { const k = cle(socket); let p = joueur(t, k); if (!p) { p = { k, n: socket.data.user, s: new Set(), limite: t.pub ? 0 : null, pts: 0, st: {} }; t.j.push(p); if (t.tourne) t.tourne.push(k); } p.s.add(socket.id); ou.set(k, t.code); clearTimeout(t.vide); envoie(t); }
     function enleve(t, k) {
         const p = joueur(t, k); if (!p) return; p.s.forEach(id => io.to(id).emit('en-dehors')); t.j = t.j.filter(x => x !== p); if (ou.get(k) === t.code) ou.delete(k); if (!t.j.length) return detruit(t); if (t.hote === k) t.hote = (la(t)[0] || t.j[0]).k;
         if (t.d && t.phase !== 'bilan') { t.d.part = t.d.part.filter(x => x !== k); t.d.rep.delete(k); if (t.mode === 'desirs' || t.d.part.length < MODES[t.mode].min || t.d.intrus === k) { if (t.mode === 'desirs' || t.d.part.length < MODES[t.mode].min) return versSalon(t, `${p.n} est parti, la partie s'arrête là.`); return manche(t); } if (t.d.sujet === k && t.phase !== 'revele') return manche(t); avance(t); }
@@ -201,13 +201,14 @@ module.exports = ({ io, A, crypto, sauve }) => {
             socket.on('en-creer', o => { const k = cle(socket); if (!k) return err('Connecte-toi d\'abord !'); const a = tableDe(k); if (a) enleve(a, k); const t = { code: code4(), pub: !!(o && o.pub), hote: k, j: [], voulu: 0, trash: false, mode: 'qui', tours: 8, phase: 'salon', manche: 0, perso: [], d: null }; tables[t.code] = t; assieds(t, socket); });
             socket.on('en-entrer', o => {
                 const k = cle(socket); if (!k) return err('Connecte-toi d\'abord !'); const t = tables[String((o && o.code) || '').trim().toUpperCase()]; if (!t) { socket.emit('en-dehors'); return err('Cette table n\'existe pas ou plus.'); }
-                if (!joueur(t, k)) { if (t.j.length >= MAX) return err('Cette table est complète.'); if (t.phase !== 'salon' && t.mode === 'desirs') return err('Cette table joue à deux en ce moment.'); if (k === ADMIN && !t.pub && t.phase !== 'salon') return err('Attends la fin du jeu en cours : les autres doivent d\'abord accepter que tu voies leurs réponses.'); const a = tableDe(k); if (a) enleve(a, k); }
+                if (!joueur(t, k)) { if (t.j.length >= MAX) return err('Cette table est complète.'); if (t.phase !== 'salon' && t.mode === 'desirs') return err('Cette table joue à deux en ce moment.'); const a = tableDe(k); if (a) enleve(a, k); }
                 assieds(t, socket);
             });
             socket.on('en-get', () => { const k = cle(socket), t = k && tableDe(k); if (t && joueur(t, k)) assieds(t, socket); else socket.emit('en-dehors'); });
             socket.on('en-part', avec((t, k) => enleve(t, k)));
             socket.on('en-regle', avec((t, k, p, o) => { if (t.hote !== k || !['salon', 'bilan', 'fin', 'nuit'].includes(t.phase)) return; if (t.phase !== 'salon') versSalon(t); if ([0, 1, 2, 3, 4].includes(o.niv)) t.voulu = t.pub ? 0 : o.niv; if ('trash' in o) t.trash = !t.pub && !!o.trash; accorde(t); if (permis(t, o.mode)) t.mode = o.mode; if (TOURS.includes(o.tours)) t.tours = o.tours; t.mot = ''; envoie(t); }));
-            socket.on('en-limite', avec((t, k, p, o) => { const l = Number(o.l); if (![0, 1, 2, 3, 4].includes(l)) return; if (l > 1 && o.ok18 !== true) return err('À partir d\'Épicé, il faut confirmer que tu as 18 ans ou plus.'); if (admin(t) && k !== ADMIN && o.okAdm !== true) return err('Accepte l\'avertissement pour jouer à cette table.'); p.limite = t.pub ? 0 : l; p.ok18 = o.ok18 === true; p.okAdm = o.okAdm === true; if (t.phase === 'salon') accorde(t); envoie(t); }));
+            socket.on('en-adm', avec((t, k) => { if (k !== ADMIN || !ADMIN || t.pub) return; t.adm = !t.adm; envoie(t); }));
+            socket.on('en-limite', avec((t, k, p, o) => { const l = Number(o.l); if (![0, 1, 2, 3, 4].includes(l)) return; if (l > 1 && o.ok18 !== true) return err('À partir d\'Épicé, il faut confirmer que tu as 18 ans ou plus.'); p.limite = t.pub ? 0 : l; p.ok18 = o.ok18 === true; if (t.phase === 'salon') accorde(t); envoie(t); }));
             socket.on('en-lance', avec((t, k) => {
                 if (t.hote !== k || !['salon', 'bilan'].includes(t.phase)) return; const m = MODES[t.mode], n = la(t).length; t.j.filter(p => !p.s.size).map(p => p.k).forEach(x => enleve(t, x));
                 if (!t.j.every(p => pret(t, p))) return err('Attends que tout le monde ait réglé sa limite.'); if (!permis(t, t.mode)) return err('Ce jeu ne se joue pas à ce niveau.'); if (n < m.min) return err(m.min === 3 ? 'Il faut être au moins trois pour ce jeu.' : 'Il faut être au moins deux.'); if (m.max && n > m.max) return err('Désirs croisés se joue à deux, et seulement à deux.'); lance(t);

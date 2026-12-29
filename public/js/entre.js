@@ -11,7 +11,7 @@ const Entre = (() => {
   const el = document.createElement('section'); el.id = 'entre'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Entre nous'); el.tabIndex = -1;
   el.innerHTML = '<div class="en-cadre"><header class="en-tete"></header><div class="en-jauge"><i></i></div><main class="en-corps"></main><div class="en-gens"></div><footer class="en-bas"></footer></div><div class="en-feuille"></div><aside class="en-triche"></aside>'; document.body.append(el);
   const q = s => el.querySelector(s), T = q('.en-tete'), C = q('.en-corps'), G = q('.en-gens'), P = q('.en-bas'), F = q('.en-feuille'), X = q('.en-triche');
-  let v = null, ouvert = false, recu = 0, choix = null, vrai = true, garde = new Set(), feuille = '', lim = null, ok18 = false, okAdm = false, pubs = [], sig = '', tourne = null, voile = false, code = '';
+  let v = null, ouvert = false, recu = 0, choix = null, vrai = true, garde = new Set(), feuille = '', lim = null, ok18 = false, pubs = [], sig = '', tourne = null, voile = false, code = '';
   const cur = (k, id, max = 4) => `<div class="en-cur" style="--c:${NIV[k][1]};--p:${k / 4}"><div class="en-rail"><i></i><b></b><input type="range" min="0" max="4" step="1" value="${k}" data-cur="${id}" data-max="${max}" aria-label="Intensité" aria-valuetext="${NIV[k][0]}"></div><div class="en-crans">${NIV.map(([n], i) => `<span class="${i === k ? 'on' : ''}" style="left:calc(14px + (100% - 28px) * ${i / 4})">${n}</span>`).join('')}</div></div>`;
   const papier = (t, c = '', x = '') => `<div class="en-papier ${c}">${x}<p>${t}</p></div>`, guil = t => `«&nbsp;${esc(t)}&nbsp;»`, av = (o, s, sans) => avHTML(o.n, o.cos, s).replace(/ data-j="[^"]*"/, sans ? '' : '$&'), nv = () => NIV[v.niv], bout = (t, a, c = '', d = '') => `<button type="button" class="en-b ${c}" data-a="${a}"${d}>${t}</button>`;
   const q0 = (t, petit, haut) => `<div class="en-q${petit ? ' petit' : ''}">${haut ? `<small>${haut}</small>` : ''}<h2>${esc(t).replace(/« /g, '«&nbsp;').replace(/ ([»?!:;])/g, '&nbsp;$1')}</h2></div>`;
@@ -26,16 +26,16 @@ const Entre = (() => {
       <div class="en-ray"><h3>Tables publiques</h3><p class="en-petit">Toujours au niveau Amical, sans texte à écrire.</p>${pubs.map(p => `<button type="button" class="en-pub" data-a="table" data-code="${p.code}"><span class="en-tas">${p.j.map(x => av(x, 32, 1)).join('')}</span><span><b>${JEUX[p.mode][0]}</b><small>${p.n} sur ${p.max}${p.joue ? ', en cours' : ''}</small></span></button>`).join('')}${bout(pubs.length ? 'Ouvrir une autre table publique' : 'Ouvrir une table publique', 'public')}</div>` };
   }
   function limite() {
-    const k = lim == null ? 0 : lim, adulte = k > 1, ad = v.adm && !v.jeSuisAdm;
-    return { t: ['Ta limite', ''], c: `<div class="en-q"><h2>Jusqu'où tu veux aller ?</h2></div><p class="en-dit">Ton choix reste secret. La table se cale sur la limite la plus basse.</p>${ad ? `<label class="en-case adm"><input type="checkbox" data-c="adm"${okAdm ? ' checked' : ''}><span>Tu es sûr de toi?</span></label>` : ''}<h2 class="en-gros" style="color:${NIV[k][1]}">${NIV[k][0]}</h2><p class="en-dit">${NIV[k][2]}</p>${cur(k, 'lim')}
+    const k = lim == null ? 0 : lim, adulte = k > 1;
+    return { t: ['Ta limite', ''], c: `<div class="en-q"><h2>Jusqu'où tu veux aller ?</h2></div><p class="en-dit">Ton choix reste secret. La table se cale sur la limite la plus basse.</p><h2 class="en-gros" style="color:${NIV[k][1]}">${NIV[k][0]}</h2><p class="en-dit">${NIV[k][2]}</p>${cur(k, 'lim')}
       ${adulte ? `<label class="en-case"><input type="checkbox" data-c="18"${ok18 ? ' checked' : ''}><span>J'ai 18 ans ou plus, et je suis d'accord pour des questions intimes.</span></label>` : ''}
-      <p class="en-petit">Tu peux passer une question quand tu veux, et changer ta limite plus tard.</p>`, b: bout('Valider ma limite', 'limite', 'or', (adulte && !ok18) || (ad && !okAdm) ? ' disabled' : '') };
+      <p class="en-petit">Tu peux passer une question quand tu veux, et changer ta limite plus tard. <a href="/conditions.html" target="_blank" rel="noopener">Conditions d'utilisation</a></p>`, b: bout('Valider ma limite', 'limite', 'or', adulte && !ok18 ? ' disabled' : '') };
   }
   function salon() {
     const k = v.niv, h = v.hote, baisse = v.voulu > v.niv, m = JEUX[v.mode], attend = v.j.filter(p => !p.pret && p.on), manque = v.j.length < m[2], trop = v.mode === 'desirs' && v.j.length > 2;
     const c = `${v.mot ? `<p class="en-mot">${esc(v.mot)}</p>` : ''}${v.pub ? '<p class="en-dit">Table publique : tout le monde peut entrer, et on reste au niveau Amical.</p>' : `<h2 class="en-gros" style="color:${nv()[1]}">${nv()[0]}</h2><p class="en-dit">${baisse ? 'Le curseur est plus haut, mais la table suit la limite la plus basse.' : nv()[2]}</p>${h ? cur(v.voulu, 'niv') : ''}<${h ? 'button type="button" data-a="trash"' : 'div'} class="en-inter${v.trash ? ' on' : ''}"${h ? ` aria-pressed="${v.trash}"` : ''}><span><b>Humour trash</b><small>De l'humour noir, à tous les niveaux</small></span><i></i></${h ? 'button' : 'div'}>`}
       <h3>${h ? 'Quel jeu ?' : 'Le jeu'}</h3><div class="en-jeux">${Object.keys(JEUX).filter(x => !v.pub || ['qui', 'connais'].includes(x)).filter(x => v.niv < 4 || ['desirs', 'roue'].includes(x)).sort((a, b) => (v.niv === 4 ? (b === 'desirs') - (a === 'desirs') : 0)).filter(x => h || x === v.mode).map(x => { const ok = v.peut.includes(x); return `<button type="button" class="${x === v.mode ? 'on' : ''}${ok ? '' : ' non'}" data-a="mode" data-m="${x}"${h ? '' : ' disabled'}><img src="/img/entre/${x}.webp" alt="" width="150" height="210"><span><b>${JEUX[x][0]}</b><small>${ok ? JEUX[x][1] : x === 'desirs' ? 'À deux seulement' : `Dès ${JEUX[x][2]} joueurs`}</small></span></button>`; }).join('')}</div>${h && v.mode !== 'coeur' ? `<div class="en-tours"><span>${v.mode === 'desirs' ? 'Cartes' : 'Manches'}</span>${[5, 8, 12].map(n => `<button type="button" class="${n === v.tours ? 'on' : ''}" data-a="tours" data-n="${n}">${v.mode === 'desirs' ? { 5: 15, 8: 24, 12: 36 }[n] : n}</button>`).join('')}</div>` : ''}
-      <p class="en-regle">${m[3]}</p>
+      <p class="en-regle">${m[3]}</p>${v.jeSuisAdm ? `<button type="button" class="en-inter${v.adm ? ' on' : ''}" data-a="adm" aria-pressed="${!!v.adm}"><span><b>Panneau admin</b><small>Visible par toi seul. Pas dans Désirs croisés.</small></span><i></i></button>` : ''}
       ${v.pub ? '' : `<div class="en-liens">${bout(`${ic('inviter', 19)}Inviter`, 'inviter')}${bout(`${ic('crayon', 18)}Ajouter une question${v.perso ? ` (${v.perso})` : ''}`, 'perso')}${bout(`${ic('bouclier', 18)}Changer ma limite`, 'relimite')}</div>`}`;
     const b = h ? bout(manque ? `Il faut être ${m[2]} pour ce jeu` : trop ? 'Ce jeu se joue à deux' : attend.length ? 'On attend que chacun règle sa limite' : 'Lancer la partie', 'lance', 'or', manque || trop || attend.length ? ' disabled' : '') : attente(`${esc(v.hoteN)} choisit et lance la partie.`);
     return { t: ['Entre nous', v.pub ? 'Publique' : `<button type="button" class="en-cp" data-a="copie" aria-label="Copier le code">${v.code}${ic('copier', 16)}</button>`], c, b };
@@ -138,8 +138,8 @@ const Entre = (() => {
     if (e.target === F) { feuille = ''; return peintFeuille(); } const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a, D = b.dataset;
     if (a === 'retour') return retour(); if (a === 'non') { feuille = ''; return peintFeuille(); }
     if (a === 'creer' || a === 'public') { Snd.unlock(); return socket.emit('en-creer', { pub: a === 'public' }); } if (a === 'table') return socket.emit('en-entrer', { code: D.code }); if (a === 'entrer') return entre($('enCode').value);
-    if (a === 'limite') { voile = false; socket.emit('en-limite', { l: lim || 0, ok18, okAdm }); return; } if (a === 'relimite') { voile = true; return peint(); }
-    if (a === 'trash') return socket.emit('en-regle', { trash: !v.trash }); if (a === 'mode') { son('carte_glisse', { v: .6 }); return socket.emit('en-regle', { mode: D.m }); } if (a === 'tours') return socket.emit('en-regle', { tours: +D.n });
+    if (a === 'limite') { voile = false; socket.emit('en-limite', { l: lim || 0, ok18 }); return; } if (a === 'relimite') { voile = true; return peint(); }
+    if (a === 'adm') return socket.emit('en-adm'); if (a === 'trash') return socket.emit('en-regle', { trash: !v.trash }); if (a === 'mode') { son('carte_glisse', { v: .6 }); return socket.emit('en-regle', { mode: D.m }); } if (a === 'tours') return socket.emit('en-regle', { tours: +D.n });
     if (a === 'copie') { if (navigator.clipboard) navigator.clipboard.writeText(v.code).then(() => czToast('Code copié.', 'info')).catch(() => {}); return; }
     if (a === 'inviter') { feuille = 'inviter'; amis = null; peintFeuille(); const f = d => { socket.off('am-etat', f); amis = (d && d.amis || []).filter(x => x.e !== 'hors' && !v.j.some(p => p.n === x.n)); if (feuille === 'inviter') peintFeuille(); }; socket.on('am-etat', f); socket.emit('am-get'); return; }
     if (a === 'perso') { feuille = 'perso'; peintFeuille(); return $('enPerso').focus(); } if (a === 'ajoute') { const t = $('enPerso').value.trim(); if (t.length < 6) return czToast('Ta question est trop courte.'); socket.emit('en-perso', { t }); feuille = ''; peintFeuille(); return czToast('Ta question est dans le paquet.', 'info'); }
@@ -156,7 +156,7 @@ const Entre = (() => {
   });
   el.addEventListener('input', e => {
     const t = e.target; if (t.id === 'enTexte') { $('enNb').textContent = `${t.value.length} sur ${t.maxLength}`; return; } if (t.id === 'enCode') { code = t.value = t.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); return; }
-    if (t.dataset.c === '18') { ok18 = t.checked; return peint(); } if (t.dataset.c === 'adm') { okAdm = t.checked; return peint(); }
+    if (t.dataset.c === '18') { ok18 = t.checked; return peint(); }
     if (t.dataset.cur) { const k = +t.value, c = t.closest('.en-cur'); c.style.setProperty('--c', NIV[k][1]); c.style.setProperty('--p', k / 4); t.setAttribute('aria-valuetext', NIV[k][0]); c.querySelectorAll('.en-crans span').forEach((x, i) => x.classList.toggle('on', i === k)); const g = q('.en-gros'); if (g) { g.textContent = NIV[k][0]; g.style.color = NIV[k][1]; if (g.nextElementSibling) g.nextElementSibling.textContent = NIV[k][2]; } son('tic', { v: .4 }); if (t.dataset.cur === 'lim') lim = k; }
   });
   el.addEventListener('change', e => { const t = e.target; if (t.dataset.cur === 'niv') socket.emit('en-regle', { niv: +t.value }); if (t.dataset.cur === 'lim') { lim = +t.value; peint(); } });
@@ -173,7 +173,7 @@ const Entre = (() => {
   }
 
   /* ---------- serveur ---------- */
-  socket.on('en-etat', d => { if (!v || v.code !== d.code) { lim = d.moi.limite; ok18 = false; okAdm = false; voile = false; } v = d; recu = Date.now(); if (ouvert) peint(); });
+  socket.on('en-etat', d => { if (!v || v.code !== d.code) { lim = d.moi.limite; ok18 = false; voile = false; } v = d; recu = Date.now(); if (ouvert) peint(); });
   socket.on('en-dehors', () => { v = null; sig = ''; feuille = ''; voile = false; el.classList.remove('roule'); peintFeuille(); if (ouvert) { socket.emit('en-publiques'); peint(); } });
   socket.on('en-publiques', d => { pubs = d || []; if (ouvert && !v && document.activeElement !== $('enCode')) peint(); });
   socket.on('en-reac', d => { if (!ouvert || document.hidden) return; const e = document.createElement('span'); e.className = 'en-bulle'; e.innerHTML = `<b>${esc(d.n)}</b>${REAC[d.i]}`; e.style.left = 12 + Math.random() * 46 + '%'; el.append(e); setTimeout(() => e.remove(), 2600); });
