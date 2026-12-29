@@ -197,6 +197,7 @@ function publicRoom(room, full = false) {
     return {
         code: room.code,
         status: room.status,
+        publique: room.publique ? 1 : 0,
         selectedGame: room.selectedGame,
         timeRemaining: room.timeRemaining,
         spicy: room.spicy || 0,
@@ -437,7 +438,8 @@ function finalizeLeave(code, player) {
     const idx = room.players.indexOf(player);
     if (idx === -1 || room.status === 'ended') return; // partie finie : tout est réglé, la room garde ses résultats (et la roue de l'Espace privé) jusqu'à sa date de fin
     settlePending(room, player);
-    if (!sessionLive(room)) room.players.splice(idx, 1); // chrono lancé : il reste dans les comptes jusqu'à la fin et peut revenir (avant, il disparaissait si personne n'avait ouvert le Crash)
+    if (!sessionLive(room) || room.publique) room.players.splice(idx, 1); // publique : la place se libère, et la table vide disparaît juste après
+    // chrono lancé : il reste dans les comptes jusqu'à la fin et peut revenir (avant, il disparaissait si personne n'avait ouvert le Crash)
     if (!room.players.some(p => p.connected)) return destroyRoom(code);
     if (player.isAdmin) {
         player.isAdmin = false;
@@ -582,14 +584,44 @@ io.on('connection', (socket) => {
             const player = room.players.find(p => p.account === k);
             // on peut quitter avant le départ du chrono ou après la fin ; jamais en pleine session (sinon on récupérerait sa mise)
             const sessionRunning = room.status !== 'waiting' && room.status !== 'ended' && !!room.timers.session;
-            if (!sessionRunning) { socket.leave(room.code); removePlayer(room, player); }
+            if (!sessionRunning || room.publique) { // partie publique : on part quand on veut
+                if (sessionRunning) settlePending(room, player); socket.leave(room.code); removePlayer(room, player); }
             else return socket.emit('error-message', 'La session est en cours : tu ne peux pas quitter, ton solde reste en jeu jusqu\'à la fin.');
         }
         socket.emit('left-room');
     });
+    /* ---------------- Parties publiques : sans code, sans enjeu, on entre et on sort quand on veut ---------------- */
+    const MAX_PUBLIC = 10, MISE_PUBLIQUE = 10;
+    const presents = r => r.players.filter(p => p.connected !== false).length;
+    const ouvertes = () => Object.values(rooms).filter(r => r.publique && r.status !== 'ended' && r.players.length < MAX_PUBLIC && r.timeRemaining > 20).sort((a, b) => presents(b) - presents(a) || b.timeRemaining - a.timeRemaining);
+    socket.on('publiques', () => { if (socket.data.user) socket.emit('publiques', { t: ouvertes().slice(0, 30).map(r => ({ code: r.code, n: presents(r), max: MAX_PUBLIC, reste: r.timeRemaining, cos: r.players.filter(p => p.connected !== false).slice(0, 3).map(p => ({ n: p.name, cos: A.cosOf(p.account) })) })), j: Object.values(rooms).filter(r => r.publique && r.status !== 'ended').reduce((a, r) => a + presents(r), 0) }); });
+    function jouePublic(name, code, duree) { // code : la table demandée ; 'neuve' : en ouvre une ; sinon la plus remplie, ou une neuve
+        const k = A.key(name); dismissEnded(k); const l = ouvertes(); let room = code === 'neuve' ? null : l.find(r => r.code === code) || l[0]; const DUREE_PUBLIQUE = (ALLOWED_DURATIONS.includes(parseInt(duree)) ? parseInt(duree) : 10) * 60;
+        if (!room) {
+            const c = generateRoomCode();
+            room = rooms[c] = {
+                code: c, publique: true, duration: DUREE_PUBLIQUE, spicy: 0, timeRemaining: DUREE_PUBLIQUE, status: 'choosing_game', selectedGame: 'Hub', players: [],
+                multiplier: 1.00, crashPoint: 0, currentHash: '', currentSecret: '', loopStarted: false,
+                timers: { session: null, count: null, play: null, next: null }, history: [], feed: []
+            };
+        }
+        room.players.push(newPlayer(socket, name, room.players.length === 0, MISE_PUBLIQUE)); socket.join(room.code); return room;
+    }
+    socket.on('jouer-public', ({ code, duree } = {}) => {
+        const name = socket.data.user; if (!name) return socket.emit('error-message', 'Connecte-toi d\'abord !');
+        if (accountRooms(A.key(name)).some(r => r.status !== 'ended')) return resumeRoom(socket, name);
+        const vise = String(code || ''); if (vise && vise !== 'neuve' && !ouvertes().some(r => r.code === vise)) return socket.emit('error-message', 'Cette table vient de se remplir ou de se terminer.');
+        const room = jouePublic(name, vise, duree);
+        socket.emit('joined-success', publicRoom(room)); socket.emit('bet-feed', feedVue(room)); socket.emit('chat-log', room.chat || []);
+        socket.emit('navigate-to-game', { gameName: room.selectedGame, room: publicRoom(room) }); broadcast(room);
+    });
     socket.on('rematch', ({ roomCode } = {}) => {
         const name = socket.data.user, room = rooms[String(roomCode || '').trim().toUpperCase().replace(/^CRASH-/, '')];
         if (!name || !room || room.status !== 'ended') return;
+        if (room.publique) { // on enchaîne sur une autre table publique
+            if (accountRooms(A.key(name)).some(r => r.status !== 'ended')) return resumeRoom(socket, name);
+            socket.leave(room.code); const nr = jouePublic(name); socket.emit('rematch-go'); return broadcast(nr);
+        }
         const k = A.key(name), old = room.players.find(p => p.account === k);
         if (!old) return;
         let nr = room.nextCode && rooms[room.nextCode];
@@ -697,7 +729,8 @@ io.on('connection', (socket) => {
         if (room.players.some(p => p.id === socket.id)) return;
 
         dismissEnded(A.key(name));
-        room.players.push(newPlayer(socket, name, false, myStake));
+        if (room.publique && room.players.length >= MAX_PUBLIC) return socket.emit('error-message', 'Cette table publique est complète.');
+        room.players.push(newPlayer(socket, name, false, room.publique ? MISE_PUBLIQUE : myStake));
         socket.join(code);
 
         socket.emit('joined-success', publicRoom(room));
@@ -995,7 +1028,7 @@ io.on('connection', (socket) => {
     });
     socket.on('admin-set', ({ roomCode, name, pct } = {}) => {
         if (!socket.data.admin) return socket.emit('admin-state', { ok: false });
-        const { room } = findPlayer(socket, roomCode); if (!room) return;
+        const { room } = findPlayer(socket, roomCode); if (!room) return; if (room.publique) return socket.emit('error-message', 'Les réglages admin sont coupés en partie publique.');
         pct = Number(pct); if (!Number.isFinite(pct)) return; pct = Math.max(0, Math.min(1e9, Math.round(pct * 100) / 100)); // pratiquement sans limite
         room.players.forEach(p => { if (name === '*' || p.name === name) p.winPct = pct; });
         socket.emit('admin-players', admList(room));
@@ -1004,7 +1037,7 @@ io.on('connection', (socket) => {
     // « Voir tout » : le résultat à venir du jeu ouvert, envoyé au seul admin (vérifié à chaque demande) et sans jamais rien modifier au tirage
     socket.on('admin-voir', ({ roomCode, vue, o } = {}) => {
         if (!socket.data.admin) return;
-        const { room, player } = findPlayer(socket, roomCode); if (!room || !player || room.status === 'ended') return;
+        const { room, player } = findPlayer(socket, roomCode); if (!room || !player || room.status === 'ended' || room.publique) return; // jamais contre des inconnus
         let l = null; try { l = voirTout(room, player, String(vue), o && typeof o === 'object' ? o : {}); } catch (e) { console.error('admin-voir', e); }
         socket.emit('admin-voir', { vue, l: l || [], m: l && l.m || null }); // m : de quoi marquer les bonnes cases à l'écran
     });
@@ -1064,7 +1097,7 @@ io.on('connection', (socket) => {
 
     socket.on('admin-give', ({ roomCode, name, amount } = {}) => { // ajoute (ou retire si négatif) des jetons, en silence : aucun message, aucune ligne dans le fil
         if (!socket.data.admin) return socket.emit('admin-state', { ok: false });
-        const { room } = findPlayer(socket, roomCode); if (!room) return;
+        const { room } = findPlayer(socket, roomCode); if (!room) return; if (room.publique) return socket.emit('error-message', 'Les réglages admin sont coupés en partie publique.');
         amount = Math.round(Number(amount)); if (!Number.isFinite(amount) || !amount) return;
         amount = Math.max(-1e12, Math.min(1e12, amount));
         room.players.forEach(p => { if (name === '*' || p.name === name) p.balance = Math.max(0, p.balance + amount); });
@@ -1497,6 +1530,7 @@ io.on('connection', (socket) => {
 
     // vote « arrêter la partie » : la partie s'arrête quand TOUS les joueurs connectés ont voté oui (un joueur seul peut donc arrêter)
     socket.on('vote-stop', ({ roomCode, vote } = {}) => {
+        if ((rooms[String(roomCode || '').toUpperCase()] || {}).publique) return;
         const { room, player } = findPlayer(socket, roomCode);
         if (!room || !player || !sessionLive(room)) return;
         if (!room.stopVotes) room.stopVotes = new Set();
@@ -1928,14 +1962,15 @@ function endSession(room) {
         cos: A.cosOf(p.account), // avatar et cadre, pour le podium
         stats: p.stats
     })).sort((a, b) => b.netCents - a.netCents || b.finalBalance - a.finalBalance);
+    if (room.publique) { leaderboard.forEach(p => { p.net = p.netCents = 0; p.payout = p.stake; }); leaderboard.sort((a, b) => b.performance - a.performance || b.finalBalance - a.finalBalance); } // aucun enjeu entre inconnus
     room.endedAt = Date.now();
     room.players.forEach(p => { const h = p.eqHist = p.eqHist || []; const last = h[h.length - 1]; if (last && Date.now() - last[0] < 700) last[1] = p.balance; else h.push([Date.now(), p.balance]); }); // dernier point de la courbe = solde final
     room.result = {
-        code: room.code, finie: room.endedAt, bilan: BILAN.resume(room), // récap de la soirée
+        code: room.code, publique: room.publique ? 1 : 0, finie: room.endedAt, bilan: BILAN.resume(room), // récap de la soirée
         charts: { t: Date.now(), players: room.players.map(p => ({ name: p.name, vip: !!ADMIN_USER && String(p.name).toLowerCase() === ADMIN_USER, initial: p.initialBalance, eq: p.balance, connected: true, pts: (p.eqHist || []).slice(-400), bets: pubBets(p), stats: p.stats })) },
         leaderboard,
         pot: settled.potCents / 100,
-        transfers: G.settleTransfers(leaderboard).map(t => ({ from: t.from, to: t.to, amount: t.cents / 100 }))
+        transfers: room.publique ? [] : G.settleTransfers(leaderboard).map(t => ({ from: t.from, to: t.to, amount: t.cents / 100 }))
     };
 
     room.result.spicy = spicyDraw(room, leaderboard); // Mode Épicé : le perdant tire la roue (null si room normale)

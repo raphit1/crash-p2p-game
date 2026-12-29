@@ -6,15 +6,16 @@ document.querySelectorAll('.rank-card h4').forEach(h => { if (h.firstChild && h.
    ARRÊTER LA PARTIE : vote (unanimité des joueurs connectés) + arrêt automatique décidé par le serveur
    ============================================================ */
 function renderStopBar(room) {
-  const bar = $('stopBar'), live = !!room.live && S.phase !== 'ended';
+  const bar = $('stopBar'), live = (!!room.live || !!room.publique) && S.phase !== 'ended';
   bar.classList.toggle('hidden', !live); if (!live) return;
   const me = room.players.find(p => p.id === socket.id), votes = room.stopVotes || [], n = room.players.filter(p => p.connected).length;
+  if (room.publique) { $('stopMsg').textContent = `Partie publique, ${n} joueur${n > 1 ? 's' : ''}`; bar.classList.remove('vote'); setH($('stopBtn'), `${Kit.icone('fermer', 18)}<span>Quitter<span class="sb-long"> la table</span></span>`); return; }
   S.iVoted = !!(me && votes.includes(me.name));
   $('stopMsg').textContent = S.stopMsg || (votes.length ? `${votes.length} sur ${n} veulent arrêter` : 'Partie en cours');
   bar.classList.toggle('vote', !!(S.stopMsg || votes.length)); // un vote en cours : la barre reprend toute sa largeur
   const btn = $('stopBtn'); setH(btn, S.iVoted ? `${Kit.icone('annuler', 18)}<span>Annuler<span class="sb-long"> mon vote</span></span>` : `${Kit.icone('stop', 18)}<span>Arrêter<span class="sb-long"> la partie</span></span>`); btn.classList.toggle('on', S.iVoted);
 }
-function voteStop() { socket.emit('vote-stop', { roomCode: S.code, vote: !S.iVoted }); }
+function voteStop() { if (document.documentElement.classList.contains('publique')) return confirm('Quitter la partie publique ?') && leaveRoom(); socket.emit('vote-stop', { roomCode: S.code, vote: !S.iVoted }); }
 socket.on('stop-notice', d => { S.stopMsg = d.message; $('stopBar').classList.add('vote'); $('stopMsg').textContent = d.message; clearTimeout(S.stopMsgT); S.stopMsgT = setTimeout(() => { S.stopMsg = ''; }, 3200); });
 
 

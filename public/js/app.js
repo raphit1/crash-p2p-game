@@ -25,6 +25,7 @@ function leaveRoom() { socket.emit('leave-room'); }
 socket.on('left-room', () => location.reload());
 function createRoom() {
   if (!S.myName) return czToast('Connecte-toi d\'abord !');
+  if ($('acFeuille').dataset.genre === 'publique') { Snd.unlock(); return socket.emit('jouer-public', { code: 'neuve', duree: $('duration').value }); }
   const stake = stakeValue(); if (stake === null) return czToast(`Mise invalide : ${STAKE_RANGE}.`);
   Snd.unlock();
   socket.emit('create-room', { duration: $('duration').value, stake, spicy: 0 }); // le mode Épicé se crée depuis l'Espace privé (epice.js)
@@ -101,6 +102,7 @@ function sync(room) {
   if (S.view === 'rl') rlRenderChips(); // pas à pas : sur les autres écrans, rien ne touche le tapis (les écouteurs restent intacts)
   S.meBj = me ? me.bj : null;
   bjSync(me ? me.bj : null);
+  document.documentElement.classList.toggle('publique', !!room.publique);
   renderStopBar(room);
   Jeux.sync(room);
   // Après un rechargement de page en pleine partie : on revient directement au jeu concerné (sinon la mise reste bloquée sans qu'on le sache)
@@ -158,7 +160,7 @@ socket.on('timer-update', d => { S.tic = true; chrono(d.timeRemaining); });
 // Les événements du Crash (manche, multiplicateur, encaissement) sont dans crash.js
 socket.on('game-session-ended', d => {
   const vivant = !!S.code && S.phase !== 'ended'; // vrai si on vivait la partie (faux après une actualisation : résultats directs, sans cérémonie)
-  S.phase = 'ended'; S.code = S.code || d.code || null; S.fin = d; Snd.stopMusic();
+  S.phase = 'ended'; S.code = S.code || d.code || null; S.fin = d; Snd.stopMusic(); document.documentElement.classList.toggle('publique', !!d.publique); if (d.publique) $('rematchBtn').querySelector('small').textContent = 'Une autre table publique, tout de suite';
   Fin.partie(d, vivant); // podium par-dessus les résultats (final.js)
   finResultats(d);
   sideVis(); S.endData = d.charts || null; S.endSel = null; endCharts();
