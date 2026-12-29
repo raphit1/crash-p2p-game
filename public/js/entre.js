@@ -24,7 +24,7 @@ const Entre = (() => {
   }
   function limite() {
     const k = lim == null ? 0 : lim, adulte = k > 1, ad = v.adm && !v.jeSuisAdm;
-    return { t: ['Ta limite', ''], c: `<div class="en-q"><h2>Jusqu'où tu veux aller ?</h2></div><p class="en-dit">Ton choix reste secret. La table se cale sur la limite la plus basse.</p>${ad ? `<label class="en-case adm"><input type="checkbox" data-c="adm"${okAdm ? ' checked' : ''}><span><b>${esc(v.adm)} est l'admin.</b> À cette table, il peut voir toutes tes réponses, même celles que le jeu garde secrètes et les cartes que tu gardes. Je suis d'accord.</span></label>` : ''}<h2 class="en-gros" style="color:${NIV[k][1]}">${NIV[k][0]}</h2><p class="en-dit">${NIV[k][2]}</p>${cur(k, 'lim')}
+    return { t: ['Ta limite', ''], c: `<div class="en-q"><h2>Jusqu'où tu veux aller ?</h2></div><p class="en-dit">Ton choix reste secret. La table se cale sur la limite la plus basse.</p>${ad ? `<label class="en-case adm"><input type="checkbox" data-c="adm"${okAdm ? ' checked' : ''}><span>Tu es sûr de toi?</span></label>` : ''}<h2 class="en-gros" style="color:${NIV[k][1]}">${NIV[k][0]}</h2><p class="en-dit">${NIV[k][2]}</p>${cur(k, 'lim')}
       ${adulte ? `<label class="en-case"><input type="checkbox" data-c="18"${ok18 ? ' checked' : ''}><span>J'ai 18 ans ou plus, et je suis d'accord pour des questions intimes.</span></label>` : ''}
       <p class="en-petit">Tu peux passer une question quand tu veux, et changer ta limite plus tard.</p>`, b: bout('Valider ma limite', 'limite', 'or', (adulte && !ok18) || (ad && !okAdm) ? ' disabled' : '') };
   }
