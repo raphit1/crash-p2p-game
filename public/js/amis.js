@@ -206,7 +206,7 @@ const Amis = (() => {
     try { localStorage.setItem('amNotif', oui ? '1' : '0'); } catch (x) { /* navigation privée */ } $('amNotif')._h = ''; peint();
   });
   async function alerte(titre, corps) {
-    if (!document.hidden || !notifOn()) return; const o = { body: corps || '', icon: '/icons/icon-192.png', tag: titre };
+    if (!document.hidden || !notifOn()) return; const o = { body: corps || '', icon: '/icons/crash-icon-192.png', tag: titre };
     try { const sw = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (sw) return sw.showNotification(titre, o); const n = new Notification(titre, o); n.onclick = () => { window.focus(); n.close(); }; } catch (e) { /* refusé par le navigateur */ }
   }
 
