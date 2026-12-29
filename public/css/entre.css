@@ -57,4 +57,6 @@ html.entre-ouvert body { overflow: hidden; }
 @media (min-width: 1000px) { .en-cadre { padding-top: 26px; padding-bottom: 28px; } .en-triche { right: 26px; } .en-feuille { align-items: center; } .en-f { border-radius: 34px; } .en-cartes.deux { grid-template-columns: 1fr 1fr; } }
 @media (max-height: 700px) { .en-gens { padding-top: 9px; } .en-corps { padding-top: 12px; } }
 html.leger #entre *, html.leger #entre { animation: none !important; } @media (prefers-reduced-motion: reduce) { #entre, #entre * { animation: none !important; transition: none !important; } }
-#entre .en-jeux .on:disabled { opacity: 1; cursor: default; } .en-case.adm { margin: 0 0 18px; }
+#entre .en-jeux .on:disabled { opacity: 1; cursor: default; }
+
+#entre .en-petit a { color: #f3d3a4; text-underline-offset: 3px; }

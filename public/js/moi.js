@@ -126,6 +126,7 @@ function paRender() {
   <div class="pa-sec"><h4>Changer le mot de passe</h4><input type="password" id="pwOld" placeholder="Ancien mot de passe" autocomplete="current-password"><input type="password" id="pwNew" placeholder="Nouveau mot de passe (6 caractères min.)" autocomplete="new-password"><input type="password" id="pwNew2" placeholder="Répète le nouveau mot de passe" autocomplete="new-password"><button class="pa-btn" data-a="pw">Changer le mot de passe</button><small>Tes autres appareils seront déconnectés.</small></div>
   <div class="pa-sec"><h4>Connexion</h4><button class="pa-btn ghost" data-a="logout">Se déconnecter</button><button class="pa-btn ghost" data-a="logoutall">Déconnecter tous mes appareils</button></div>
   ${S.code ? '' : '<div class="pa-sec"><h4>Espace privé</h4><button class="pa-btn ghost" data-a="prive">Ouvrir</button></div>'}
+  <div class="pa-sec"><h4>Conditions d'utilisation</h4><small>Argent fictif, âge, ce que l'admin peut voir, ce qui est gardé.</small><a class="pa-btn ghost" href="/conditions.html" target="_blank" rel="noopener">Lire les conditions</a></div>
   <div class="pa-sec danger"><h4>Supprimer mon compte</h4><small>Efface définitivement ton compte, tes stats, ton niveau et tes badges.</small><input type="password" id="delPw" placeholder="Ton mot de passe pour confirmer" autocomplete="current-password"><button class="pa-btn red" data-a="del">Supprimer définitivement mon compte</button></div>
   <div class="pa-msg" id="paMsg">${esc(meMsg)}</div>`;
 }
