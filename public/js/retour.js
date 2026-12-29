@@ -13,6 +13,7 @@
   const COUCHES = [
     [() => q('.tu:not(.part)'), () => Tuto.ferme()],
     [() => q('.am-grand'), clic('.am-grand')],
+    [() => q('#entre.on'), () => Entre.retour()],
     [() => q('.am-voile.on:not(.am-pan)'), clic('.am-voile.on:not(.am-pan) [data-f=non]')],
     [() => document.body.classList.contains('bq-ouverte'), clic('#boutique [data-a=ferme]')],
     [() => q('.fin.bi:not(.part)'), echap],

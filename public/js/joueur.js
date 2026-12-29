@@ -62,3 +62,16 @@ const Joueur = (() => {
   }
   return { ouvre, ferme, monte, ENTREES, offrir, image };
 })();
+
+/* ---------- « Entre nous » : la porte, le lien /?soiree=CODE et les invitations. L'écran (js/entre.js) n'est chargé qu'à l'ouverture. ---------- */
+(() => {
+  const V = ((document.currentScript || {}).src || '').split('?')[1] || '', v = f => f + (V ? '?' + V : ''); let p = null;
+  window.ouvreEntre = code => { if (!S.myName) return czToast('Connecte-toi d\'abord !'); Snd.unlock(); if (!p) p = Promise.all([new Promise((ok, ko) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = v('/css/entre.css'); l.onload = ok; l.onerror = ko; document.head.append(l); }), new Promise((ok, ko) => { const s = document.createElement('script'); s.src = v('/js/entre.js'); s.onload = ok; s.onerror = ko; document.head.append(s); })]).catch(e => { p = null; throw e; }); return p.then(() => Entre.ouvre(code)).catch(e => { console.error(e); czToast('Les jeux de soirée n\'ont pas pu s\'ouvrir. Réessaie.'); }); };
+  const garde = { met: c => { try { c ? sessionStorage.setItem('soiree', c) : sessionStorage.removeItem('soiree'); } catch (e) { mem = c; } }, lit: () => { try { return sessionStorage.getItem('soiree'); } catch (e) { return mem; } } }; let mem = null;
+  const u = new URLSearchParams(location.search), c = (u.get('soiree') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); if (u.has('soiree')) { garde.met(c); u.delete('soiree'); const r = u.toString(); history.replaceState(null, '', location.pathname + (r ? '?' + r : '') + location.hash); }
+  socket.on('auth-ok', () => setTimeout(() => { const x = garde.lit(); if (x && S.myName) { garde.met(null); ouvreEntre(x); } }, 300));
+  socket.on('en-invitation', d => {
+    if (!d || document.querySelector('.jo-cad')) return; const e = document.createElement('div'); e.className = 'jo-cad'; e.innerHTML = `<div>${avHTML(d.n, d.cos, 72).replace(/ data-j="[^"]*"/, '')}<small>${esc(d.n)} t'invite</small><h3>Entre nous</h3><p>Une soirée jeux. Tu choisiras ta limite avant de commencer.</p><button type="button" class="cz-btn cz-btn--gold cz-btn--block" data-a="oui">Rejoindre</button><button type="button" class="cz-btn cz-btn--ghost cz-btn--block">Plus tard</button></div>`; document.body.append(e); Sons.joue('notification');
+    e.addEventListener('click', x => { const b = x.target.closest('button'); if (!b) return; e.remove(); if (b.dataset.a) ouvreEntre(d.code); });
+  });
+})();
