@@ -26,7 +26,10 @@ const SKIN_CATS = [ // c, titre, singulier, objet de départ, phrase
   ['feutre', 'Tapis de table', 'Tapis', 'salon', 'Posé sur tes tables de blackjack, de poker et de roulette'],
   ['bille', 'Billes de Plinko', 'Billes', 'resine', 'Ta couleur et ton motif restent les mêmes'],
   ['roulette', 'Roulettes', 'Roulette', 'acajou', 'Le cylindre, la cuve et la bille'],
-  ['effet', 'Effets de gain', 'Effet', 'pieces', 'Quand tu gagnes, et derrière ton avion']
+  ['effet', 'Effets de gain', 'Effet', 'pieces', 'Quand tu gagnes, et derrière ton avion'],
+  ['cadre', 'Cadres', 'Cadre', 'rang', 'Autour de ta photo, partout où les autres te voient'],
+  ['ban', 'Bannières', 'Bannière', 'b-nuit', 'Le fond de ta carte de joueur, celle qui s\'ouvre quand on touche ta photo'],
+  ['entree', 'Entrées en table', 'Entrée', 'simple', 'Ce que toute la table voit quand tu arrives']
 ];
 const SKIN_RARETES = { classique: 'Classique', rare: 'Rare', epique: 'Épique', legendaire: 'Légendaire', secret: 'Secret' };
 const SKINS = [
@@ -98,9 +101,89 @@ const SKINS = [
   { id: 'classique', c: 'faces', n: 'Classique', d: 'Le jeu de la maison', r: 'classique', p: 0 },
   { id: 'grand', c: 'faces', n: 'Grand index', d: 'Des chiffres géants, lisibles de loin', r: 'classique', p: 100 },
   { id: 'atelier', c: 'faces', n: 'Atelier 1890', d: 'Papier ivoire, une encre par enseigne', r: 'rare', p: 220 },
-  { id: 'nocturne', c: 'faces', n: 'Nocturne', d: 'Cartes noires, enseignes d\'or et de rubis', r: 'epique', p: 480 }
+  { id: 'nocturne', c: 'faces', n: 'Nocturne', d: 'Cartes noires, enseignes d\'or et de rubis', r: 'epique', p: 480 },
+  // ================= arrivage de janvier ================= lim: 1 = objet limité (il passe en boutique par roulement) ; ser = donné quand la série est complète
+  { id: 'carbone', c: 'dos', n: 'Carbone', d: 'Fibre tressée, bande de course rouge', r: 'rare', p: 200 },
+  { id: 'aurore', c: 'dos', n: 'Aurore', d: 'Une nuit polaire au-dessus des crêtes', r: 'epique', p: 400 },
+  { id: 'lave', c: 'dos', n: 'Coulée', d: 'Basalte fendu, la lave dessous', r: 'epique', p: 420 },
+  { id: 'jade', c: 'dos', n: 'Jade impérial', d: 'Une dentelle taillée dans la pierre', r: 'legendaire', p: 850, lim: 1 },
+  { id: 'tigre', c: 'dos', n: 'Tigre d\'or', d: 'Rayures de velours sur feuille d\'or', r: 'legendaire', p: 900, lim: 1 },
+  { id: 'emeraude', c: 'piece', n: 'Émeraude', d: 'Pierre verte, reliefs coulés en or', r: 'legendaire', p: 850, lim: 1 },
+  { id: 'orrosep', c: 'piece', n: 'Or rose', d: 'Un or tiré vers le cuivre', r: 'rare', p: 180 },
+  { id: 'rubis', c: 'piece', n: 'Sang-de-pigeon', d: 'Un rubis entier, frappé d\'or', r: 'secret', p: 0, ser: 'salon' },
+  { id: 'fibre', c: 'feutre', n: 'Paddock', d: 'Carbone tressé, mat', r: 'rare', p: 190 },
+  { id: 'brocart', c: 'feutre', n: 'Années folles', d: 'Éventails d\'or sur soie noire', r: 'epique', p: 420 },
+  { id: 'leopard', c: 'feutre', n: 'Léopard', d: 'Aucune retenue', r: 'epique', p: 450, lim: 1 },
+  { id: 'marbre', c: 'bille', n: 'Marbre', d: 'Blanc de Carrare, veines d\'or', r: 'rare', p: 180 },
+  { id: 'opale', c: 'bille', n: 'Opale', d: 'Elle change de feu en tournant', r: 'epique', p: 400 },
+  { id: 'galaxie', c: 'bille', n: 'Galaxie', d: 'Un ciel entier dans du verre', r: 'legendaire', p: 850 },
+  { id: 'nuitneon', c: 'roulette', n: 'Minuit vingt', d: 'Laque noire, métal violet, bille allumée', r: 'epique', p: 450 },
+  { id: 'ivoire', c: 'roulette', n: 'Ivoire', d: 'Bois blanchi, or jaune, bille d\'onyx', r: 'legendaire', p: 950, lim: 1 },
+  { id: 'laque', c: 'roulette', n: 'Pavillon rouge', d: 'Laque vermillon et feuille d\'or', r: 'secret', p: 0, ser: 'orient' },
+  { id: 'confettis', c: 'effet', n: 'Confettis d\'or', d: 'Du papier métal, noir et or', r: 'classique', p: 100 },
+  { id: 'papillons', c: 'effet', n: 'Papillons', d: 'Une nuée d\'ailes bleues qui se lève', r: 'rare', p: 200 },
+  { id: 'encre', c: 'effet', n: 'Encre', d: 'Une fumée violette qui se déploie', r: 'epique', p: 380 },
+  { id: 'tonnerre', c: 'effet', n: 'Tonnerre', d: 'La foudre tombe sur ton gain', r: 'legendaire', p: 900 },
+  { id: 'artifice', c: 'effet', n: 'Feu d\'artifice', d: 'Un bouquet final rien que pour toi', r: 'legendaire', p: 850, lim: 1 },
+  { id: 'lasers', c: 'effet', n: 'Néons', d: 'Des anneaux de lumière qui claquent', r: 'secret', p: 0, ser: 'neon' },
+  // ---- cadres
+  { id: 'rang', c: 'cadre', n: 'Cadre de rang', d: 'Celui que tu gagnes avec tes niveaux', r: 'classique', p: 0 },
+  { id: 'rivets', c: 'cadre', n: 'Hublot', d: 'Cuivre brossé, douze rivets', r: 'classique', p: 90 },
+  { id: 'jeton', c: 'cadre', n: 'Jeton', d: 'La tranche d\'un jeton de la maison', r: 'classique', p: 100 },
+  { id: 'engrenage', c: 'cadre', n: 'Engrenage', d: 'Acier usiné, il tourne', r: 'rare', p: 180 },
+  { id: 'lauriers', c: 'cadre', n: 'Lauriers', d: 'Feuilles d\'or posées une à une', r: 'rare', p: 200 },
+  { id: 'neon', c: 'cadre', n: 'Enseigne', d: 'Deux tubes de néon qui grésillent', r: 'rare', p: 240 },
+  { id: 'ronces', c: 'cadre', n: 'Ronces', d: 'Des épines, et cinq roses rouges', r: 'epique', p: 380 },
+  { id: 'fumee', c: 'cadre', n: 'Fumée', d: 'Elle s\'enroule et ne retombe jamais', r: 'epique', p: 380 },
+  { id: 'givre', c: 'cadre', n: 'Givre', d: 'Des cristaux qui accrochent la lumière', r: 'epique', p: 420 },
+  { id: 'roulette-c', c: 'cadre', n: 'Cylindre', d: 'Les 37 cases tournent autour de toi', r: 'epique', p: 450 },
+  { id: 'kintsugi-c', c: 'cadre', n: 'Porcelaine', d: 'Brisée, recollée à l\'or', r: 'epique', p: 450 },
+  { id: 'braises-c', c: 'cadre', n: 'Fournaise', d: 'Roche en fusion et flammes vives', r: 'legendaire', p: 850 },
+  { id: 'galaxie-c', c: 'cadre', n: 'Spirale', d: 'Deux bras d\'étoiles qui tournent', r: 'legendaire', p: 900 },
+  { id: 'foudre', c: 'cadre', n: 'Foudre', d: 'Des arcs électriques qui courent', r: 'legendaire', p: 950 },
+  { id: 'eclipse-c', c: 'cadre', n: 'Couronne solaire', d: 'La lumière passe derrière toi', r: 'legendaire', p: 950 },
+  { id: 'diamants', c: 'cadre', n: 'Rivière de diamants', d: 'Soixante-quatorze pierres serties', r: 'legendaire', p: 1200, niv: 15 },
+  { id: 'orliquide', c: 'cadre', n: 'Or liquide', d: 'Il coule encore', r: 'legendaire', p: 950, lim: 1 },
+  { id: 'serpent', c: 'cadre', n: 'Ouroboros', d: 'Le serpent d\'or aux yeux de rubis', r: 'legendaire', p: 950, lim: 1 },
+  { id: 'phenix', c: 'cadre', n: 'Phénix', d: 'Des ailes rouge et or', r: 'secret', p: 0, ser: 'brasier' },
+  // ---- bannières
+  { id: 'b-nuit', c: 'ban', n: 'Velours', d: 'Le fond de la maison', r: 'classique', p: 0 },
+  { id: 'b-marbre', c: 'ban', n: 'Marbre noir', d: 'Des veines d\'or dans la pierre', r: 'classique', p: 100 },
+  { id: 'b-soie', c: 'ban', n: 'Soie', d: 'Un drapé rouge profond', r: 'classique', p: 100 },
+  { id: 'b-paillettes', c: 'ban', n: 'Champagne', d: 'Une nuit qui pétille', r: 'rare', p: 180 },
+  { id: 'b-abysse', c: 'ban', n: 'Grand bleu', d: 'La lumière descend sur un banc de poissons', r: 'rare', p: 200 },
+  { id: 'b-saphir', c: 'ban', n: 'Saphir', d: 'Taillé à grandes facettes', r: 'rare', p: 220 },
+  { id: 'b-eventail', c: 'ban', n: 'Art déco', d: 'Des éventails d\'or à l\'infini', r: 'epique', p: 380 },
+  { id: 'b-neon', c: 'ban', n: 'Ville de nuit', d: 'Des enseignes dans l\'eau du port', r: 'epique', p: 400 },
+  { id: 'b-boreale', c: 'ban', n: 'Boréale', d: 'Le ciel danse au-dessus des montagnes', r: 'epique', p: 420 },
+  { id: 'b-magma', c: 'ban', n: 'Magma', d: 'La terre s\'ouvre', r: 'epique', p: 420 },
+  { id: 'b-vagues', c: 'ban', n: 'Seigaiha', d: 'Vagues d\'or sur laque rouge', r: 'epique', p: 420 },
+  { id: 'b-nebuleuse', c: 'ban', n: 'Nébuleuse', d: 'Là où naissent les étoiles', r: 'legendaire', p: 850 },
+  { id: 'b-orage', c: 'ban', n: 'Orage', d: 'Juste avant la pluie', r: 'legendaire', p: 850, lim: 1 },
+  { id: 'b-encre', c: 'ban', n: 'Encre et or', d: 'Une goutte qui se déploie', r: 'legendaire', p: 850, lim: 1 },
+  { id: 'b-couronne', c: 'ban', n: 'Éclipse totale', d: 'Sept minutes de nuit', r: 'secret', p: 0, ser: 'cosmos' },
+  { id: 'b-tigre', c: 'ban', n: 'Fauve', d: 'L\'or et le velours', r: 'secret', p: 0, ser: 'fauve' },
+  // ---- entrées en table
+  { id: 'simple', c: 'entree', n: 'Discrète', d: 'Juste ton nom', r: 'classique', p: 0 },
+  { id: 'en-or', c: 'entree', n: 'Pluie de confettis', d: 'Tu arrives, la salle applaudit', r: 'rare', p: 220 },
+  { id: 'en-roses', c: 'entree', n: 'Pluie de roses', d: 'Des pétales jusque sur la table', r: 'rare', p: 240 },
+  { id: 'en-fumee', c: 'entree', n: 'Rideau de fumée', d: 'On devine une silhouette', r: 'epique', p: 400 },
+  { id: 'en-neon', c: 'entree', n: 'Tête d\'affiche', d: 'Ton nom s\'allume en néon', r: 'epique', p: 450 },
+  { id: 'en-feu', c: 'entree', n: 'Entrée de feu', d: 'Un souffle chaud, et te voilà', r: 'legendaire', p: 850 },
+  { id: 'en-foudre', c: 'entree', n: 'Coup de tonnerre', d: 'Tout le monde a sursauté', r: 'legendaire', p: 950 },
+  { id: 'en-givre', c: 'entree', n: 'Vent du nord', d: 'La table se couvre de glace', r: 'secret', p: 0, ser: 'polaire' }
 ];
-if (typeof module !== 'undefined') module.exports = { SKINS, SKIN_CATS, SKIN_RARETES };
+// les séries : tout avoir donne un objet qui ne s'achète pas
+const SKIN_SERIES = [
+  { id: 'brasier', n: 'Brasier', l: ['lave', 'braises-c', 'b-magma', 'braises'], don: 'phenix' },
+  { id: 'polaire', n: 'Nuit polaire', l: ['aurore', 'b-boreale', 'givre', 'opale'], don: 'en-givre' },
+  { id: 'cosmos', n: 'Cosmos', l: ['eclipse', 'galaxie', 'galaxie-c', 'etoiles', 'b-nebuleuse'], don: 'b-couronne' },
+  { id: 'orient', n: 'Soleil levant', l: ['kyoto', 'kimono', 'kintsugi-c', 'b-vagues'], don: 'laque' },
+  { id: 'salon', n: 'Grand salon', l: ['jeton', 'roulette-c', 'brocart', 'b-eventail'], don: 'rubis' },
+  { id: 'neon', n: 'Minuit vingt', l: ['neon', 'b-neon', 'nuitneon', 'en-neon'], don: 'lasers' },
+  { id: 'fauve', n: 'Fauve', l: ['tigre', 'leopard', 'serpent'], don: 'b-tigre' }
+];
+if (typeof module !== 'undefined') module.exports = { SKINS, SKIN_CATS, SKIN_RARETES, SKIN_SERIES };
 
 /* ---------- Dans le navigateur ---------- */
 const Skins = typeof document === 'undefined' ? null : (() => {
@@ -146,7 +229,7 @@ const Skins = typeof document === 'undefined' ? null : (() => {
   // scripts chargés à la demande
   const V = ((document.currentScript || {}).src || '').split('?')[1] || '', scripts = {}, script = f => scripts[f] || (scripts[f] = new Promise((ok, ko) => { const e = document.createElement('script'); e.src = f + (V ? '?' + V : ''); e.onload = ok; e.onerror = () => { delete scripts[f]; e.remove(); ko(new Error(f)); }; document.head.append(e); }));
   const effets = () => script('/js/effets-gain.js').then(() => Effets);
-  const TRAINES = { braises: [1, .34, .08], petales: [1, .16, .30], plumes: [.42, .40, 1], cristal: [.62, .88, 1], etoiles: [.72, .46, 1] }, traine = () => TRAINES[mien('effet')] || null; // couleur de la traînée au Crash
+  const TRAINES = { braises: [1, .34, .08], petales: [1, .16, .30], plumes: [.42, .40, 1], cristal: [.62, .88, 1], etoiles: [.72, .46, 1], confettis: [1, .76, .36], papillons: [.34, .66, 1], encre: [.52, .30, .92], tonnerre: [.52, .58, 1], artifice: [1, .50, .46], lasers: [1, .20, .66] }, traine = () => TRAINES[mien('effet')] || null; // couleur de la traînée au Crash
   function porte(e) { const n = Object.assign({}, DEPART); for (const c in e) if (bon(c, e[c])) n[c] = e[c]; if (Object.keys(n).every(c => n[c] === S.skins[c])) return; S.skins = n; applique(); }
   let boutP = null;
   window.ouvreBoutique = (cat, id) => { const css = '/css/boutique.css'; if (!boutP) boutP = Promise.all([new Promise((ok, ko) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = css + (V ? '?' + V : ''); l.onload = ok; l.onerror = ko; document.head.append(l); }), Jeux.moteurs('boutique'), script('/js/boutique.js')]).catch(e => { boutP = null; throw e; }); return boutP.then(() => Boutique.ouvre(cat, id)).catch(e => { console.error(e); czToast('La boutique n\'a pas pu s\'ouvrir. Réessaie.'); }); };
@@ -154,7 +237,9 @@ const Skins = typeof document === 'undefined' ? null : (() => {
   socket.on('bout-etat', d => { etat = d; porte(d.e); entree(); if (typeof Bus !== 'undefined') Bus.dit('bout', d); });
   // entrées de la boutique : accueil et profil
   const gemmes = () => etat ? (etat.tout ? 'Tout est à toi' : `${etat.g.toLocaleString('fr-FR')} gemme${etat.g > 1 ? 's' : ''}`) : '', vues = n => ['dos', 'jetons', 'avion', 'piece', 'bille', 'feutre', 'roulette', 'effet'].slice(0, n).map(c => `<img src="${IMG}apercus/${mien(c)}.webp" alt="" loading="lazy">`).join('');
-  const entree = () => { const e = document.getElementById('boutAccueil'); if (e && etat) e.innerHTML = `<img class="bt-gem" src="${IMG}gemme.webp" alt=""><span class="am-txt"><strong>Boutique</strong><small>${gemmes()}</small></span><span class="bt-tas">${vues(3)}</span>`; };
+  const entree = () => { const e = document.getElementById('boutAccueil'); if (e && etat) e.innerHTML = `<img class="bt-gem" src="${IMG}gemme.webp" alt=""><span class="am-txt"><strong>Boutique</strong><small>${etat.v && etat.v.jour ? 'Un cadeau t\'attend' : gemmes()}</small></span><span class="bt-tas">${vues(3)}</span>`; };
   const carteProfil = () => etat ? `<button type="button" class="bt-profil" data-a="boutique"><span class="bt-tas">${vues(5)}</span><span class="am-txt"><strong>Boutique et collection</strong><small>${etat.p.length} objets sur ${SKINS.length}, ${gemmes().toLowerCase()}</small></span>${Kit.icone('droite', 20)}</button>` : '';
-  return { entree, carteProfil, essaie(o) { essai = o; applique(); }, mien, de, dos, dosImage, jetons, tapis, photo, effets, traine, script, porte, applique, IMG, DEPART, PAR_ID, get etat() { return etat; } };
+  // prix du moment (promo du jour), objet limité en vente ou non
+  const promo = id => { const x = etat && etat.v && etat.v.promo.find(p => p[0] === id); return x ? x[1] : null; }, prix = s => promo(s.id) || s.p, enVente = s => !s.lim || !!(etat && etat.v && etat.v.lim.includes(s.id));
+  return { prix, promo, enVente, entree, carteProfil, essaie(o) { essai = o; applique(); }, mien, de, dos, dosImage, jetons, tapis, photo, effets, traine, script, porte, applique, IMG, DEPART, PAR_ID, get etat() { return etat; } };
 })();

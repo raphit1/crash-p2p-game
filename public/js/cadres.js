@@ -292,6 +292,8 @@ function _layers(fr, big) {
   return _avc[key] = { back: smil(back), front: smil(front) };
 }
 
+// cadres de la boutique : une image fixe, parfois une couche qui bouge [mouvement, durée]
+const CADRES_B = { rivets: 0, jeton: 0, engrenage: ['tourne', 26], lauriers: 0, neon: ['gresille', 5], ronces: 0, fumee: ['tourne', 24], givre: ['scintille', 3.4], 'roulette-c': ['rebours', 34], 'kintsugi-c': 0, 'braises-c': ['flambe', 1.7], 'galaxie-c': ['tourne', 30], foudre: ['court', 2.6], 'eclipse-c': ['tourne', 70], diamants: ['scintille', 2.8], orliquide: 0, serpent: 0, phenix: 0 };
 function avHTML(name, cos, size, withTitle) {
   cos = cos || { lv: 1, fr: 0, ti: 0, av: 0 };
   const fr = Math.max(0, Math.min(TIERS.length - 1, cos.fr | 0)), T = TIERS[fr], P = FR_PAL[fr], s = size || 44, big = s >= 60;
@@ -301,9 +303,15 @@ function avHTML(name, cos, size, withTitle) {
   const letter = esc(String(name || '?').trim().charAt(0).toUpperCase());
   const hue = [...String(name || '')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
   const img = cos.av ? `<img src="/avatar/${encodeURIComponent(String(name).toLowerCase())}?v=${cos.av}" alt="" onerror="this.remove()">` : '';
+  const cb = cos.cb && cos.cb in CADRES_B ? cos.cb : null, lien = name ? ` data-j="${esc(name)}"` : '';
+  if (cb) {
+    const m = CADRES_B[cb], src = `/img/skins/cadres/${cb}`;
+    const o = `<span class="av avb${big ? ' big' : ''}" style="--s:${s}px;--fc:${T.c};--gl:transparent"${lien} title="Niveau ${cos.lv | 0}"><i class="avi" style="--h:${hue}">${letter}${img}</i>${cb === 'eclipse-c' ? '' : `<img class="cb" src="${src}.webp" alt="">`}${m ? `<img class="cb${s >= 40 ? ' m-' + m[0] : ''}" src="${src}-a.webp" alt="" style="--d:${m[1]}s">` : ''}${cb === 'eclipse-c' ? `<img class="cb" src="${src}.webp" alt="">` : ''}<em class="avl">${cos.lv | 0}</em></span>`;
+    if (!withTitle) return o; const ti = TIERS[Math.max(0, Math.min(TIERS.length - 1, cos.ti | 0))]; return `<span class="avw">${o}<span class="avt" style="--fc:${ti.c}">${esc(ti.t)}</span></span>`;
+  }
   const x9 = big && fr === 9, x10 = big && fr >= 10, vb = x9 ? '-200 -160 400 320' : x10 ? '-210 -170 420 340' : big ? '-135 -110 270 220' : '-64 -64 128 128';
   const back = big && L.back ? `<svg class="bk" viewBox="${vb}">${L.back}</svg>` : '';
-  const out = `<span class="av fr fr-${fr}${big ? ' big' : ''}${x9 ? ' x9' : ''}${x10 ? ' x10 xc' : ''}" style="--s:${s}px;--fc:${T.c};--gl:${P.gl}" title="${esc(T.n)} · Niv. ${cos.lv | 0}">${back}<i class="avi" style="--h:${hue}">${letter}${img}</i><svg class="ft" viewBox="${vb}">${L.front}</svg><em class="avl" style="background:linear-gradient(145deg,${P.b[0]},${P.b[1]})">${cos.lv | 0}</em></span>`;
+  const out = `<span class="av fr fr-${fr}${big ? ' big' : ''}${x9 ? ' x9' : ''}${x10 ? ' x10 xc' : ''}" style="--s:${s}px;--fc:${T.c};--gl:${P.gl}"${lien} title="${esc(T.n)} · Niv. ${cos.lv | 0}">${back}<i class="avi" style="--h:${hue}">${letter}${img}</i><svg class="ft" viewBox="${vb}">${L.front}</svg><em class="avl" style="background:linear-gradient(145deg,${P.b[0]},${P.b[1]})">${cos.lv | 0}</em></span>`;
   if (!withTitle) return out;
   const ti = TIERS[Math.max(0, Math.min(TIERS.length - 1, cos.ti | 0))];
   return `<span class="avw">${out}<span class="avt" style="--fc:${ti.c}">${esc(ti.t)}</span></span>`;
