@@ -9,14 +9,15 @@
      · Le scénario : à la fin, seulement les choix identiques, ceux qui penchent pareil, et les choix chauds au même niveau (annoncé avant de jouer)
      · Désirs croisés : l'autre ne reçoit que les envies communes, jamais un « pas pour moi »
      · l'admin (ADMIN_USER) peut allumer un panneau qui montre les réponses de SA table privée (annoncé dans public/conditions.html).
-       Jamais dans les jeux à deux (Désirs croisés, Le scénario) : ils promettent que l'autre ne voit rien.
+       Jamais dans les jeux à deux (Désirs croisés, Le scénario), ni dans Action ou vérité et Crash à gages (entre-soir.js) : ils promettent que personne ne voit rien.
+   Action ou vérité et Crash à gages : règles dans entre-soir.js, cartes dans entre-gages.js, écran dans public/js/entre-soir.js.
    Événements : en-creer { pub } · en-entrer { code } · en-get · en-part · en-regle { niv, trash, mode, tours } · en-limite { l, ok18 } · en-adm
      en-lance · en-rep { … } · en-suite · en-perso { t } · en-publiques · en-inviter { n } · en-reac { i }
      reçus : en-etat (vue personnelle) · en-dehors · en-publiques · en-invitation · en-reac
    ===================================================================================== */
 const Q = require('../entre-questions'), B = require('../boutique-regles');
-const MODES = { qui: { min: 2, pub: 1 }, juge: { min: 3 }, chute: { min: 3 }, roue: { min: 2 }, intrus: { min: 3 }, connais: { min: 2, pub: 1 }, dossier: { min: 2 }, coeur: { min: 2 }, desirs: { min: 2, max: 2 }, scenario: { min: 2, max: 2 } };
-const PERSO = ['qui', 'juge', 'chute', 'roue', 'coeur'], MAX = 10, TOURS = [5, 8, 12], ULTRA = ['desirs', 'scenario', 'roue'], DUO = ['desirs', 'scenario']; // en Ultra hot, seulement ces jeux
+const MODES = { qui: { min: 2, pub: 1 }, juge: { min: 3 }, chute: { min: 3 }, roue: { min: 2 }, intrus: { min: 3 }, connais: { min: 2, pub: 1 }, dossier: { min: 2 }, coeur: { min: 2 }, desirs: { min: 2, max: 2 }, scenario: { min: 2, max: 2 }, av: { min: 2 }, cg: { min: 2 } };
+const PERSO = ['qui', 'juge', 'chute', 'roue', 'coeur'], MAX = 10, TOURS = [5, 8, 12], ULTRA = ['desirs', 'scenario', 'av', 'cg', 'roue'], DUO = ['desirs', 'scenario']; // en Ultra hot, seulement ces jeux
 const ADMIN = (process.env.ADMIN_USER || '').trim().toLowerCase();
 
 module.exports = ({ io, A, crypto, sauve }) => {
@@ -53,7 +54,7 @@ module.exports = ({ io, A, crypto, sauve }) => {
     function versSalon(t, mot) { clearTimeout(t.min); t.d = null; t.mot = mot || ''; phase(t, 'salon'); }
     const actifs = t => la(t).filter(p => pret(t, p)).map(p => p.k);
     const attendus = t => { const d = t.d, ici = d.part.filter(k => { const p = joueur(t, k); return p && p.s.size; });
-        if (t.phase === 'ecrit') return ici.filter(k => t.mode === 'juge' ? k !== d.sujet : t.mode === 'dossier' ? k === d.sujet : true);
+        if (S.modes(t.mode)) return S.attendus(t, ici); if (t.phase === 'ecrit') return ici.filter(k => t.mode === 'juge' ? k !== d.sujet : t.mode === 'dossier' ? k === d.sujet : true);
         if (t.phase === 'choix') return ici.filter(k => t.mode === 'juge' ? k === d.sujet : t.mode === 'dossier' ? k !== d.sujet : true);
         if (t.phase === 'roue') return ici.filter(k => k === d.sujet);
         if (['profil', 'desir', 'secret', 'secrets', 'loin', 'soir', 'cran', 'charge', 'film', 'scene', 'retour', 'porte'].includes(t.phase)) return d.part; return []; };
@@ -61,7 +62,7 @@ module.exports = ({ io, A, crypto, sauve }) => {
         t.manche = 0; t.tourne = melange(actifs(t)); t.mot = ''; t.j.forEach(p => { p.pts = 0; p.st = {}; }); t.stats = {};
         if (t.mode === 'desirs') { t.d = { part: melange(actifs(t)), cartes: [], croise: new Set(), i: 0, r: {}, rep: new Map(), chaud: 0, secrets: [], garde: {}, total: cartesDe(t), sauf: new Set() }; t.d.sauf = new Set(melange([...Array(t.d.total / 3).keys()]).slice(0, Math.round(t.d.total / 5))); t.d.part.forEach(k => { t.d.r[k] = []; }); if (monte) t.d.chaud = t.d.base = [0, 0, 0, 1, 3][niveau(t)]; // Ultra hot reprend là où Hot s'arrête
             if (monte) { lot(t); return phase(t, 'desir'); } return phase(t, 'profil'); } // un cran de plus : on garde les profils et on saute la mise en confiance
-        if (t.mode === 'scenario') { t.d = { part: melange(actifs(t)), rep: new Map() }; return phase(t, 'profil'); }
+        if (S.modes(t.mode)) return S.lance(t); if (t.mode === 'scenario') { t.d = { part: melange(actifs(t)), rep: new Map() }; return phase(t, 'profil'); }
         manche(t);
     }
     /* Désirs croisés : des lots de 3 cartes, un secret entre deux lots. On part de la mise en confiance (palier 0) et on monte d'un cran à la fois, seulement si vous avez des envies
@@ -100,7 +101,7 @@ module.exports = ({ io, A, crypto, sauve }) => {
     const compte = L => { const c = {}; L.forEach(x => { c[x] = (c[x] || 0) + 1; }); return c; };
     const reponses = t => [...t.d.rep].filter(([, r]) => r && !r.passe);
     function suite(t) {
-        const d = t.d; if (!d) return; if (t.mode === 'scenario') return scSuite(t); const m = t.mode, R = reponses(t);
+        const d = t.d; if (!d) return; if (t.mode === 'scenario') return scSuite(t); if (S.modes(t.mode)) return S.suite(t); const m = t.mode, R = reponses(t);
         if (t.phase === 'ecrit') {
             R.forEach(([k, r]) => plus(t, k, 0, 'temps', r.ms));
             if (m === 'coeur') { d.vues = R.map(([k, r]) => ({ k, t: r.t })); return phase(t, 'revele'); }
@@ -150,12 +151,13 @@ module.exports = ({ io, A, crypto, sauve }) => {
     const carteJ = (t, k) => ({ n: nom(t, k), cos: A.cosOf(k) });
     function vue(t, k) {
         const moi = joueur(t, k), d = t.d, ad = admin(t), P = t.phase, vrai = niveau(t), dit = x => nom(t, x);
-        const v = { code: t.code, hote: t.hote === k, hoteN: dit(t.hote), pub: !!t.pub, voulu: t.voulu, niv: vrai, trash: !!t.trash, mode: t.mode, tours: t.tours, phase: P, manche: t.manche, mot: t.mot || '', perso: t.perso.length, reste: t.fin ? Math.max(0, t.fin - Date.now()) : 0, duree: t.duree,
+        const v = { code: t.code, hote: t.hote === k, hoteN: dit(t.hote), pub: !!t.pub, voulu: t.voulu, niv: vrai, trash: !!t.trash, mode: t.mode, tours: t.tours, phase: P, manche: t.manche, mot: t.mot || '', perso: t.perso.length, cartes: t.cartes.length, lieu: t.lieu, depart: t.depart, reste: t.fin ? Math.max(0, t.fin - Date.now()) : 0, duree: t.duree,
             adm: !!ad && !!t.adm, jeSuisAdm: !!ad && ad.k === k, moi: { limite: moi.limite, ok18: !!moi.ok18, pret: pret(t, moi) }, peut: Object.keys(MODES).filter(m => permis(t, m) && t.j.length >= MODES[m].min && t.j.length <= (MODES[m].max || MAX)),
             j: t.j.map(p => ({ n: p.n, cos: A.cosOf(p.k), on: p.s.size > 0, pret: pret(t, p), pts: p.pts || 0, fait: !!d && attendus(t).includes(p.k) ? (d.rep.has(p.k) ? 2 : 1) : 0 })) };
         if (!d || P === 'salon') return v;
         const jeu = v.d = { part: d.part.includes(k), rep: d.rep.has(k) ? d.rep.get(k) : null, attend: attendus(t).includes(k) };
         if (d.sujet) { jeu.sujet = dit(d.sujet); jeu.moiSujet = d.sujet === k; }
+        if (S.modes(t.mode)) { Object.assign(jeu, S.vue(t, k)); return v; }
         if (d.q) jeu.q = t.mode === 'intrus' && P === 'ecrit' && k === d.intrus ? d.q2 : d.q;
         if (d.perso) jeu.perso = 1; if (d.opts) jeu.opts = d.opts;
         if (P === 'choix') { if (d.cartes) jeu.cartes = d.cartes.map(c => t.mode === 'intrus' ? { n: dit(c.k), cos: A.cosOf(c.k), t: c.t } : { i: c.i, t: c.t, m: c.k === k ? 1 : 0 }); if (t.mode === 'qui') jeu.qui = d.part.map(x => carteJ(t, x)); if (d.histoire) jeu.histoire = d.histoire.t; }
@@ -175,13 +177,13 @@ module.exports = ({ io, A, crypto, sauve }) => {
             if (r) L.push(['Sa réponse', r.passe ? 'Passe' : r.t ? r.t + (t.mode === 'dossier' ? (r.vrai ? ' (vrai)' : ' (inventé)') : '') : t.mode === 'qui' || t.mode === 'intrus' ? nom(t, r.v) : t.mode === 'connais' ? d.opts[r.v] : t.mode === 'dossier' ? (r.v ? 'Vrai' : 'Inventé') : d.cartes && d.cartes[r.v] ? d.cartes[r.v].t : 'C\'est fait', 3]);
             if (t.mode === 'intrus' && t.phase !== 'revele') L.push(['Rôle', d.intrus === p.k ? 'C\'est l\'intrus' : 'Vraie question', 3]); if (d.cartes && t.phase === 'choix' && ['juge', 'chute', 'roue'].includes(t.mode)) { const c = d.cartes.find(x => x.k === p.k); if (c) L.push(['Sa carte', c.t, 3]); } return { n: p.n, l: L }; });
     }
-    function envoie(t) { t.j.forEach(p => { if (p.s.size) { const v = vue(t, p.k); p.s.forEach(id => io.to(id).emit('en-etat', v)); } }); }
+    function envoie(t, seul) { t.j.forEach(p => { if (p.s.size && (!seul || p.k === seul)) { const v = vue(t, p.k); p.s.forEach(id => io.to(id).emit('en-etat', v)); } }); }
 
     /* ---------- entrer, sortir ---------- */
     function assieds(t, socket) { const k = cle(socket); let p = joueur(t, k); if (!p) { p = { k, n: socket.data.user, s: new Set(), limite: t.pub ? 0 : null, pts: 0, st: {} }; t.j.push(p); if (t.tourne) t.tourne.push(k); } p.s.add(socket.id); ou.set(k, t.code); clearTimeout(t.vide); envoie(t); }
     function enleve(t, k) {
         const p = joueur(t, k); if (!p) return; p.s.forEach(id => io.to(id).emit('en-dehors')); t.j = t.j.filter(x => x !== p); if (ou.get(k) === t.code) ou.delete(k); if (!t.j.length) return detruit(t); if (t.hote === k) t.hote = (la(t)[0] || t.j[0]).k;
-        if (t.d && t.phase !== 'bilan') { t.d.part = t.d.part.filter(x => x !== k); t.d.rep.delete(k); if (DUO.includes(t.mode) || t.d.part.length < MODES[t.mode].min || t.d.intrus === k) { if (DUO.includes(t.mode) || t.d.part.length < MODES[t.mode].min) return versSalon(t, `${p.n} est parti, la partie s'arrête là.`); return manche(t); } if (t.d.sujet === k && t.phase !== 'revele') return manche(t); avance(t); }
+        if (t.d && t.phase !== 'bilan') { t.d.part = t.d.part.filter(x => x !== k); t.d.rep.delete(k); if (DUO.includes(t.mode) || t.d.part.length < MODES[t.mode].min || t.d.intrus === k) { if (DUO.includes(t.mode) || t.d.part.length < MODES[t.mode].min) return versSalon(t, `${p.n} est parti, la partie s'arrête là.`); return manche(t); } if (S.modes(t.mode)) { S.parti(t, k); if (tables[t.code] === t) { avance(t); envoie(t); guette(t); } return; } if (t.d.sujet === k && t.phase !== 'revele') return manche(t); avance(t); }
         envoie(t); guette(t);
     }
     function detruit(t) { clearTimeout(t.min); clearTimeout(t.vide); t.j.forEach(p => ou.get(p.k) === t.code && ou.delete(p.k)); delete tables[t.code]; }
@@ -191,7 +193,7 @@ module.exports = ({ io, A, crypto, sauve }) => {
 
     /* ---------- réponses acceptées, phase par phase ---------- */
     function lit(t, k, o) {
-        const d = t.d, m = t.mode, P = t.phase, i = Number(o.v), ms = Date.now() - d.t0;
+        const d = t.d, m = t.mode, P = t.phase, i = Number(o.v), ms = Date.now() - d.t0; if (S.modes(m)) return S.lit(t, k, o);
         if (P === 'desir') return Number(o.i) === d.i && [0, 1, 2].includes(i) ? i : null;
         if (P === 'profil') return ['h', 'f', 'n'].includes(o.g) && ['hetero', 'bi', 'homo', 'n'].includes(o.o) ? { g: o.g, o: o.o } : null;
         if (m === 'scenario') { if (P === 'scene') return Number(o.n) !== d.sc.pas.length ? null : o.passe ? { passe: 1 } : [0, 1, 2, 3].includes(i) && o.v != null ? { v: i } : null; if (['charge', 'film', 'retour'].includes(P)) return { v: 1 };
@@ -240,32 +242,34 @@ module.exports = ({ io, A, crypto, sauve }) => {
         if (P === 'final') { const b = d.bilan, dit = (x, qui) => (x.s.q2 ? txt(t, x, k, 'c', x.r[qui]) : txt(t, x, qui, 'c', x.r[qui])); const deux = x => ({ n: x.acte, q: txt(t, x, k, 'q'), moi: dit(x, k), lui: dit(x, autre) }); Object.assign(o, { fin: b.fin, th: b.th, piste: b.piste, proches: b.proches.map(deux), pareils: b.pareils.map(x => ({ q: txt(t, x, k, 'q'), c: txt(t, x, k, 'c', x.r[k]), th: x.s.th[x.r[k]], chaud: M.chaudDe(x) ? 1 : 0 })), chauds: b.chauds.map(deux) }); }
         return o;
     }
+    /* ---------- Action ou vérité, Crash à gages : tout est dans entre-soir.js ---------- */
+    const S = require('../entre-soir')({ alea: n => crypto.randomInt(n), phase, nom, prof, ecrisPour, niveau, joueur, actifs, connu: (t, c) => t.j.some(p => (vus.get(p.k) || new Set()).has(c)), retient, versSalon, carteJ });
     const code4 = () => { const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c; do c = 'E' + Array.from({ length: 4 }, () => L[crypto.randomInt(L.length)]).join(''); while (tables[c]); return c; };
 
     return {
         id: 'en',
         socket(socket) {
             const err = m => socket.emit('error-message', m), avec = f => o => { const k = cle(socket), t = k && tableDe(k), p = t && joueur(t, k); if (t && p) sur(t, () => f(t, k, p, o && typeof o === 'object' ? o : {})); };
-            socket.on('en-creer', o => { const k = cle(socket); if (!k) return err('Connecte-toi d\'abord !'); const a = tableDe(k); if (a) enleve(a, k); const t = { code: code4(), pub: !!(o && o.pub), hote: k, j: [], voulu: 0, trash: false, mode: 'qui', tours: 8, phase: 'salon', manche: 0, perso: [], d: null }; tables[t.code] = t; assieds(t, socket); });
+            socket.on('en-creer', o => { const k = cle(socket); if (!k) return err('Connecte-toi d\'abord !'); const a = tableDe(k); if (a) enleve(a, k); const t = { code: code4(), pub: !!(o && o.pub), hote: k, j: [], voulu: 0, trash: false, mode: 'qui', tours: 8, phase: 'salon', manche: 0, perso: [], cartes: [], lieu: 'ici', depart: 'doux', d: null }; tables[t.code] = t; assieds(t, socket); });
             socket.on('en-entrer', o => {
                 const k = cle(socket); if (!k) return err('Connecte-toi d\'abord !'); const t = tables[String((o && o.code) || '').trim().toUpperCase()]; if (!t) { socket.emit('en-dehors'); return err('Cette table n\'existe pas ou plus.'); }
-                if (!joueur(t, k)) { if (t.j.length >= MAX) return err('Cette table est complète.'); if (t.phase !== 'salon' && DUO.includes(t.mode)) return err('Cette table joue à deux en ce moment.'); const a = tableDe(k); if (a) enleve(a, k); }
+                if (!joueur(t, k)) { if (t.j.length >= MAX) return err('Cette table est complète.'); if (t.phase !== 'salon' && (DUO.includes(t.mode) || S.modes(t.mode) && t.d && t.d.part.length === 2)) return err('Cette table joue à deux en ce moment.'); const a = tableDe(k); if (a) enleve(a, k); }
                 assieds(t, socket);
             });
             socket.on('en-get', () => { const k = cle(socket), t = k && tableDe(k); if (t && joueur(t, k)) assieds(t, socket); else socket.emit('en-dehors'); });
             socket.on('en-part', avec((t, k) => enleve(t, k)));
-            socket.on('en-regle', avec((t, k, p, o) => { if (t.hote !== k || !['salon', 'bilan', 'fin', 'nuit', 'final'].includes(t.phase)) return; if (t.phase !== 'salon') versSalon(t); if ([0, 1, 2, 3, 4].includes(o.niv)) t.voulu = t.pub ? 0 : o.niv; if ('trash' in o) t.trash = !t.pub && !!o.trash; accorde(t); if (permis(t, o.mode)) t.mode = o.mode; if (TOURS.includes(o.tours)) t.tours = o.tours; t.mot = ''; envoie(t); }));
+            socket.on('en-regle', avec((t, k, p, o) => { if (t.hote !== k || !['salon', 'bilan', 'fin', 'nuit', 'final', 'souvenir'].includes(t.phase)) return; if (t.phase !== 'salon') versSalon(t); if (['ici', 'loin'].includes(o.lieu)) t.lieu = o.lieu; if (['doux', 'direct'].includes(o.depart)) t.depart = o.depart; if ([0, 1, 2, 3, 4].includes(o.niv)) t.voulu = t.pub ? 0 : o.niv; if ('trash' in o) t.trash = !t.pub && !!o.trash; accorde(t); if (permis(t, o.mode)) t.mode = o.mode; if (TOURS.includes(o.tours)) t.tours = o.tours; t.mot = ''; envoie(t); }));
             socket.on('en-adm', avec((t, k) => { if (k !== ADMIN || !ADMIN || t.pub) return; t.adm = !t.adm; envoie(t); }));
             socket.on('en-limite', avec((t, k, p, o) => { const l = Number(o.l); if (![0, 1, 2, 3, 4].includes(l)) return; if (l > 1 && o.ok18 !== true) return err('À partir d\'Épicé, il faut confirmer que tu as 18 ans ou plus.'); p.limite = t.pub ? 0 : l; p.ok18 = o.ok18 === true; if (t.phase === 'salon') accorde(t); envoie(t); }));
             socket.on('en-lance', avec((t, k) => {
                 if (t.hote !== k || !['salon', 'bilan'].includes(t.phase)) return; const m = MODES[t.mode], n = la(t).length; t.j.filter(p => !p.s.size).map(p => p.k).forEach(x => enleve(t, x));
                 if (!t.j.every(p => pret(t, p))) return err('Attends que tout le monde ait réglé sa limite.'); if (!permis(t, t.mode)) return err('Ce jeu ne se joue pas à ce niveau.'); if (n < m.min) return err(m.min === 3 ? 'Il faut être au moins trois pour ce jeu.' : 'Il faut être au moins deux.'); if (m.max && n > m.max) return err('Ce jeu se joue à deux, et seulement à deux.'); lance(t);
             }));
-            socket.on('en-rep', avec((t, k, p, o) => { const d = t.d; if (!d || !attendus(t).includes(k) || d.rep.has(k)) return; if (t.phase === 'roue' && o.autre) return roue(t, k); const r = lit(t, k, o); if (r == null) return; d.rep.set(k, r); envoie(t); avance(t); }));
+            socket.on('en-rep', avec((t, k, p, o) => { const d = t.d; if (d && S.modes(t.mode) && S.geste(t, k, o, envoie)) return; if (!d || !attendus(t).includes(k) || d.rep.has(k)) return; if (t.phase === 'roue' && o.autre) return roue(t, k); const r = lit(t, k, o); if (r == null) return; d.rep.set(k, r); envoie(t); avance(t); }));
             socket.on('en-suite', avec((t, k) => { // « suite » : l'hôte, ou n'importe qui à deux
-                if (t.hote !== k && !(t.d && t.d.part.length === 2 && t.d.part.includes(k))) return; if (t.phase === 'revele' || t.phase === 'communes' || t.phase === 'montre') suite(t); else if (t.phase === 'roue' || t.phase === 'ecrit' && t.mode === 'coeur') { if (t.hote === k) suite(t); } else if (t.phase === 'nuit' && suivante(t) === 'cran') phase(t, 'cran'); else if (['bilan', 'fin', 'nuit', 'final'].includes(t.phase)) versSalon(t); }));
-            socket.on('en-arrete', avec((t, k) => { if (t.hote === k || DUO.includes(t.mode)) versSalon(t, DUO.includes(t.mode) && t.d ? 'La partie est arrêtée, tout est effacé.' : ''); }));
-            socket.on('en-perso', avec((t, k, p, o) => { const x = texte(o.t, 140); if (t.pub) return err('Pas de questions personnelles en public.'); if (x.length < 6) return err('Ta question est trop courte.'); if (t.perso.length >= 40) return err('Le paquet est plein.'); t.perso.push(x); envoie(t); }));
+                if (t.hote !== k && !(t.d && t.d.part.length === 2 && t.d.part.includes(k))) return; if (S.modes(t.mode) && t.phase === 'souvenir') return versSalon(t); if (S.modes(t.mode) && ['av', 'carte', 'choisis'].includes(t.phase)) { const a = attendus(t); return !a.length || t.hote === k && !a.includes(k) && t.d.part.length > 2 ? S.suite(t, true) : 0; } if (t.phase === 'revele' || t.phase === 'communes' || t.phase === 'montre') suite(t); else if (t.phase === 'roue' || t.phase === 'ecrit' && t.mode === 'coeur') { if (t.hote === k) suite(t); } else if (t.phase === 'nuit' && suivante(t) === 'cran') phase(t, 'cran'); else if (['bilan', 'fin', 'nuit', 'final'].includes(t.phase)) versSalon(t); }));
+            socket.on('en-arrete', avec((t, k) => { const duo = DUO.includes(t.mode) || S.modes(t.mode) && t.d && t.d.part.length === 2 && t.d.part.includes(k); if (t.hote === k || duo) versSalon(t, duo && t.d ? 'La partie est arrêtée, tout est effacé.' : ''); }));
+            socket.on('en-perso', avec((t, k, p, o) => { const x = texte(o.t, 140); if (!t.pub && ['a', 'v'].includes(o.g)) { if (x.length < 6) return err('Ta carte est trop courte.'); if (t.cartes.length >= 60) return err('Le paquet est plein.'); t.cartes.push({ g: o.g, t: x[0].toUpperCase() + x.slice(1), de: k }); return envoie(t); } if (t.pub) return err('Pas de questions personnelles en public.'); if (x.length < 6) return err('Ta question est trop courte.'); if (t.perso.length >= 40) return err('Le paquet est plein.'); t.perso.push(x); envoie(t); }));
             socket.on('en-reac', avec((t, k, p, o) => { const i = Number(o.i); if (i >= 0 && i < 5 && Date.now() - (p.reac || 0) > 400) { p.reac = Date.now(); t.j.forEach(x => x.s.forEach(id => io.to(id).emit('en-reac', { n: p.n, i }))); } }));
             socket.on('en-publiques', () => { if (cle(socket)) socket.emit('en-publiques', publiques()); });
             socket.on('en-inviter', (o, rep) => { const k = cle(socket), t = k && tableDe(k), a = A.key(String((o && o.n) || '')), u = k && A.userRec(k); if (typeof rep !== 'function' || !t) return; if (!u || !((u.am || {}).a || []).includes(a)) return rep({ err: 'Ce joueur n\'est pas dans tes amis.' }); let n = 0; for (const s of io.sockets.sockets.values()) if (s.data.user && A.key(s.data.user) === a) { s.emit('en-invitation', { n: socket.data.user, cos: A.cosOf(k), code: t.code }); n++; } rep(n ? { ok: 1 } : { err: 'Pas connecté : envoie-lui le lien.' }); });
