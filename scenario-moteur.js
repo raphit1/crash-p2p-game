@@ -4,7 +4,8 @@
    Deux notes cachées, jamais envoyées aux joueurs :
      · la connexion (d.th) : le même choix vaut 3 points pour son thème, deux choix du même thème 1 point. Elle choisit les questions suivantes et la fin.
      · la chaleur (d.chaleur, 0 à 100) : elle monte si les deux prennent des choix chauds, MÊME DIFFÉRENTS ; elle baisse un peu si un seul suit, plus si personne ne suit.
-   On part toujours d'Amical, on va au moins jusqu'à Piquant. Ensuite une porte s'ouvre seulement si la chaleur suit ET si les deux disent « On entre ».
+   On part toujours d'Amical, on va au moins jusqu'à Piquant. Épicé se propose sauf si vous n'avez rien en commun : c'est là qu'on tâtonne.
+   Hot et Ultra hot ne se proposent que si la chaleur suit. Chaque porte demande deux « On entre ».
    ===================================================================== */
 const { SCENES, ACTES, FINS } = require('./entre-scenario');
 const PAR = Object.fromEntries(SCENES.map(s => [s.id, s])), P = (...n) => n.map(x => (typeof x === 'number' ? 'P' + x : x));
@@ -14,7 +15,7 @@ const PLANS = [
   [[P(1, 2, 3, 5, 6, 8), 3], [P(9, 10, 11, 12, 13, 15, 16), 3], [P(18, 19, 20, 'S1', 'S2'), 4], [P('S3', 'S4', 'S5', 'S7'), 4], [P('S8', 'S9', 'S10', 'S12'), 4], [P(25, 27, 28), 0]],
   [[P(1, 2, 3, 4, 5, 6, 7, 8), 4], [P(9, 10, 11, 12, 13, 14, 15, 16, 17), 4], [P(18, 19, 20, 21, 'S1', 'S2'), 6], [P('S3', 'S4', 'S5', 'S6', 'S7'), 6], [P('S8', 'S9', 'S10', 'S11', 'S12'), 6], [P(24, 25, 26, 27, 28), 0]]
 ];
-const LETTRE = ['A', 'Q', 'E', 'H', 'U'], CHAUD = [1, 1, 2, 2, 2], DEPART = 30, SEUIL = 46, FROID = 14;
+const LETTRE = ['A', 'Q', 'E', 'H', 'U'], CHAUD = [1, 1, 2, 2, 2], DEPART = 30, SEUIL = 46, FROID = 24;
 const somme = s => s.ch.split('').reduce((a, x) => a + +x, 0), ch = (s, i) => +s.ch[i];
 
 module.exports = hasard => { // hasard(n) : un entier de 0 à n - 1
@@ -35,7 +36,7 @@ module.exports = hasard => { // hasard(n) : un entier de 0 à n - 1
   }
   // la scène suivante, ou null si l'acte est fini
   function avance(d, deja) {
-    if (d.acte > 1 && d.acte < 5 && d.chaleur < FROID) return null; // ça ne suit plus : on n'insiste pas
+    if (d.acte > 1 && d.acte < 5 && d.chaleur < FROID && d.pas.filter(p => p.acte === d.acte).length >= 4) return null; // on tâtonne sur au moins quatre choix, puis si ça ne suit plus on n'insiste pas
     if (!d.file.length) return null; const x = d.file.shift(), s = x === '?' ? question(d, deja) : PAR[x]; if (!s) return avance(d, deja);
     d.pris.add(s.id); d.depuisPont++; const [a, b] = d.part; let base = a;
     if (s.q2) { const f = s.pour && d.part.filter(k => d.genres[k] === s.pour); if (f && f.length === 1) base = f[0]; else { d.sens = 1 - d.sens; base = d.sens ? a : b; } } // chacun la voit de son côté
@@ -52,7 +53,8 @@ module.exports = hasard => { // hasard(n) : un entier de 0 à n - 1
   // fin d'acte : 'acte' (on change d'acte), 'porte' (on demande), 'scene' (trois de plus) ou 'final'
   function apres(d) {
     if (d.acte === 5) return 'final'; if (d.acte === 0) return acte(d, 1); if (d.acte === 4) return acte(d, 5);
-    if (d.chaleur >= SEUIL) return 'porte'; if (!d.tente && d.chaleur >= FROID && !d.refus) { d.tente = 1; return encore(d); } return acte(d, 5);
+    if (d.chaleur >= SEUIL || d.acte === 1 && !d.refus && d.pas.filter(p => p.pareil).length >= 2) return 'porte'; // Épicé se propose dès qu'il y a un peu de commun ; plus haut, il faut que la chaleur suive
+    if (!d.tente && d.chaleur >= FROID && !d.refus) { d.tente = 1; return encore(d); } return acte(d, 5);
   }
   function porte(d, v) { // v = [2 on entre, 1 pas tout de suite, 0 on reste]
     if (v.every(x => x === 2)) { d.chaleur = Math.max(48, Math.min(56, d.chaleur)); return acte(d, d.acte + 1); }
