@@ -10,7 +10,7 @@ const Decors = (() => {
   cv.className = 'en-decor'; cv.setAttribute('aria-hidden', 'true');
   let W = 0, HP = 0, u = 1, X = 200, H = 700, oy = 0, lieu = '', o = { acte: 0, gens: ['n', 'n'] }, id = 0, t0 = 0, dernier = 0, fondu = 0, flash = 0, foudre = null, proch = 4, onde = null, haut = 0, z = 1, zf = 0;
   const TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos, lerp = (a, b, k) => a + (b - a) * k, R = (() => { let s = 7; return n => { if (n != null) s = n; s = (s * 16807) % 2147483647; return s / 2147483647; }; })();
-  const calme = () => Kit.calme(), leger = () => document.documentElement.classList.contains('leger');
+  const calme = () => Kit.calme(), leger = () => api.lent || document.documentElement.classList.contains('leger');
 
   /* ---------- pinceaux ---------- */
   const lin = (c, y0, y1, ...s) => { const d = c.createLinearGradient(0, y0, 0, y1); s.forEach((x, i) => d.addColorStop(Array.isArray(x) ? x[0] : i / (s.length - 1), Array.isArray(x) ? x[1] : x)); return d; };

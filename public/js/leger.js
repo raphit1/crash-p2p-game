@@ -11,6 +11,16 @@
 const Leger = (() => {
   const H = document.documentElement, CLE = 'graphismes', SEUIL = 40, OUBLI = 14 * 864e5; let e = { choix: 'auto', lent: false }, enCours = false, mesures = 0; const vus = new Set();
   try { const v = JSON.parse(localStorage.getItem(CLE)); if (v) e = Object.assign(e, v); else if (JSON.parse(localStorage.getItem('cfgV1') || '{}').rm) e.choix = 'leger'; } catch (x) {} // « animations réduites » (ancien réglage) devient Léger
+  /* ----- l'appareil (le film du scénario s'en sert pour choisir ses images) ----- */
+  let carte = null; function gpu() { // nom de la carte graphique, demandé une seule fois puis gardé
+    if (carte != null) return carte; try { carte = localStorage.getItem('gpu'); } catch (x) {} if (carte != null) return carte; carte = ''; try { const c = document.createElement('canvas'), g = c.getContext('webgl2') || c.getContext('webgl'); if (!g) carte = 'aucune'; else { const x = g.getExtension('WEBGL_debug_renderer_info'); carte = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER) || ''); if (!g.texStorage2D) carte = 'aucune'; const p = g.getExtension('WEBGL_lose_context'); if (p) p.loseContext(); } } catch (x) { carte = 'aucune'; } try { localStorage.setItem('gpu', carte); } catch (x) {} return carte;
+  }
+  function puissance() { // 0 : pas de vraie carte graphique · 1 : modeste · 2 : téléphone correct · 3 : ordinateur
+    if (navigator.webdriver && window.__puissance == null) return 3; if (window.__puissance != null) return window.__puissance; const g = gpu(), mobile = matchMedia('(pointer: coarse)').matches, mem = navigator.deviceMemory || 8, coeurs = navigator.hardwareConcurrency || 8;
+    if (/aucune|swiftshader|llvmpipe|basic render|softpipe/i.test(g)) return 0; if (mem <= 2 || coeurs <= 2) return 1;
+    if (/Mali-(4\d\d|T\d|G31|G51|G52|G57)|Adreno \(TM\) ([345]\d\d|60\d|61\d)|PowerVR|Vivante|VideoCore|Tegra|Xclipse 5\d0/i.test(g) || mobile && mem <= 3) return 1;
+    if (mobile || mem <= 4 || coeurs <= 4 || /Intel.*(HD|UHD) Graphics|Intel\(R\) (HD|UHD)|GeForce (8|9|[2-7])\d\dM?\b|Radeon (HD|R[2-5])\b/i.test(g)) return 2; return 3;
+  }
   if (e.lent && !(Date.now() - (e.quand || 0) < OUBLI)) e.lent = false;
   const actif = () => e.choix === 'leger' || (e.choix === 'auto' && e.lent);
   function applique() {
@@ -43,5 +53,5 @@ const Leger = (() => {
   function peindre() { document.querySelectorAll('.lg-reglage').forEach(x => { x.innerHTML = reglage(); }); }
   document.addEventListener('click', v => { const b = v.target.closest && v.target.closest('[data-qualite]'); if (b) regle(b.dataset.qualite); });
   applique();
-  return { actif, regle, mesurer, controle, reglage, get etat() { return Object.assign({}, e); } };
+  return { actif, regle, puissance, mesurer, controle, reglage, get etat() { return Object.assign({}, e); } };
 })();
