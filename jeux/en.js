@@ -6,7 +6,7 @@
    Une table vit seulement en mémoire. RIEN de ce qui s'y écrit n'est enregistré : ni réponses, ni envies, ni limites.
    Règles de discrétion, tenues ici et pas dans l'écran :
      · la limite de chacun n'est jamais envoyée aux autres ; seule la plus basse compte
-     · Le scénario : à la fin, seulement les choix identiques et les choix chauds au même niveau (annoncé avant de jouer)
+     · Le scénario : à la fin, seulement les choix identiques, ceux qui penchent pareil, et les choix chauds au même niveau (annoncé avant de jouer)
      · Désirs croisés : l'autre ne reçoit que les envies communes, jamais un « pas pour moi »
      · l'admin (ADMIN_USER) peut allumer un panneau qui montre les réponses de SA table privée (annoncé dans public/conditions.html).
        Jamais dans les jeux à deux (Désirs croisés, Le scénario) : ils promettent que l'autre ne voit rien.
@@ -56,7 +56,7 @@ module.exports = ({ io, A, crypto, sauve }) => {
         if (t.phase === 'ecrit') return ici.filter(k => t.mode === 'juge' ? k !== d.sujet : t.mode === 'dossier' ? k === d.sujet : true);
         if (t.phase === 'choix') return ici.filter(k => t.mode === 'juge' ? k === d.sujet : t.mode === 'dossier' ? k !== d.sujet : true);
         if (t.phase === 'roue') return ici.filter(k => k === d.sujet);
-        if (['profil', 'desir', 'secret', 'secrets', 'loin', 'soir', 'cran', 'acte', 'scene', 'suites', 'porte'].includes(t.phase)) return d.part; return []; };
+        if (['profil', 'desir', 'secret', 'secrets', 'loin', 'soir', 'cran', 'charge', 'film', 'scene', 'retour', 'porte'].includes(t.phase)) return d.part; return []; };
     function lance(t, monte) {
         t.manche = 0; t.tourne = melange(actifs(t)); t.mot = ''; t.j.forEach(p => { p.pts = 0; p.st = {}; }); t.stats = {};
         if (t.mode === 'desirs') { t.d = { part: melange(actifs(t)), cartes: [], croise: new Set(), i: 0, r: {}, rep: new Map(), chaud: 0, secrets: [], garde: {}, total: cartesDe(t), sauf: new Set() }; t.d.sauf = new Set(melange([...Array(t.d.total / 3).keys()]).slice(0, Math.round(t.d.total / 5))); t.d.part.forEach(k => { t.d.r[k] = []; }); if (monte) t.d.chaud = t.d.base = [0, 0, 0, 1, 3][niveau(t)]; // Ultra hot reprend là où Hot s'arrête
@@ -194,7 +194,7 @@ module.exports = ({ io, A, crypto, sauve }) => {
         const d = t.d, m = t.mode, P = t.phase, i = Number(o.v), ms = Date.now() - d.t0;
         if (P === 'desir') return Number(o.i) === d.i && [0, 1, 2].includes(i) ? i : null;
         if (P === 'profil') return ['h', 'f', 'n'].includes(o.g) && ['hetero', 'bi', 'homo', 'n'].includes(o.o) ? { g: o.g, o: o.o } : null;
-        if (m === 'scenario') { if (P === 'scene') return Number(o.n) !== d.sc.pas.length ? null : o.passe ? { passe: 1 } : [0, 1, 2, 3].includes(i) && o.v != null ? { v: i } : null; if (P === 'acte' || P === 'suites') return { v: 1 };
+        if (m === 'scenario') { if (P === 'scene') return Number(o.n) !== d.sc.pas.length ? null : o.passe ? { passe: 1 } : [0, 1, 2, 3].includes(i) && o.v != null ? { v: i } : null; if (['charge', 'film', 'retour'].includes(P)) return { v: 1 };
             if (P === 'porte') return ![0, 1, 2].includes(i) || o.v == null || i === 2 && d.sc.acte + 1 > 1 && !joueur(t, k).ok18 && o.ok18 !== true ? null : { v: i }; return null; }
         if (P === 'cran') return !i ? { v: 0 } : niveau(t) + 1 > 1 && o.ok18 !== true ? null : { v: 1 };
         if (P === 'secret') { const x = texte(o.t, 220); return o.passe ? { passe: 1 } : x ? { t: x } : null; }
@@ -210,23 +210,34 @@ module.exports = ({ io, A, crypto, sauve }) => {
         return d.cartes[i] && (d.cartes[i].k !== k) ? { v: i } : null;
     }
     /* ---------- le scénario (scenario-moteur.js) : ici, seulement les phases et ce que chacun a le droit de lire ----------
-       profil → acte → scene → suites → … → porte → … → final. Ni la note de connexion ni la chaleur ne partent vers l'écran. */
-    const M = require('../scenario-moteur')(n => crypto.randomInt(n)), LONGS = { 5: 0, 8: 1, 12: 2 };
+       profil → charge (la 3D se prépare) → film → scene, scene… → retour → film… → porte → … → final. Ni la note de connexion ni la chaleur ne partent vers l'écran.
+       Un film dure le temps de ses lignes (film-donnees.js), le même pour les deux ; il s'arrête plus tôt si les deux passent. */
+    const FD = require('../film-donnees'), M = require('../scenario-moteur')(n => crypto.randomInt(n)), LONGS = { 5: 0, 8: 1, 12: 2 };
     const txt = (t, p, k, quoi, i) => { const s = p.s, inv = s.q2 && p.base !== k, a = quoi === 'q' ? (inv ? s.q2 : s.q) : (inv ? s.c2 : s.c)[i]; return ecrisPour(t, a, k, t.d.part.find(x => x !== k)); };
+    const lu = (t, l, k) => { const [a, b] = t.d.part, q = l[0]; return !q ? '' : q === 'a' ? ecrisPour(t, l[1], a, b) : q === 'b' ? ecrisPour(t, l[1], b, a) : ecrisPour(t, q === 'pp' && k === b ? l[5] : l[1], k, k === a ? b : a); }; // une ligne, accordée pour celui qui la lit
+    function projette(t, nomPhase, lignes) { const d = t.d; d.film = lignes.map(l => ({ l, s: Math.max(...d.part.map(k => FD.duree([l[0], l[0] ? lu(t, l, k) : l[1]]))) })); d.rep = new Map(); phase(t, nomPhase, d.film.reduce((a, x) => a + x.s, 0) + .8); }
     function scSuite(t) {
-        const d = t.d, sc = d.sc; const va = () => { const p = M.avance(sc, id => d.part.some(k => (vus.get(k) || new Set()).has('sc' + id))); if (p) { retient(t, 'sc' + p.s.id); return phase(t, 'scene'); } return bouge(M.apres(sc)); };
-        const bouge = x => { d.rep = new Map(); if (x === 'acte') return phase(t, 'acte', 9); if (x === 'porte') return phase(t, 'porte'); if (x === 'final') { d.bilan = M.fin(sc); return phase(t, 'final'); } return va(); };
-        if (t.phase === 'profil') { d.part.forEach(k => { joueur(t, k).prof = d.rep.get(k); }); d.sc = M.cree(d.part, LONGS[t.tours], Object.fromEntries(d.part.map(k => [k, prof(t, k).g]))); return bouge('acte'); }
-        if (t.phase === 'acte' || t.phase === 'suites') { d.rep = new Map(); return va(); }
-        if (t.phase === 'scene') { const p = sc.pas[sc.pas.length - 1]; d.part.forEach(k => { const x = d.rep.get(k); p.r[k] = !x || x.passe ? null : x.v; }); M.note(sc, p); d.rep = new Map(); if (p.pareil || p.s.sinon) return phase(t, 'suites', p.s.sinon ? 14 : 7); return va(); }
+        const d = t.d, sc = d.sc, C = sc && M.CHAPITRES[sc.chap];
+        const film = () => projette(t, 'film', M.CHAPITRES[sc.chap].film.filter(l => !l[4] || sc.haut >= l[4][0] && sc.haut <= l[4][1]));
+        const va = () => { const p = M.avance(sc, id => d.part.some(k => (vus.get(k) || new Set()).has('sc' + id))); if (p) { retient(t, 'sc' + p.s.id); return phase(t, 'scene'); } return retour(); };
+        const retour = () => { // l'histoire montre ce que vos choix ont donné, puis elle avance
+            const P = FD.PLANS_RETOUR[C.lieu] || FD.PLANS_RETOUR.defaut, l = M.recent(sc), n = l.filter(p => p.pareil || p.proche).length, [pi, pv] = M.meneuse(sc), L = l.filter(p => p.s.sinon).map(p => ['r', p.pareil ? p.s.si[p.r[d.part[0]]] : p.s.sinon]);
+            d.dites = d.dites || new Set(); const dit = pi + (sc.acte > 2 ? 1 : 0); if (sc.acte > 0 && sc.acte < 5 && pv >= 3 && n && !d.dites.has(dit)) { d.dites.add(dit); L.push(['p', FD.PENSEES[pi === 'l' ? 'g' : pi][sc.acte > 2 ? 1 : 0]]); } else if (l.length > 1 && sc.acte < 5) L.push(['p', n > 1 ? hasard(FD.CROISES) : n ? '' : hasard(FD.LOIN)]); const lignes = L.filter(x => x[1]).map((x, i) => [...x, P[i % P.length]]); if (d.fini !== sc.chap && !M.froid(sc)) lignes.push(...C.fin); d.fini = sc.chap;
+            return lignes.length ? projette(t, 'retour', lignes) : bouge(M.apres(sc)); };
+        const bouge = x => { d.rep = new Map(); d.avant = null; if (x === 'film') return film(); if (x === 'porte') return phase(t, 'porte'); if (x === 'final') { d.bilan = M.fin(sc); return phase(t, 'final'); } return va(); };
+        if (t.phase === 'profil') { d.part.forEach(k => { joueur(t, k).prof = d.rep.get(k); }); d.sc = M.cree(d.part, LONGS[t.tours], Object.fromEntries(d.part.map(k => [k, prof(t, k).g]))); d.rep = new Map(); return phase(t, 'charge', 75); }
+        if (t.phase === 'charge') return film();
+        if (t.phase === 'film') { d.rep = new Map(); return va(); } if (t.phase === 'retour') return bouge(M.apres(sc));
+        if (t.phase === 'scene') { const p = sc.pas[sc.pas.length - 1]; d.part.forEach(k => { const x = d.rep.get(k); p.r[k] = !x || x.passe ? null : x.v; }); M.note(sc, p); d.rep = new Map(); d.avant = p.pareil || p.proche ? { p, chaud: M.chaudDe(p) ? 1 : 0 } : null; return va(); }
         if (t.phase === 'porte') { const v = d.part.map(k => d.rep.get(k).v); if (v.every(x => x === 2)) d.part.forEach(k => { const p = joueur(t, k); p.limite = Math.max(p.limite, sc.acte + 1); if (sc.acte + 1 > 1) p.ok18 = true; }); return bouge(M.porte(sc, v)); }
     }
     function scVue(t, k, moi) {
-        const d = t.d, sc = d.sc, P = t.phase; if (P === 'profil') return { prof: moi.prof || null }; if (!sc) return {}; const A_ = M.ACTES[sc.acte], p = sc.pas[sc.pas.length - 1], autre = d.part.find(x => x !== k), o = { acte: sc.acte, titre: A_.n, lieu: p && p.s.lieu || A_.lieu, nb: sc.pas.length, i: `${sc.acte}.${sc.pas.length}`, gens: [k, autre].map(x => prof(t, x).g), noms: [k, autre].map(x => nom(t, x)) };
-        if (P === 'acte') { o.lieu = A_.lieu; o.texte = A_.d; } if (P === 'scene') { if (!p.s.lieu && sc.acte < 5) o.lieu = A_.lieu; Object.assign(o, { q: txt(t, p, k, 'q'), c: [0, 1, 2, 3].map(i => txt(t, p, k, 'c', i)) }); }
-        if (P === 'suites') { if (!p.s.lieu && sc.acte < 5) o.lieu = A_.lieu; o.pareil = p.pareil ? txt(t, p, k, 'c', p.r[k]) : ''; o.chaud = M.chaudDe(p) ? 1 : 0; o.texte = p.s.sinon ? ecrisPour(t, p.pareil ? p.s.si[p.r[k]] : p.s.sinon, k, autre) : ''; }
-        if (P === 'porte') { const n = sc.acte + 1; Object.assign(o, { lieu: 'porte', texte: M.ACTES[n].porte, vers: n, titre: '', haut: moi.limite < n ? 1 : 0, ok18: !!moi.ok18, encore: sc.refus ? 1 : 0 }); }
-        if (P === 'final') { const b = d.bilan, dit = (x, qui) => (x.s.q2 ? txt(t, x, k, 'c', x.r[qui]) : txt(t, x, qui, 'c', x.r[qui])); Object.assign(o, { lieu: 'aube', fin: b.fin, th: b.th, pareils: b.pareils.map(x => ({ q: txt(t, x, k, 'q'), c: txt(t, x, k, 'c', x.r[k]), th: x.s.th[x.r[k]], chaud: M.chaudDe(x) ? 1 : 0 })), chauds: b.chauds.map(x => ({ n: x.acte, q: txt(t, x, k, 'q'), moi: dit(x, k), lui: dit(x, autre) })) }); }
+        const d = t.d, sc = d.sc, P = t.phase; if (P === 'profil') return { prof: moi.prof || null }; if (!sc) return {}; const C = M.CHAPITRES[sc.chap], p = sc.pas[sc.pas.length - 1], autre = d.part.find(x => x !== k);
+        const o = { acte: sc.acte, chap: sc.chap, titre: C.n, lieu: C.lieu, nuit: C.nuit || 0, nb: sc.pas.length, i: `${sc.chap}.${sc.pas.length}`, role: d.part[0] === k ? 'a' : 'b', gens: d.part.map(x => prof(t, x).g), noms: d.part.map(x => nom(t, x)) };
+        if (P === 'retour' && d.avant) o.avant = { c: d.avant.p.pareil ? txt(t, d.avant.p, k, 'c', d.avant.p.r[k]) : '', chaud: d.avant.chaud }; if (P === 'film' || P === 'retour') o.film = d.film.map(({ l, s }) => [l[0] === 'pp' ? 'p' : l[0], lu(t, l, k), +s.toFixed(2), l[2] || '', l[3] || 0]);
+        if (P === 'scene') { Object.assign(o, { q: txt(t, p, k, 'q'), c: [0, 1, 2, 3].map(i => txt(t, p, k, 'c', i)), rang: sc.pas.filter(x => x.chap === sc.chap).length }); if (d.avant) o.avant = { c: d.avant.p.pareil ? txt(t, d.avant.p, k, 'c', d.avant.p.r[k]) : '', chaud: d.avant.chaud }; }
+        if (P === 'porte') { const n = sc.acte + 1; Object.assign(o, { texte: M.ACTES[n].porte, vers: n, haut: moi.limite < n ? 1 : 0, ok18: !!moi.ok18, encore: sc.refus ? 1 : 0 }); }
+        if (P === 'final') { const b = d.bilan, dit = (x, qui) => (x.s.q2 ? txt(t, x, k, 'c', x.r[qui]) : txt(t, x, qui, 'c', x.r[qui])); const deux = x => ({ n: x.acte, q: txt(t, x, k, 'q'), moi: dit(x, k), lui: dit(x, autre) }); Object.assign(o, { fin: b.fin, th: b.th, piste: b.piste, proches: b.proches.map(deux), pareils: b.pareils.map(x => ({ q: txt(t, x, k, 'q'), c: txt(t, x, k, 'c', x.r[k]), th: x.s.th[x.r[k]], chaud: M.chaudDe(x) ? 1 : 0 })), chauds: b.chauds.map(deux) }); }
         return o;
     }
     const code4 = () => { const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c; do c = 'E' + Array.from({ length: 4 }, () => L[crypto.randomInt(L.length)]).join(''); while (tables[c]); return c; };
