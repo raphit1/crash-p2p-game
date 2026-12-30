@@ -1,0 +1,1 @@
+{ "name": "film-src", "private": true, "scripts": { "build": "esbuild index.js --bundle --format=iife --minify --outfile=../public/js/film3d.js" }, "devDependencies": { "esbuild": "^0.25.0", "three": "0.188.0" } }

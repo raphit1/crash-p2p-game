@@ -4,3 +4,4 @@ node_modules/
 dist/
 build/
 data/
+film-src/node_modules
