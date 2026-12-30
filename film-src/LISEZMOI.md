@@ -11,3 +11,8 @@
 - Les sons : `public/js/film-sons.js`. Le montage dans la page : `public/js/film-cine.js`.
 
 Personnages, gestes et voiture (`public/3d/`) : faits avec ara3d (code MIT ; modèles MakeHuman CC0 ; gestes de la CMU Graphics Lab Motion Capture Database). Moteur 3D : three.js (MIT).
+
+## Appareils modestes
+
+Trois niveaux d'images (`niveau` dans `index.js`) : 3 ordinateur, 2 téléphone correct, 1 appareil modeste (matières simples, une ombre au plus, textures de moitié, personnages `-b.glb`). Niveau 0 : les images dessinées de `public/js/decors.js`.
+`film-cine.js` choisit le niveau (`Leger.puissance()`), le vérifie en mesurant quelques images pendant le chargement, et descend d'un cran si ça rame ou si la carte graphique lâche. Un plantage pendant le film fait commencer un cran plus bas la fois suivante.
